@@ -7,7 +7,7 @@ import Engram from '../components/figures/Engram.astro';
 import Dojo from '../components/figures/Dojo.astro';
 import Agentmonitor from '../components/figures/Agentmonitor.astro';
 import Openbench from '../components/figures/Openbench.astro';
-import Fetchmd from '../components/figures/Fetchmd.astro';
+import Skilleval from '../components/figures/Skilleval.astro';
 import { APPS, PARTS, repoUrl } from '../data/parts';
 import { loadSignals, weeksSince } from '../lib/github';
 import { loadOneshots, runImage } from '../lib/oneshots/data';
@@ -60,9 +60,9 @@ const BARS = 8;
         <Openbench />
         <Fragment slot="cap"><span><b>1</b>Same model.</span><span><b>2</b>Different wrapper: codex, pi, opencode, cursor, devin.</span></Fragment>
       </Plate>
-      <Plate fig={5} name="fetchmd" kind="cli" meta={meta('fetchmd')} href={repoUrl('fetchmd')}>
-        <Fetchmd />
-        <Fragment slot="cap"><span><b>1</b>Only the content survives: fewer tokens for the agent to read.</span></Fragment>
+      <Plate fig={5} name="skilleval" kind="evaluation" meta={meta('skilleval')} href={repoUrl('skilleval')}>
+        <Skilleval />
+        <Fragment slot="cap"><span><b>1</b>Same task, same model, same harness.</span><span><b>2</b>Only the skill changes. Quality is graded; tokens, cost, and time are counted.</span></Fragment>
       </Plate>
       <Plate fig={6} name="oneshots" kind="demos" meta={`${runs.length} runs`} href="/oneshots/" linkLabel="Test log →">
         <div class="mosaic">
