@@ -16,6 +16,7 @@ export const PARTS: Part[] = [
   { pn: 'AMON', repo: 'agentmonitor', function: 'Local observability for coding agents: sessions, tool calls, costs, search', lang: 'TypeScript', kind: 'observability', lane: 'evidence', blurb: 'Local observability for coding agents: sessions, tool calls, costs, search.' },
   { pn: 'DOJO', repo: 'dojo', function: 'Cross-harness skills, hooks, generated adapters, contract validation', lang: 'Python', kind: 'skills', lane: 'context', blurb: 'Cross-harness skills and hooks, with generated adapters and contract validation.' },
   { pn: 'ENGRAM', repo: 'engram', function: 'One canonical markdown memory store rendered into Claude Code and Codex', lang: 'Go', kind: 'memory', lane: 'context', blurb: 'One canonical markdown memory store, rendered into Claude Code and Codex.' },
+  { pn: 'SKILLEVAL', repo: 'skilleval', function: 'Agent skills against vanilla setups on the same tasks: quality, tokens, cost, time', lang: 'Python' },
   { pn: 'OPENBENCH', repo: 'openbench', function: 'Same model, different wrapper: harness benchmark on correctness, speed, cost', lang: 'Python', kind: 'eval', lane: 'evidence', blurb: 'Same model, different wrapper: harnesses compared on correctness, speed, and token cost.' },
   { pn: 'FETCHMD', repo: 'fetchmd', function: 'Token-efficient webpage-to-Markdown CLI for agents', lang: 'TypeScript', kind: 'cli', lane: 'context', blurb: 'Webpages in, token-efficient Markdown out.' },
   { pn: 'ENVDIFF', repo: 'envdiff', function: 'Deterministic environment-contract analysis for repositories', lang: 'Go' },

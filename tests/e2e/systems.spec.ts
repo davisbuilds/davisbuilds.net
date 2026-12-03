@@ -70,6 +70,16 @@ test.describe('Systems', () => {
     expect(body).toContain('[Source](https://github.com/davisbuilds/influence-index)');
   });
 
+  test('the drawings show skilleval as figure 5 and link its repository', async ({ page }) => {
+    await page.goto('/systems/');
+    const plates = page.locator('.plate');
+    await expect(plates.locator('header .label:first-child')).toHaveText(['Fig. 1 · engram', 'Fig. 2 · dojo', 'Fig. 3 · agentmonitor', 'Fig. 4 · openbench', 'Fig. 5 · skilleval', 'Fig. 6 · oneshots']);
+    const skilleval = plates.nth(4);
+    await expect(skilleval.getByRole('img')).toHaveAttribute('aria-label', /skill/);
+    await expect(skilleval.getByRole('link', { name: 'Repo →' })).toHaveAttribute('href', 'https://github.com/davisbuilds/skilleval');
+    await expect(skilleval.locator('footer')).toContainText(`Python · since ${repo('skilleval').created_at.slice(0, 7)}`);
+  });
+
   test('hovering a plate runs its flows', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/systems/');
