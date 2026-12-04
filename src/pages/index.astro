@@ -23,7 +23,7 @@ const strip = [...runs]
   .map((run) => ({ run, img: runImage(run, run.hero) }));
 const essays = (await getPublishedEssays()).slice(0, 3);
 ---
-<Sheet title="Home" current="home" description="Davis Gee is a systems engineer who builds AI infrastructure and context-engineering tools, and writes about working with agents.">
+<Sheet title="Home" current="home" description="Davis Gee builds with coding agents and the tools around them: memory, skills, observability and evals. Essays, a test log of agent oneshots, and the parts list.">
   <script is:inline slot="head" define:vars={{ key: STORAGE_KEY }}>
     // WHY: Decide before the first paint to avoid a flash. Release the page after
     // five seconds if the animation script fails to run.
@@ -41,9 +41,9 @@ const essays = (await getPublishedEssays()).slice(0, 3);
     <div>
       <div class="label">Spec. 001 · Operator</div>
       <h1>Hi, I'm <em>Davis</em></h1>
-      <p class="sub">Agent-native <em>builder</em></p>
+      <p class="sub">Agent-native <em>builder</em>.</p>
       <p>I care less about what something can do in a demo than whether it holds up once it's actually running, and most of my work now lives in that gap.</p>
-      <p>By day, Senior AI/ML Engineer. Off the clock, infrastructure and context engineering: improving observability, reliability, and trust in agentic workflows.</p>
+      <p>Working with agents every day and building tools to keep them observable, reliable, and trusted.</p>
     </div>
     <aside class="readout" aria-label="Contributions readout" data-readout="contributions-ytd">
       <header><span class="label">Readout · GitHub</span><span class="label" data-state>no reading</span></header>

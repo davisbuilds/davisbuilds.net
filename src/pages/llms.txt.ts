@@ -17,7 +17,7 @@ export async function GET({ site }: APIContext) {
   const lines = [
     '# Davis Gee',
     '',
-    '> Davis Gee is a systems engineer who builds AI infrastructure and context-engineering tools for coding agents, and writes about working with them. This site holds his essays, a test log of agent "oneshot" runs with playable demos, and the parts list of the tools he maintains.',
+    '> Davis Gee is an agent-native builder: he works with coding agents daily and builds the memory, skills, observability and evaluation tools around them. This site holds his essays, a test log of agent "oneshot" runs with playable demos, and the parts list of the tools he maintains.',
     '',
     'Essays are available as Markdown. Each run page records the model, the human turns and the wall-clock time.',
     '',

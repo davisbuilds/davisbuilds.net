@@ -443,7 +443,7 @@ canvas.intro { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40
   .nav { width: 100%; justify-content: space-between; gap: 0; }
   .nav a { letter-spacing: 0.04em; padding-block: 12px; }
   .nav .kbd { display: none; }
-  .hero > div > .label, .hero > div > p:not(.sub) + p { display: none; }
+  .hero > div > .label { display: none; }
   .readout .big { font-size: 2.2rem; padding-top: 12px; }
   .readout .years { display: none; }
   .tile { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; padding: 10px 12px; }

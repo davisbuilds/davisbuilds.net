@@ -1,9 +1,9 @@
 // WHY: Derive the Writing entry from published essays to keep draft names off the site.
 
 export const NOW = {
-  updated: '2026-10-28',
+  updated: '2026-12-04',
   entries: [
-    { label: 'Building', value: 'Context and verification tooling for coding agents', note: 'dojo, engram, and agentmonitor, mostly.' },
+    { label: 'Building', value: 'Context and verification tooling for coding agents', note: 'dojo, agentmonitor, and skilleval, mostly.' },
     { label: 'Reading', value: 'How to be more ambitious: A tutorial for humans with models', note: 'By Felix Rieseberg, on', link: { label: 'felixrieseberg.com', href: 'https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/' } },
     { label: 'Off the clock', value: 'Lifting, running, golf', note: 'Runs on', link: { label: 'Strava', href: 'https://www.strava.com/athletes/181121778' } },
   ],

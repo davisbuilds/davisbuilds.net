@@ -33,11 +33,11 @@ test.describe('phone layout', () => {
     for (const link of await page.locator('.nav a').all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(40);
   });
 
-  test('Home keeps one bio paragraph and two runs', async ({ page }) => {
+  test('Home keeps both bio paragraphs and two runs', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.hero > div > p:not(.sub)')).toHaveCount(2);
-    await expect(page.locator('.hero > div > p:not(.sub)').nth(0)).toBeVisible();
-    await expect(page.locator('.hero > div > p:not(.sub)').nth(1)).toBeHidden();
+    for (const p of await page.locator('.hero > div > p:not(.sub)').all()) await expect(p).toBeVisible();
+    await expect(page.locator('.hero > div > .label').first()).toBeHidden();
     await expect(page.locator('.strip > a:visible')).toHaveCount(2);
   });
 
