@@ -1,6 +1,7 @@
 import { readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { REVISIONS } from '../../src/data/now';
 
 const RUNS_DIR = 'tests/fixtures/oneshots/runs';
 const MANIFESTS = readdirSync(RUNS_DIR).filter((d) => existsSync(join(RUNS_DIR, d, 'run.toml')));
@@ -40,7 +41,7 @@ test.describe('Now', () => {
   test('the Writing cell names the latest published essay, and the history lists every revision', async ({ page }) => {
     await page.goto('/now/');
     await expect(page.locator('.now-grid > div', { hasText: 'Writing' }).locator('a')).toHaveText('Calibrating a Bench Scale');
-    await expect(page.locator('.register tbody tr')).toHaveCount(4);
+    await expect(page.locator('.register tbody tr td.m:first-child')).toHaveText(REVISIONS.map((r) => r.rev));
   });
 });
 
