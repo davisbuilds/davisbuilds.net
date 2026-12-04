@@ -370,16 +370,6 @@ button { font: inherit; color: inherit; }
   .prose { display: block; }
   .prose > .sidenote { margin: 0 0 1.4em; }
 }
-@media (max-width: 560px) {
-  .apps, .apps.featured-apps, .telemetry, .telemetry.three, .now-grid, .plates, .runs, .runs.four { grid-template-columns: minmax(0, 1fr); }
-  .run.wide { grid-column: auto; }
-  .run.wide .img { padding-bottom: 62.5%; }
-  .tile + .tile { border-left: 0; border-top: 1px solid var(--rule); }
-  .now-grid > div:nth-child(even) { border-left: 0; }
-  .now-grid > div + div { border-top: 1px solid var(--rule); }
-  .nav { gap: 4px 12px; }
-  .nav a { letter-spacing: 0.04em; }
-}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -437,4 +427,54 @@ canvas.intro { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40
 @media (max-width: 860px) {
   .gallery { grid-template-columns: minmax(0, 1fr); }
   .assets li { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (hover: none) {
+  .hover-hint { display: none; }
+  .fig .flow { animation: dash 0.8s linear infinite; }
+}
+@media (max-width: 560px) {
+  .apps, .apps.featured-apps, .telemetry, .telemetry.three, .now-grid, .runs, .runs.four { grid-template-columns: minmax(0, 1fr); }
+  .run.wide { grid-column: auto; }
+  .run.wide .img { padding-bottom: 62.5%; }
+  .tile + .tile { border-left: 0; border-top: 1px solid var(--rule); }
+  .now-grid > div:nth-child(even) { border-left: 0; }
+  .now-grid > div + div { border-top: 1px solid var(--rule); }
+  .nav { width: 100%; justify-content: space-between; gap: 0; }
+  .nav a { letter-spacing: 0.04em; padding-block: 12px; }
+  .nav .kbd { display: none; }
+  .hero > div > .label, .hero > div > p:not(.sub) + p { display: none; }
+  .readout .big { font-size: 2.2rem; padding-top: 12px; }
+  .readout .years { display: none; }
+  .tile { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; padding: 10px 12px; }
+  .tile > * { grid-column: 1; }
+  .tile .v, .tile .v.unavailable { grid-column: 2; grid-row: 1 / span 6; align-self: center; text-align: right; font-size: 1.35rem; padding-top: 0; }
+  .tile .v.unavailable { font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+  .lane { padding: 12px 0 4px; border: 0; gap: 0; }
+  .part { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; border: 0; border-bottom: 1px solid var(--rule); background: none; padding: 10px 0; }
+  .part:hover { transform: none; box-shadow: none; }
+  .part .pn { display: contents; }
+  .part .pn span:first-child { display: none; }
+  .part .pn span:last-child { grid-column: 2; grid-row: 1; align-self: center; }
+  .part .t { grid-row: 1; }
+  .part .d { grid-column: 1 / -1; }
+  .bus { padding: 12px 14px; margin-block: 8px; }
+  .strip > a:nth-child(n+3) { display: none; }
+  .register thead, .spec thead { display: none; }
+  .register, .register tbody, .spec, .spec tbody { display: block; }
+  .register tr, .spec tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px; border-bottom: 1px solid var(--rule); }
+  .register tr:last-child, .spec tr:last-child { border-bottom: 0; }
+  .register td, .spec td { display: block; padding: 0; border: 0; white-space: normal; }
+  .register td.t { order: -1; flex: 1 1 100%; min-width: 0; font-size: 16px; }
+  .register td[data-label]::before { content: attr(data-label) " "; color: var(--muted); opacity: 0.8; }
+  .spec td:first-child { display: none; }
+  .spec td.t { order: -2; flex: 1 1 auto; font-size: 16px; }
+  .spec td:nth-child(4) { order: -1; }
+  .spec td.f { flex: 1 1 100%; min-width: 0; font-size: 13.5px; }
+  .spec td:nth-child(5)::before { content: "since "; }
+  .plates { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin-right: calc(-1 * clamp(20px, 4vw, 48px)); padding-right: clamp(20px, 4vw, 48px); padding-bottom: 8px; }
+  .plate { flex: 0 0 min(300px, 82vw); scroll-snap-align: start; }
+  .titleblock { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .titleblock > div:nth-child(2), .titleblock .status-cell, .titleblock .wide > .zone-cell { display: none; }
+  .titleblock .wide > div { flex: 1 1 100%; }
 }

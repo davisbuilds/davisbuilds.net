@@ -115,7 +115,7 @@ const essays = (await getPublishedEssays()).slice(0, 3);
                 <td class="m">{e.doc}</td>
                 <td class="t"><a href={e.href}>{e.entry.data.title}</a></td>
                 <td><span class={`chip ${statusSlug(e.entry.data.status)}`}>{e.entry.data.status}</span></td>
-                <td class="m">{e.entry.data.confidence}</td>
+                <td class="m" data-label="Confidence">{e.entry.data.confidence}</td>
                 <td class="m">{isoDate(e.published)}</td>
               </tr>
             ))}

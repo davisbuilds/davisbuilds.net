@@ -30,9 +30,9 @@ const essays = await getPublishedEssays();
                 <td class="m">{e.doc}</td>
                 <td class="t"><a href={e.href}>{e.entry.data.title}</a></td>
                 <td><span class={`chip ${statusSlug(e.entry.data.status)}`}>{e.entry.data.status}</span></td>
-                <td class="m">{e.entry.data.confidence}</td>
-                <td class="m">{e.entry.data.importance} / 10</td>
-                <td class="m">{e.words.toLocaleString('en-US')}</td>
+                <td class="m" data-label="Confidence">{e.entry.data.confidence}</td>
+                <td class="m" data-label="Importance">{e.entry.data.importance} / 10</td>
+                <td class="m" data-label="Words">{e.words.toLocaleString('en-US')}</td>
                 <td class="m">{isoDate(e.published)}</td>
               </tr>
             ))}
