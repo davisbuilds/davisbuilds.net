@@ -9,7 +9,7 @@ test('home renders the hero without horizontal scroll at 390 px', async ({ page 
   await page.goto('/');
   await expect(page.locator('h1')).toHaveText("Hi, I'm Davis");
   await expect(page.locator('h1 em')).toHaveCSS('color', 'rgb(183, 70, 10)');
-  await expect(page.locator('.hero .sub')).toHaveText('Agent-native builder');
+  await expect(page.locator('.hero .sub')).toHaveText('Agent-native builder.');
   await expect(page.locator('.hero .sub em')).toHaveText('builder');
   await expect(page.locator('.hero .sub em')).toHaveCSS('color', 'rgb(183, 70, 10)');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
