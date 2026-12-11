@@ -26,7 +26,7 @@ describe('essaySchema', () => {
     expect(essaySchema.safeParse({ ...valid, updated: valid.created }).success).toBe(true);
   });
 
-  it.each(['title', 'description', 'created', 'updated', 'status', 'confidence', 'importance', 'tags', 'written_by'])(
+  it.each(['title', 'description', 'created', 'updated', 'status', 'confidence', 'importance', 'tags'])(
     'rejects an essay missing %s',
     (field) => {
       const { [field]: _, ...rest } = valid as Record<string, unknown>;
@@ -47,7 +47,9 @@ describe('essaySchema', () => {
     expect(rejects({ importance: 10 })).toBe(false);
   });
 
-  it('rejects empty written_by, including whitespace only', () => {
+  it('makes written_by optional, but not blank when given', () => {
+    const { written_by: _, ...anonymous } = valid;
+    expect(essaySchema.safeParse(anonymous).success).toBe(true);
     expect(rejects({ written_by: '' })).toBe(true);
     expect(rejects({ written_by: '   ' })).toBe(true);
   });

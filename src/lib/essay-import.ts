@@ -5,7 +5,7 @@ import { essaySchema } from './essay-schema.ts';
 export type Imported = { slug: string; markdown: string };
 
 const SITE_KEYS = ['title', 'description', 'created', 'updated', 'published', 'status', 'confidence', 'importance', 'tags', 'written_by', 'also_on', 'canonical'] as const;
-const REQUIRED = ['title', 'description', 'created', 'updated', 'published', 'status', 'confidence', 'importance', 'written_by'] as const;
+const REQUIRED = ['title', 'description', 'created', 'updated', 'published', 'status', 'confidence', 'importance'] as const;
 const VAULT_ONLY_TAGS = new Set(['writing']);
 const DATES = new Set(['created', 'updated', 'published']);
 
