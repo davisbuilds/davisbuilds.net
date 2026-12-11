@@ -47,9 +47,10 @@ const textReferences = TEXT_REFERENCES.flatMap((name) => {
 
 const sourceFiles = codeFiles.filter((f) => ['src/', 'scripts/'].some((d) => rel(f).startsWith(d)));
 const styleSheets = walk(path.join(ROOT, 'src'), (n) => n.endsWith('.css')).map((f) => readFileSync(f, 'utf8'));
-const astroStyles = codeFiles.filter((f) => f.endsWith('.astro')).flatMap((f) => [...read.get(f)!.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]));
+const styleBlocks = (text: string) => [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)];
+const astroStyles = codeFiles.filter((f) => f.endsWith('.astro')).flatMap((f) => styleBlocks(read.get(f)!).map((m) => m[1]));
 const css = [...styleSheets, ...astroStyles].map((s) => s.replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
-const markup = sourceFiles.filter((f) => rel(f).startsWith('src/')).map((f) => read.get(f)!.replace(/<style[^>]*>[\s\S]*?<\/style>/g, '')).join('\n');
+const markup = sourceFiles.filter((f) => rel(f).startsWith('src/')).map((f) => styleBlocks(read.get(f)!).reduce((text, m) => text.split(m[0]).join(''), read.get(f)!)).join('\n');
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const word = (name: string) => new RegExp(`(?<![\\w$-])${escape(name)}(?![\\w$-])`);
