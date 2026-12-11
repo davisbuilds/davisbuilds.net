@@ -35,6 +35,17 @@ test.describe('Home', () => {
     expect(Math.abs(writing.width - now.width)).toBeLessThan(2);
   });
 
+  for (const width of [950, 1100, 1280, 390]) {
+    test(`the Home essay readout fits every field in its column at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      const fields = page.locator('.essay-box .essay-readout > div');
+      expect(await fields.count()).toBe(4);
+      const overflow = await fields.evaluateAll((divs) => divs.map((d) => d.querySelector('dd')!.scrollWidth - d.clientWidth));
+      for (const o of overflow) expect(o).toBeLessThanOrEqual(0);
+    });
+  }
+
   test('control: with motion allowed, the wires on the harness bus pulse', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
