@@ -1,27 +1,29 @@
-const ORDER = ['system', 'light', 'dark'] as const;
-type Theme = (typeof ORDER)[number];
+type Theme = 'light' | 'dark';
 
 const btn = document.getElementById('theme-btn');
-let current: Theme = 'system';
-try {
-  const saved = localStorage.getItem('dg-theme');
-  if (saved === 'light' || saved === 'dark') current = saved;
-} catch {}
+const prefersDark = matchMedia('(prefers-color-scheme: dark)');
 
-function apply(t: Theme) {
-  if (t === 'system') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.setAttribute('data-theme', t);
-  if (btn) btn.textContent = t[0].toUpperCase() + t.slice(1);
-  try {
-    if (t === 'system') localStorage.removeItem('dg-theme');
-    else localStorage.setItem('dg-theme', t);
-  } catch {}
+function effective(): Theme {
+  const set = document.documentElement.getAttribute('data-theme');
+  if (set === 'light' || set === 'dark') return set;
+  return prefersDark.matches ? 'dark' : 'light';
 }
 
-apply(current);
+function label() {
+  const text = `Switch to ${effective() === 'dark' ? 'light' : 'dark'} mode`;
+  btn?.setAttribute('aria-label', text);
+  btn?.setAttribute('title', text);
+}
+
+label();
+prefersDark.addEventListener('change', label);
 btn?.addEventListener('click', () => {
-  current = ORDER[(ORDER.indexOf(current) + 1) % ORDER.length];
-  apply(current);
+  const next: Theme = effective() === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try {
+    localStorage.setItem('dg-theme', next);
+  } catch {}
+  label();
 });
 
 export {};

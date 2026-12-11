@@ -94,6 +94,28 @@ test('an explicit theme choice overrides the system scheme, both ways', async ({
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
+test('the theme button is a labelled icon that names the mode it switches to', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  const btn = page.locator('#theme-btn');
+  await expect(btn).toHaveText('');
+  await expect(btn).toHaveAccessibleName('Switch to dark mode');
+  await btn.click();
+  await expect(btn).toHaveAccessibleName('Switch to light mode');
+});
+
+test('the footer puts copyright left and revision and theme right, under the icons', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/workshop/');
+  const box = async (sel: string) => (await page.locator(`.titleblock ${sel}`).first().boundingBox())!;
+  const [title, links, rights, rev, theme] = await Promise.all(['.title', '.links', '.rights', '.rev', '#theme-btn'].map(box));
+  expect(rights.y).toBeGreaterThan(links.y + links.height - 1);
+  expect(Math.abs(rights.x - title.x)).toBeLessThan(2);
+  expect(Math.abs(theme.x + theme.width - (links.x + links.width))).toBeLessThan(2);
+  expect(Math.abs(rev.y + rev.height / 2 - (rights.y + rights.height / 2))).toBeLessThan(4);
+  expect(rev.x).toBeGreaterThan(rights.x + rights.width);
+});
+
 test('command palette filters and navigates', async ({ page }) => {
   await page.goto('/404');
   await page.keyboard.press('ControlOrMeta+k');
