@@ -197,7 +197,7 @@ test.describe('runnable demos', () => {
     await expect(page.getByRole('link', { name: 'fixture_film.mp4' })).toHaveAttribute('href', 'https://example.com/oneshots/releases/download/run-fixture-film/fixture_film.mp4');
     await expect(page.locator('.assets li', { hasText: 'fixture_still.png' })).toContainText('not published yet');
     await page.goto('/oneshots/fixture-unreleased/');
-    await expect(page.locator('.sec-head', { hasText: 'Outputs' })).toContainText('not published yet');
+    await expect(page.locator('section[aria-labelledby="h-outputs"] .folder-bar')).toContainText('not published yet');
   });
 
   test('a figure hugs its image and caption beside a taller neighbor', async ({ page }) => {

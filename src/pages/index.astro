@@ -2,28 +2,26 @@
 // WHY: Build-time readouts start as unavailable so missing telemetry cannot appear as zero.
 import { Image } from 'astro:assets';
 import Sheet from '../layouts/Sheet.astro';
+import FolderBar from '../components/FolderBar.astro';
 import AppCard from '../components/AppCard.astro';
-import { APPS } from '../data/parts';
 import SystemDiagram from '../components/SystemDiagram.astro';
+import { APPS } from '../data/parts';
+import { NOW } from '../data/now';
 import { getPublishedEssays } from '../lib/writing';
 import { isoDate, statusSlug } from '../lib/essays';
 import { loadOneshots, runImage } from '../lib/oneshots/data';
 import { STORAGE_KEY } from '../lib/intro';
-
-const TILES = [
-  { key: 'agent-sessions-30d', label: 'Agent sessions · 30d', src: ['agentmonitor · sessions'], warn: 'blind spot: MacBook only' },
-  { key: 'tokens-30d', label: 'Tokens · 30d', src: ['agentmonitor · token usage'], warn: 'blind spot: MacBook only' },
-  { key: 'pull-requests-30d', label: 'PRs merged · 30d', src: ['GitHub GraphQL', 'authored, all repos, public + private'] },
-];
 
 const { runs } = loadOneshots();
 const strip = [...runs]
   .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug))
   .slice(0, 4)
   .map((run) => ({ run, img: runImage(run, run.hero) }));
-const essays = (await getPublishedEssays()).slice(0, 3);
+const essays = await getPublishedEssays();
+const latest = essays[0];
+const turnsText = (n: number | null) => (n === null ? 'turns not recorded' : `${n} human turn${n === 1 ? '' : 's'}`);
 ---
-<Sheet title="Home" current="home" description="Davis Gee builds with coding agents and the tools around them: memory, skills, observability and evals. Essays, a test log of agent oneshots, and the parts list.">
+<Sheet title="Home" current="home" description="Davis Gee builds with coding agents and the tools around them: memory, skills, observability and evals. Essays, a test log of agent oneshots, and the workshop.">
   <script is:inline slot="head" define:vars={{ key: STORAGE_KEY }}>
     // WHY: Decide before the first paint to avoid a flash. Release the page after
     // five seconds if the animation script fails to run.
@@ -37,96 +35,196 @@ const essays = (await getPublishedEssays()).slice(0, 3);
       }
     } catch (e) {}
   </script>
-  <section class="hero">
-    <div>
-      <div class="label">Spec. 001 · Operator</div>
+
+  <section class="mod hero">
+    <div class="hero-copy">
       <h1>Hi, I'm <em>Davis</em></h1>
       <p class="sub">Agent-native <em>builder</em>.</p>
       <p>I care less about what something can do in a demo than whether it holds up once it's actually running, and most of my work now lives in that gap.</p>
       <p>Working with agents every day and building tools to keep them observable, reliable, and trusted.</p>
     </div>
-    <aside class="readout" aria-label="Contributions readout" data-readout="contributions-ytd">
-      <header><span class="label">Readout · GitHub</span><span class="label" data-state>no reading</span></header>
-      <div class="big unavailable" data-value>unavailable</div>
-      <div class="unit">contributions, <span data-year>this year</span> to date</div>
-      <div class="years" data-years hidden></div>
-      <div class="prov"><b>SRC</b> GitHub GraphQL contributionCalendar · <b>READ</b> <span data-read>no reading yet</span><br /><b>SCOPE</b> public + private repos, @davisbuilds</div>
+
+    <aside class="oled-unit" aria-label="Activity readout" data-oled-unit>
+      <div class="oled-screen">
+        <div class="oled-pane" data-oled-pane="github">
+          <div class="oled-stack" data-readout="contributions-ytd">
+            <div class="oled-head">
+              <span>GitHub · <span data-year>2026</span></span>
+              <span class="oled-meta"><span data-state>no reading</span> · <span data-read>no reading yet</span></span>
+            </div>
+            <div class="oled-metric">
+              <div class="oled-big unavailable" data-value>unavailable</div>
+              <div class="oled-sub">contributions to date</div>
+            </div>
+            <div class="years" data-years hidden></div>
+          </div>
+          <div class="oled-pr-line" data-readout="pull-requests-30d">
+            <span>PRs merged · 30d</span>
+            <span class="oled-pr-val unavailable" data-value>unavailable</span>
+          </div>
+        </div>
+
+        <div class="oled-pane" data-oled-pane="fleet" hidden>
+          <div class="oled-pair">
+            <div class="oled-stat-col" data-readout="agent-sessions-30d">
+              <div class="oled-head"><span>Sessions · 30d</span></div>
+              <div class="oled-big unavailable" data-value>unavailable</div>
+              <div class="oled-sub" data-read>no reading yet</div>
+              <div class="oled-warn" data-hosts hidden></div>
+            </div>
+            <div class="oled-stat-col" data-readout="tokens-30d">
+              <div class="oled-head"><span>Tokens · 30d</span></div>
+              <div class="oled-big unavailable" data-value>unavailable</div>
+              <div class="oled-sub" data-read>no reading yet</div>
+            </div>
+          </div>
+          <div data-readout="harness-bars">
+            <div class="years" data-bars>
+              <div class="oled-sub unavailable" data-value>unavailable</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="oled-pane" data-oled-pane="weekly" data-readout="weekly-contributions" hidden>
+          <div class="oled-head">
+            <span>Weekly · 53 wks</span>
+            <span class="oled-meta" data-read>no reading yet</span>
+          </div>
+          <div class="oled-body oled-weekly-body">
+            <div class="oled-cross" data-cross></div>
+            <div class="oled-chart" data-chart><p class="oled-empty unavailable" data-value>unavailable</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="oled-keys" role="tablist" aria-label="Telemetry view">
+        <button class="keycap on" type="button" role="tab" aria-selected="true" data-oled-tab="github">GitHub</button>
+        <button class="keycap" type="button" role="tab" aria-selected="false" data-oled-tab="fleet">Fleet</button>
+        <button class="keycap" type="button" role="tab" aria-selected="false" data-oled-tab="weekly">Weekly</button>
+      </div>
     </aside>
   </section>
 
-  <section>
-    <div class="sec-head"><h2>Telemetry</h2></div>
-    <div class="telemetry three">
-      {TILES.map((t) => (
-        <div class="tile" data-readout={t.key}>
-          <span class="label">{t.label}</span>
-          <span class="v unavailable" data-value>unavailable</span>
-          {t.src.map((s) => <span class="src">{s}</span>)}
-          <span class="src" data-read>no reading yet</span>
-          {t.warn && <span class="warn">{t.warn}</span>}
-          {t.warn && <span class="warn" data-hosts hidden></span>}
-        </div>
-      ))}
-    </div>
-    <div class="chart-wrap fits" data-readout="weekly-contributions">
-      <div class="chart-cap"><span class="label">Weekly contributions · trailing 53 weeks · <span data-read>no reading yet</span></span><span class="label" data-cross></span></div>
-      <div data-chart><p class="label chart-empty unavailable" data-value>unavailable</p></div>
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-head"><h2>Systems</h2><a class="more" href="/systems/">Full parts list →</a></div>
-    <SystemDiagram />
-  </section>
-
-  <section>
-    <div class="sec-head"><h2>Apps &amp; experiments</h2><a class="more" href="/systems/#applications">All applications →</a></div>
-    <div class="apps featured-apps">
-      {APPS.filter((app) => app.featured).map((app) => <AppCard app={app} />)}
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-head"><h2>Oneshots</h2><a class="more" href="/oneshots/">Test log →</a></div>
-    <div class="strip">
-      {strip.map(({ run, img }) => (
-        <a href={`/oneshots/${run.slug}/`}>
-          <span class="frame">
-            {img
-              ? <Image src={img} alt="" widths={[320, 640]} sizes="(max-width: 860px) 50vw, 25vw" loading="lazy" />
-              : <span class="placeholder"><span>No figure recorded</span></span>}
-          </span>
-          <span class="t">{run.title}</span>
-          <span class="m">{run.agent.model} · {run.humanTurns === null ? 'turns not recorded' : `${run.humanTurns} human turn${run.humanTurns === 1 ? '' : 's'}`}</span>
-        </a>
-      ))}
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-head"><h2>Writing register</h2><a class="more" href="/writing/">All entries →</a></div>
-    {essays.length > 0 ? (
-      <div class="reg-wrap">
-        <table class="register">
-          <thead><tr><th>Doc</th><th>Title</th><th>Status</th><th>Confidence</th><th>Published</th></tr></thead>
-          <tbody>
-            {essays.map((e) => (
-              <tr>
-                <td class="m">{e.doc}</td>
-                <td class="t"><a href={e.href}>{e.entry.data.title}</a></td>
-                <td><span class={`chip ${statusSlug(e.entry.data.status)}`}>{e.entry.data.status}</span></td>
-                <td class="m" data-label="Confidence">{e.entry.data.confidence}</td>
-                <td class="m">{isoDate(e.published)}</td>
-              </tr>
+  <section class="mod folder" aria-labelledby="h-oneshots">
+    <FolderBar path="~/oneshots" href="/oneshots/" linkLabel="Test log →" />
+    <h2 id="h-oneshots" class="sr-only">Oneshots</h2>
+    <div class="pane">
+      {strip.length > 0 ? (
+        <div class="cartridge-bay" data-cartridge-bay>
+          <div class="viewport-wrap">
+            {strip.map(({ run, img }, idx) => (
+              <a class="viewport" href={`/oneshots/${run.slug}/`} data-vp={idx} hidden={idx !== 0}>
+                <span class="frame">
+                  {img
+                    ? <Image src={img} alt="" widths={[480, 960]} sizes="(max-width: 900px) 100vw, 60vw" loading={idx === 0 ? 'eager' : 'lazy'} />
+                    : <span class="placeholder"><span>No figure recorded</span></span>}
+                </span>
+                <span class="vp-bar">
+                  <span class="vp-title">{run.title} · {run.agent.model}</span>
+                  <span class="vp-turns">{turnsText(run.humanTurns)} · open ↗</span>
+                </span>
+              </a>
             ))}
-          </tbody>
-        </table>
-      </div>
-    ) : (
-      <p class="label">No essays published yet.</p>
-    )}
+          </div>
+
+          <div class="cart-side">
+            <div class="cart-list strip" role="tablist" aria-label="Recent oneshots">
+              {strip.map(({ run }, idx) => (
+                <button
+                  class="cart-btn"
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === 0 ? 'true' : 'false'}
+                  data-cart-tab={idx}
+                >
+                  <strong>{run.title}</strong>
+                  <span>{run.agent.model} · {run.humanTurns === null ? 'n/r' : `${run.humanTurns}t`}</span>
+                </button>
+              ))}
+            </div>
+            <div class="cart-desc">
+              {strip.map(({ run }, idx) => (
+                <div data-cart-desc={idx} hidden={idx !== 0}>
+                  <p>{run.summary}</p>
+                  <a class="sec-more accent" href={`/oneshots/${run.slug}/`}>{run.demo ? 'Inspect run & play →' : 'Inspect run →'}</a>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <p class="mono muted">No runs recorded yet.</p>
+      )}
+    </div>
   </section>
+
+  <section class="mod folder" aria-labelledby="h-apps">
+    <FolderBar path="~/apps" href="/workshop/#applications" linkLabel="All applications →" />
+    <h2 id="h-apps" class="sr-only">Apps &amp; experiments</h2>
+    <div class="pane">
+      <div class="apps featured-apps">
+        {APPS.filter((app) => app.featured).map((app) => <AppCard app={app} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="mod folder" aria-labelledby="h-workshop">
+    <FolderBar path="~/workshop" href="/workshop/" linkLabel="Full workshop →" />
+    <h2 id="h-workshop" class="sr-only">Workshop</h2>
+    <div class="pane">
+      <SystemDiagram />
+    </div>
+  </section>
+
+  <section class="lower-split">
+    <div class="mod folder" aria-labelledby="h-writing">
+      <FolderBar path="~/writing" href="/writing/" linkLabel="All entries →" />
+      <h2 id="h-writing" class="sr-only">Writing</h2>
+      <div class="pane essay-box">
+        {latest ? (
+          <Fragment>
+            <div>
+              <h3 class="essay-title"><a href={latest.href}>{latest.entry.data.title}</a></h3>
+              <div class="meta-pills">
+                <span class={`chip ${statusSlug(latest.entry.data.status)}`}>{latest.entry.data.status}</span>
+                <span class="pill">{latest.entry.data.confidence}</span>
+                <span class="pill">{latest.entry.data.importance}/10</span>
+                <span class="pill">{isoDate(latest.published)}</span>
+              </div>
+            </div>
+            <p class="essay-excerpt">{latest.entry.data.description}</p>
+            <div class="essay-actions">
+              <a class="keycap on" href={latest.href}>Read essay →</a>
+              <span class="mono muted essay-by">Written by {latest.entry.data.written_by}</span>
+            </div>
+          </Fragment>
+        ) : (
+          <p class="mono muted">No essays published yet.</p>
+        )}
+      </div>
+    </div>
+
+    <div class="mod folder" aria-labelledby="h-now">
+      <FolderBar path="~/now" href="/now/" linkLabel={`${NOW.updated} →`} />
+      <h2 id="h-now" class="sr-only">Now</h2>
+      <div class="pane">
+        <div class="kv-list">
+          {NOW.entries.map((entry) => (
+            <div class="kv-row">
+              <span class="k">{entry.label.toLowerCase()}</span>
+              <div>
+                <strong>{entry.value}</strong>
+                <p>{entry.note}{entry.link && <Fragment> <a href={entry.link.href}>{entry.link.label}</a></Fragment>}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
   <script>
     import '../scripts/intro';
+    import '../scripts/home-ui';
   </script>
 </Sheet>

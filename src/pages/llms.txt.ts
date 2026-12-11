@@ -17,7 +17,7 @@ export async function GET({ site }: APIContext) {
   const lines = [
     '# Davis Gee',
     '',
-    '> Davis Gee is an agent-native builder: he works with coding agents daily and builds the memory, skills, observability and evaluation tools around them. This site holds his essays, a test log of agent "oneshot" runs with playable demos, and the parts list of the tools he maintains.',
+    '> Davis Gee is an agent-native builder: he works with coding agents daily and builds the memory, skills, observability and evaluation tools around them. This site holds his essays, a test log of agent "oneshot" runs with playable demos, and the workshop of tools and apps he maintains.',
     '',
     'Essays are available as Markdown. Each run page records the model, the human turns and the wall-clock time.',
     '',
@@ -31,9 +31,9 @@ export async function GET({ site }: APIContext) {
     '',
     ...byDate.map((r) => `- [${text(r.title)}](${url(`/oneshots/${r.slug}/`)}): ${text(r.summary)}`),
     '',
-    '## Systems',
+    '## Workshop',
     '',
-    `- [Systems](${url('/systems/')}): drawings of the main parts, the parts list with GitHub dates, and the applications built on them`,
+    `- [Workshop](${url('/workshop/')}): drawings of the main parts, the parts list with GitHub dates, and the applications built on them`,
     ...PARTS.map((p) => `- [${text(p.repo)}](${repoUrl(p.repo)}): ${text(p.function)}`),
     ...APPS.map((a) => {
       const href = a.url ?? (a.repo ? repoUrl(a.repo) : undefined);

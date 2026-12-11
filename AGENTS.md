@@ -109,12 +109,14 @@ everything here builds and tests without them; only a deploy needs `private/`.
   (`src/lib/oneshots/social.ts`) as `og:image` with a large `twitter:card`.
   Cards won't render live while the bot check answers preview fetchers.
 
-## Systems
+## Workshop
 
 - `src/data/parts.ts` lists public repositories only, plus products the owner
-  chose to name (Habits AI, without a link). Its `APPS` drives the Systems
+  chose to name (Habits AI, without a link). Its `APPS` drives the Workshop
   catalogue, featured Home cards and `llms.txt`; `url` is the live
   destination, and `repo` is optional and always public.
+- `/systems/` serves a static redirect to `/workshop/` so legacy links and the
+  vhost's `/projects/` redirect keep working until the vhost is updated.
 - A `publishedBrand` exception needs the owner's explicit permission and
   publishes only that display name and curated live URL, never source URLs;
   other destinations and built paths stay guarded.

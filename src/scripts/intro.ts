@@ -23,7 +23,7 @@ function start() {
   const vp = { w: innerWidth, h: innerHeight };
   const specs = [
     ...[...document.querySelectorAll('.masthead')].map((el) => ({ el, foreman: true })),
-    ...[...document.querySelectorAll('.hero > div, .hero .readout, .telemetry .tile')].map((el) => ({ el, foreman: false })),
+    ...[...document.querySelectorAll('.hero > div, .hero .oled-unit, .mod.folder')].map((el) => ({ el, foreman: false })),
   ];
   const readout = document.querySelector<HTMLElement>('[data-readout="contributions-ytd"]');
   const label = readout?.querySelector('[data-state]')?.getBoundingClientRect();

@@ -11,22 +11,24 @@ test.describe('Home', () => {
     await page.goto('/');
     const readouts = page.locator('[data-readout]');
     expect(await readouts.count()).toBeGreaterThanOrEqual(6);
-    expect(await page.locator('.telemetry .tile').evaluateAll((ts) => ts.map((t) => t.getAttribute('data-readout'))))
-      .toEqual(['agent-sessions-30d', 'tokens-30d', 'pull-requests-30d']);
     for (const r of await readouts.all()) {
       await expect(r).toContainText('unavailable');
     }
     for (const v of await page.locator('[data-readout] [data-value]').all()) await expect(v).not.toHaveText(/\d/);
   });
 
-  test('the system diagram, oneshots strip and register come from site data', async ({ page }) => {
+  test('the workshop patchbay, oneshots cartridge bay, and writing card come from site data', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.system .lane .part')).toHaveCount(6);
-    const hrefs = await page.locator('.strip a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    await page.locator('[data-pad-name="agentmonitor"]').click();
+    await expect(page.locator('[data-pad-spec]')).toContainText('agentmonitor');
+
+    const hrefs = await page.locator('[data-vp]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
     expect(hrefs).toEqual(['/oneshots/fixture-demo/', '/oneshots/fixture-hostile/', '/oneshots/fixture-film/', '/oneshots/fixture-plain/']);
-    await expect(page.locator('.strip a[href="/oneshots/fixture-plain/"] .placeholder')).toHaveText('No figure recorded');
-    await expect(page.locator('.register tbody tr')).toHaveCount(1);
-    await expect(page.locator('.register')).toContainText('Calibrating a Bench Scale');
+    await page.locator('[data-cart-tab="3"]').click();
+    await expect(page.locator('[data-vp="3"] .placeholder')).toHaveText('No figure recorded');
+
+    await expect(page.locator('.essay-box')).toContainText('Calibrating a Bench Scale');
   });
 
   test('control: with motion allowed, the wires on the harness bus pulse', async ({ page }) => {
@@ -38,9 +40,9 @@ test.describe('Home', () => {
 });
 
 test.describe('Now', () => {
-  test('the Writing cell names the latest published essay, and the history lists every revision', async ({ page }) => {
+  test('the Writing row names the latest published essay, and the history lists every revision', async ({ page }) => {
     await page.goto('/now/');
-    await expect(page.locator('.now-grid > div', { hasText: 'Writing' }).locator('a')).toHaveText('Calibrating a Bench Scale');
+    await expect(page.locator('.now-grid .kv-row', { hasText: 'Writing' }).locator('a')).toHaveText('Calibrating a Bench Scale');
     await expect(page.locator('.register tbody tr td.m:first-child')).toHaveText(REVISIONS.map((r) => r.rev));
   });
 });
@@ -51,7 +53,7 @@ test.describe('llms.txt', () => {
     expect(res.status()).toBe(200);
     const body = await res.text();
     expect(body).toMatch(/^# Davis Gee\n\n> \S/);
-    for (const h of ['## Writing', '## Oneshots', '## Systems', '## Pages']) expect(body).toContain(`\n${h}\n`);
+    for (const h of ['## Writing', '## Oneshots', '## Workshop', '## Pages']) expect(body).toContain(`\n${h}\n`);
     const essayLinks = body.match(/\]\(https:\/\/davisbuilds\.net\/writing\/[^)]+\.md\)/g) ?? [];
     expect(essayLinks).toEqual(['](https://davisbuilds.net/writing/published-essay.md)']);
     const runLinks = body.match(/\]\(https:\/\/davisbuilds\.net\/oneshots\/[\w-]+\/\)/g) ?? [];

@@ -111,6 +111,30 @@ const RENDER: Record<string, Render> = {
     const since = $(el, '[data-since]');
     if (since && t.since) since.textContent = `sessions since ${t.since}`;
   },
+  'harness-bars'(el, { agents }, now) {
+    if (!state(el, agents, now)) return;
+    const list = $(el, '[data-bars]');
+    if (!list) return;
+    const rows = agentTotals(agents!).harness.slice(0, 3);
+    const sum = Math.max(1, rows.reduce((n, r) => n + r.sessions, 0));
+    list.replaceChildren(...rows.map(({ name, sessions }) => {
+      const row = document.createElement('div');
+      row.className = 'yr';
+      const label = document.createElement('span');
+      label.textContent = name.split(' ')[0];
+      const track = document.createElement('span');
+      track.className = 'track';
+      const fill = document.createElement('span');
+      fill.className = 'fill';
+      fill.style.width = `${Math.max(4, Math.round((sessions / sum) * 100))}%`;
+      track.append(fill);
+      const n = document.createElement('span');
+      n.className = 'n';
+      n.textContent = fmt(sessions);
+      row.append(label, track, n);
+      return row;
+    }));
+  },
   'harness-mix'(el, { agents }, now) {
     const empty = $(el, '[data-empty]'), total = $(el, '[data-total]');
     if (!state(el, agents, now)) return;
@@ -118,7 +142,7 @@ const RENDER: Record<string, Render> = {
     const { harness } = agentTotals(agents!);
     const sum = harness.reduce((n, h) => n + h.sessions, 0);
     const NS = 'http://www.w3.org/2000/svg';
-    const colors = ['var(--signal)', 'var(--ink)', 'var(--muted)', 'var(--rule)'];
+    const colors = ['var(--oled-signal)', 'var(--oled-ok)', 'var(--oled-muted)', 'rgba(255, 255, 255, 0.25)'];
     const bar = $(el, '[data-bar]');
     let x = 12;
     bar?.replaceChildren(...harness.flatMap(({ name, sessions }, i) => {

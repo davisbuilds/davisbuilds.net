@@ -1,17 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { easternParts, statusForHour } from '../../src/lib/status-rules';
 
-const PAGES = ['/', '/404', '/writing/', '/writing/published-essay/', '/oneshots/', '/oneshots/fixture-demo/', '/systems/', '/now/'];
+const PAGES = ['/', '/404', '/writing/', '/writing/published-essay/', '/oneshots/', '/oneshots/fixture-demo/', '/workshop/', '/now/'];
 
 test('home renders the hero without horizontal scroll at 390 px', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
   await expect(page.locator('h1')).toHaveText("Hi, I'm Davis");
-  await expect(page.locator('h1 em')).toHaveCSS('color', 'rgb(183, 70, 10)');
+  await expect(page.locator('h1 em')).toHaveCSS('color', 'rgb(201, 60, 17)');
   await expect(page.locator('.hero .sub')).toHaveText('Agent-native builder.');
   await expect(page.locator('.hero .sub em')).toHaveText('builder');
-  await expect(page.locator('.hero .sub em')).toHaveCSS('color', 'rgb(183, 70, 10)');
+  await expect(page.locator('.hero .sub em')).toHaveCSS('color', 'rgb(201, 60, 17)');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
@@ -24,29 +24,37 @@ for (const path of PAGES) {
   });
 }
 
-test('the nav links Home and marks only the current page', async ({ page }) => {
-  const current = () => page.locator('.nav a[aria-current="page"]');
-  await page.goto('/systems/');
-  await expect(current()).toHaveText('Systems');
-  await page.locator('.nav a', { hasText: 'Home' }).click();
+test('the masthead links Home and marks only the current page', async ({ page }) => {
+  const current = () => page.locator('.masthead a[aria-current="page"]');
+  await page.goto('/workshop/');
+  await expect(current()).toHaveText('Workshop');
+  await page.locator('.masthead a.mark').click();
   await expect(page).toHaveURL('/');
-  await expect(current()).toHaveText('Home');
+  await expect(current()).toHaveAttribute('href', '/');
   await page.goto('/404');
   await expect(current()).toHaveCount(0);
   await expect(page).toHaveTitle('Not found · Davis Gee');
 });
 
-test('the title block names the page it is on', async ({ page }) => {
+test('legacy /systems/ redirects to /workshop/', async ({ page }) => {
+  await page.goto('/systems/');
+  await page.waitForURL('**/workshop/');
+  await expect(page.locator('h1')).toHaveText('Workshop');
+});
+
+test('the footer names the page it is on and links email + socials', async ({ page }) => {
   for (const [path, title] of [
     ['/', 'davisbuilds.net'],
     ['/writing/', 'davisbuilds.net/writing/'],
     ['/writing/published-essay/', 'davisbuilds.net/writing/published-essay/'],
     ['/oneshots/fixture-demo/', 'davisbuilds.net/oneshots/fixture-demo/'],
+    ['/workshop/', 'davisbuilds.net/workshop/'],
     ['/no-such-sheet/', 'davisbuilds.net'],
   ]) {
     await page.goto(path);
-    await expect(page.locator('.titleblock > div:first-child .v'), path).toHaveText(title);
+    await expect(page.locator('.titleblock .title'), path).toHaveText(title);
   }
+  await expect(page.locator('.titleblock a[href="mailto:davis@davisbuilds.net"]')).toHaveCount(1);
 });
 
 test('links to other sites open in a new tab, links within it do not', async ({ page }) => {
@@ -110,14 +118,6 @@ test('operator status follows the Eastern-time rule table', async ({ page }) => 
   await page.goto('/');
   const expected = statusForHour(easternParts(new Date()).hour);
   await expect(page.locator('#op-status')).toContainText(expected);
-});
-
-test('cursor zone readout tracks the pointer', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
-  const box = (await page.locator('#sheet').boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.05, box.y + 20);
-  await expect(page.locator('#zone-readout')).toHaveText('A1');
 });
 
 test('control: with motion allowed, the status pulse is animating', async ({ page }) => {

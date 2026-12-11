@@ -22,9 +22,10 @@ test.describe('telemetry reader', () => {
     await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 5m ago');
     await expect(readout(page, 'contributions-ytd').locator('[data-state]')).toHaveText('reading');
     await expect(readout(page, 'contributions-ytd').locator('.yr .n')).toHaveText(['21', '248', '5,755']);
+    await expect(value(page, 'pull-requests-30d')).toHaveText('414');
+    await page.locator('[data-oled-tab="fleet"]').click();
     await expect(value(page, 'agent-sessions-30d')).toHaveText('287');
     await expect(value(page, 'tokens-30d')).toHaveText('4.6B');
-    await expect(value(page, 'pull-requests-30d')).toHaveText('414');
     await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('2026-10-07 · 10m ago');
     await expect(readout(page, 'agent-sessions-30d').locator('[data-hosts]')).toBeHidden();
     await expect(readout(page, 'harness-sessions').locator('.harness > div')).toHaveText(['Codex985', 'Claude Code239', 'Antigravity62']);
@@ -37,6 +38,7 @@ test.describe('telemetry reader', () => {
   test('ok: the weekly chart draws every week and the crosshair reads one', async ({ page }) => {
     await serve(page, fixture('ok'));
     await page.goto('/');
+    await page.locator('[data-oled-tab="weekly"]').click();
     const chart = readout(page, 'weekly-contributions');
     await expect(chart.locator('svg rect.bar')).toHaveCount(53);
     await expect(chart.locator('[data-cross]')).toHaveText('Peak 348 · week of 2026-09-27 · hover to read any week');
@@ -51,6 +53,7 @@ test.describe('telemetry reader', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await serve(page, fixture('ok'));
     await page.goto('/');
+    await page.locator('[data-oled-tab="weekly"]').click();
     const chart = readout(page, 'weekly-contributions');
     await expect(chart.locator('svg rect.bar')).toHaveCount(53);
     const fit = await chart.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
@@ -75,6 +78,7 @@ test.describe('telemetry reader', () => {
       body.sources.github.weekly_contributions.counts = Array.from({ length: 53 }, (_, i) => i === 30 ? peak : 0);
       await serve(page, JSON.stringify(body));
       await page.goto('/');
+      await page.locator('[data-oled-tab="weekly"]').click();
       const chart = readout(page, 'weekly-contributions');
       await expect(chart.locator('svg rect.bar')).toHaveCount(53);
       const ticks = await chart.locator('svg text.axis').allTextContents();
@@ -93,9 +97,9 @@ test.describe('telemetry reader', () => {
     });
   }
 
-  test('ok: the Systems figure draws the harness mix', async ({ page }) => {
+  test('ok: the Workshop figure draws the harness mix', async ({ page }) => {
     await serve(page, fixture('ok'));
-    await page.goto('/systems/');
+    await page.goto('/workshop/');
     const mix = readout(page, 'harness-mix');
     await expect(mix.locator('[data-empty]')).toHaveText('');
     await expect(mix.locator('[data-total]')).toHaveText('1,286 sessions · ');
@@ -112,24 +116,25 @@ test.describe('telemetry reader', () => {
     await expect(ytd.locator('[data-read]')).toHaveText('stale · 2026-10-07 · 5h ago');
     await expect(ytd.locator('[data-state]')).toHaveText('stale reading');
     await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
+    await page.locator('[data-oled-tab="fleet"]').click();
     const sessions = readout(page, 'agent-sessions-30d');
     await expect(sessions).toHaveClass(/is-stale/);
     await expect(sessions.locator('[data-read]')).toHaveText('stale · 2026-10-05 · 2d ago');
     await expect(sessions.locator('[data-hosts]')).toHaveText('macbook last reported 2d ago');
   });
 
-  test('stale: the Systems harness mix dims and shows its age', async ({ page }) => {
+  test('stale: the Workshop harness mix dims and shows its age', async ({ page }) => {
     await serve(page, fixture('stale'));
-    await page.goto('/systems/');
+    await page.goto('/workshop/');
     const mix = readout(page, 'harness-mix');
     await expect(mix).toHaveClass(/is-stale/);
     await expect(mix.locator('[data-read]')).toHaveText('stale · 2026-10-05 · 2d ago');
     expect(Number(await mix.locator('[data-bar]').evaluate((g) => getComputedStyle(g).opacity))).toBeLessThan(1);
   });
 
-  test('unavailable: the Systems harness mix says so, with its last reading', async ({ page }) => {
+  test('unavailable: the Workshop harness mix says so, with its last reading', async ({ page }) => {
     await serve(page, fixture('unavailable'));
-    await page.goto('/systems/');
+    await page.goto('/workshop/');
     const mix = readout(page, 'harness-mix');
     await expect(mix.locator('[data-empty]')).toHaveText('harness mix unavailable');
     await expect(mix.locator('[data-read]')).toHaveText('no reading yet');
@@ -243,6 +248,7 @@ test.describe('on a touch screen', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await serve(page, fixture('ok'));
     await page.goto('/');
+    await page.locator('[data-oled-tab="weekly"]').click();
     await expect(readout(page, 'weekly-contributions').locator('[data-cross]')).toHaveText('Peak 348 · week of 2026-09-27 · tap to read any week');
   });
 
@@ -250,6 +256,7 @@ test.describe('on a touch screen', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await serve(page, fixture('ok'));
     await page.goto('/');
+    await page.locator('[data-oled-tab="weekly"]').click();
     const chart = readout(page, 'weekly-contributions');
     await chart.locator('svg rect.bar').first().waitFor({ state: 'attached' });
     const box = (await chart.locator('svg').boundingBox())!;

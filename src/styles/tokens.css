@@ -1,31 +1,79 @@
 :root {
-  --paper: #e9ece8;
-  --sheet: #f4f5f2;
-  --ink: #16212b;
-  --muted: #5a6772;
-  --rule: #c2cbd2;
-  --grid: rgba(58, 98, 138, 0.07);
-  --signal: #b7460a; /* WHY: 4.5:1 on --paper and --sheet, for the small text that uses it */
-  --signal-soft: rgba(183, 70, 10, 0.12);
-  --code-bg: #dde2de; /* WHY: inline code chip, opaque so the grid doesn't show through */
-  --ok: #2e7a58;
-  --agent: #ee6a1c; --agent-dark: #b9500f; --agent-hi: #ffb27a;
-  --f-display: "Archivo Variable", "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --chassis: #ebe9e3;
+  --panel: #f6f5f1;
+  --recess: #e2dfd7;
+  --paper: var(--chassis);
+  --sheet: var(--panel);
+  --ink: #16181a;
+  --muted: #595c63;
+  --line: #d3cfc5;
+  --line-hi: #b5b0a4;
+  --rule: var(--line);
+  --dot: rgba(22, 24, 26, 0.08);
+  --oled-bg: #111316;
+  --oled-fg: #eef2ee;
+  --oled-muted: #93a09d;
+  --oled-ok: #32d694;
+  --oled-signal: #ff6234;
+  --signal: #c93c11; /* WHY: 4.9:1 contrast on --panel and --chassis for small text and links */
+  --signal-soft: rgba(201, 60, 17, 0.11);
+  --code-bg: #e2dfd7;
+  --ok: #147a52;
+  --agent: #f04a18;
+  --agent-dark: #b9360e;
+  --agent-hi: #ffb27a;
+  --key-shadow: 0 2px 0 #c7c3b8, inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --key-active: 0 0 0 #c7c3b8, inset 0 2px 4px rgba(0, 0, 0, 0.12);
+  --f-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, sans-serif;
+  --f-read: "Newsreader Variable", "Newsreader", Georgia, serif;
   --f-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Menlo, monospace;
-  --f-read: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0d1317; --sheet: #121a1f; --ink: #dbe3e7; --muted: #8796a0; --rule: #2a3740;
-    --grid: rgba(140, 180, 210, 0.05); --signal: #ff7a33; --signal-soft: rgba(255, 122, 51, 0.14); --code-bg: #1c262d; --ok: #5cc195;
-    --agent: #ff7a33; --agent-dark: #c4561a; --agent-hi: #ffc39a;
+    --chassis: #151619;
+    --panel: #1d1f23;
+    --recess: #111215;
+    --ink: #eeeff1;
+    --muted: #989da7;
+    --line: #2d3037;
+    --line-hi: #454a54;
+    --dot: rgba(238, 239, 241, 0.07);
+    --oled-bg: #090b0d;
+    --oled-fg: #eef3ee;
+    --oled-muted: #8a9894;
+    --signal: #ff6b3d;
+    --signal-soft: rgba(255, 107, 61, 0.16);
+    --code-bg: #272a30;
+    --ok: #32d694;
+    --agent: #ff6234;
+    --agent-dark: #c44a22;
+    --agent-hi: #ffc39a;
+    --key-shadow: 0 2px 0 #0a0b0d, inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --key-active: 0 0 0 #0a0b0d, inset 0 2px 5px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #0d1317; --sheet: #121a1f; --ink: #dbe3e7; --muted: #8796a0; --rule: #2a3740;
-  --grid: rgba(140, 180, 210, 0.05); --signal: #ff7a33; --signal-soft: rgba(255, 122, 51, 0.14); --code-bg: #1c262d; --ok: #5cc195;
-  --agent: #ff7a33; --agent-dark: #c4561a; --agent-hi: #ffc39a;
+  --chassis: #151619;
+  --panel: #1d1f23;
+  --recess: #111215;
+  --ink: #eeeff1;
+  --muted: #989da7;
+  --line: #2d3037;
+  --line-hi: #454a54;
+  --dot: rgba(238, 239, 241, 0.07);
+  --oled-bg: #090b0d;
+  --oled-fg: #eef3ee;
+  --oled-muted: #8a9894;
+  --signal: #ff6b3d;
+  --signal-soft: rgba(255, 107, 61, 0.16);
+  --code-bg: #272a30;
+  --ok: #32d694;
+  --agent: #ff6234;
+  --agent-dark: #c44a22;
+  --agent-hi: #ffc39a;
+  --key-shadow: 0 2px 0 #0a0b0d, inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --key-active: 0 0 0 #0a0b0d, inset 0 2px 5px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }

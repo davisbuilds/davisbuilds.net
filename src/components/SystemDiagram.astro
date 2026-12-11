@@ -1,29 +1,49 @@
 ---
 import { PARTS, repoUrl, type Lane } from '../data/parts';
 const lane = (l: Lane) => PARTS.filter((p) => p.lane === l);
+const initial = lane('context')[0];
 ---
-<div class="system">
-  {(['context', 'evidence'] as const).map((l, i) => (
-    <Fragment>
-      {i === 1 && (
-        <div class="lane" style="border-inline:0">
-          <div class="bus">
-            <span class="wire in" aria-hidden="true"></span><span class="wire out" aria-hidden="true"></span>
-            <span class="label">Harness bus</span>
-            <h3>Coding agents 24/7</h3>
-            <div data-readout="harness-sessions">
-              <div class="harness"><div><span>sessions by harness</span><span class="unavailable" data-value>unavailable</span></div></div>
-              <span class="label" style="font-size:10px"><span data-since>sessions</span> · agentmonitor · <span data-read>no reading yet</span></span>
+<div class="patchbay" data-patchbay>
+  <div class="system">
+    {(['context', 'evidence'] as const).map((l, i) => (
+      <Fragment>
+        {i === 1 && (
+          <div class="bus-wrap">
+            <div class="bus">
+              <span class="wire in" aria-hidden="true"></span>
+              <span class="wire out" aria-hidden="true"></span>
+              <h3>Coding agents 24/7</h3>
+              <div data-readout="harness-sessions">
+                <div class="harness">
+                  <div><span>sessions by harness</span><span class="unavailable" data-value>unavailable</span></div>
+                </div>
+                <span class="bus-foot"><span data-since>sessions</span> · agentmonitor · <span data-read>no reading yet</span></span>
+              </div>
             </div>
           </div>
+        )}
+        <div class="lane">
+          <span class="col-label">{l === 'context' ? 'Context in' : 'Evidence out'}</span>
+          {lane(l).map((p, idx) => (
+            <button
+              class="part pad"
+              type="button"
+              aria-pressed={l === 'context' && idx === 0 ? 'true' : 'false'}
+              data-pad-name={p.repo}
+              data-pad-blurb={p.blurb ?? p.function}
+              data-pad-lang={p.lang}
+              data-pad-href={repoUrl(p.repo)}
+            >
+              <span class="t">{p.repo}</span>
+              <span class="p-led" aria-hidden="true"></span>
+            </button>
+          ))}
         </div>
-      )}
-      <div class="lane">
-        <span class="label">{l === 'context' ? 'Context in' : 'Evidence out'}</span>
-        {lane(l).map((p) => (
-          <a class="part" href={repoUrl(p.repo)}><span class="pn"><span>P/N {p.pn}</span><span>{p.kind}</span></span><span class="t">{p.repo}</span><span class="d">{p.blurb}</span></a>
-        ))}
-      </div>
-    </Fragment>
-  ))}
+      </Fragment>
+    ))}
+  </div>
+  <div class="patch-readout" aria-live="polite">
+    <p data-pad-spec><strong>{initial.repo}</strong> — {initial.blurb ?? initial.function}</p>
+    <a data-pad-link href={repoUrl(initial.repo)}>{initial.lang} · GitHub ↗</a>
+  </div>
 </div>
