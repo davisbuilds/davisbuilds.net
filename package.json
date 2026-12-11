@@ -2,7 +2,7 @@
   "name": "davisbuilds.net",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.28.6",
+  "packageManager": "pnpm@11.29.1",
   "scripts": {
     "dev": "node scripts/sync-oneshots.mjs && astro dev",
     "build": "node scripts/sync-oneshots.mjs && astro build",
@@ -19,33 +19,33 @@
     "test:browser-runtime": "node --test scripts/browser-runtime.test.mjs && playwright test --config scripts/browser-smoke.config.ts"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "7.3.2",
-    "@astrojs/rss": "4.0.19",
-    "@astrojs/sitemap": "3.7.4",
+    "@astrojs/markdown-remark": "7.3.10",
+    "@astrojs/rss": "4.0.20",
+    "@astrojs/sitemap": "3.7.7",
     "@fontsource-variable/archivo": "5.3.0",
     "@fontsource-variable/doto": "5.3.0",
     "@fontsource-variable/fraunces": "5.3.0",
     "@fontsource-variable/ibm-plex-sans": "5.3.0",
     "@fontsource-variable/jetbrains-mono": "5.3.0",
     "@fontsource-variable/martian-mono": "5.3.0",
-    "@fontsource-variable/source-serif-4": "5.3.0",
+    "@fontsource-variable/source-serif-4": "5.3.1",
     "@fontsource/ibm-plex-mono": "5.3.0",
-    "astro": "7.4.7",
+    "astro": "7.4.14",
     "d3": "7.8.5",
     "parse5": "7.3.0",
-    "sharp": "0.35.5",
-    "smol-toml": "1.9.0"
+    "sharp": "0.35.6",
+    "smol-toml": "1.9.1"
   },
   "devDependencies": {
-    "@astrojs/check": "0.9.10",
-    "@playwright/test": "1.65.0",
-    "@types/node": "26.6.4",
+    "@astrojs/check": "0.9.12",
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11",
     "esbuild": "0.28.2",
-    "lighthouse": "13.5.0",
+    "lighthouse": "13.7.0",
     "linkinator": "8.1.0",
     "mdast-util-from-markdown": "2.1.0",
     "typescript": "6.0.3",
-    "vitest": "5.0.3",
+    "vitest": "5.1.2",
     "yaml": "2.9.1"
   }
 }
