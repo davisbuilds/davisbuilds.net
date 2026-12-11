@@ -50,5 +50,4 @@ export const essaySchema = z
     path: ['published'],
   });
 
-export type EssayData = z.infer<typeof essaySchema>;
 export type Status = (typeof STATUSES)[number];

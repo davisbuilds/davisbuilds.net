@@ -387,8 +387,6 @@ img { display: block; max-width: 100%; }
 .bus [data-readout] { display: grid; gap: 10px; }
 .harness { display: grid; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .harness div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.09); padding-bottom: 5px; }
-.oled-harness { font-size: 11px; gap: 4px; }
-.oled-harness div { padding-bottom: 3px; }
 .bus-foot { font-size: 10.5px; color: var(--oled-muted); }
 .wire { position: absolute; top: 50%; width: 14px; height: 2px; background: color-mix(in srgb, var(--agent) 40%, transparent); overflow: hidden; }
 .wire.in { left: -14px; }
@@ -716,7 +714,6 @@ canvas.intro { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50
 .err-code { font-family: var(--f-display); font-weight: 800; font-size: clamp(3rem, 9vw, 5.5rem); line-height: 1; letter-spacing: -0.04em; color: var(--signal); }
 
 @media (hover: none) {
-  .hover-hint { display: none; }
   .fig .flow { animation: dash 0.8s linear infinite; }
 }
 @media (max-width: 1020px) {
