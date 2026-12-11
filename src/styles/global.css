@@ -449,6 +449,7 @@ img { display: block; max-width: 100%; }
   text-wrap: balance;
 }
 .page-intro, .doc-head .dek { margin: 14px 0 0; max-width: 56ch; color: var(--muted); font-size: 17.5px; line-height: 1.6; }
+.page-intro { max-width: 62ch; text-wrap: pretty; }
 .doc-head .dek { font-style: italic; }
 .back { margin-bottom: 16px; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
@@ -478,7 +479,6 @@ img { display: block; max-width: 100%; }
 .essay-card:hover, .essay-card:focus-within { border-color: var(--signal); }
 .essay-card.featured { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; gap: 24px; padding: 22px; }
 .essay-card-body { display: grid; gap: 8px; align-content: start; min-width: 0; }
-.essay-card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .essay-card h3 { margin: 2px 0 0; font-family: var(--f-display); font-size: 1.3rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
 .essay-card.featured h3 { font-size: 1.75rem; letter-spacing: -0.025em; }
 .essay-card h3 a { color: var(--ink); text-decoration: none; }
@@ -486,7 +486,7 @@ img { display: block; max-width: 100%; }
 .essay-card h3 a:focus-visible { outline: none; }
 .essay-card:has(h3 a:focus-visible) { outline: 2px solid var(--signal); outline-offset: 2px; }
 .essay-card .dek { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.5; }
-.essay-card-meta { margin: 4px 0 0; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); }
+.essay-card-meta { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); }
 .essay-card-meta time { white-space: nowrap; }
 .essay-readout { margin: 0; padding: 14px 16px; border-radius: 10px; background: var(--oled-bg); display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 12px 16px; font-family: var(--f-mono); }
 .essay-box { container-type: inline-size; }
