@@ -1,7 +1,13 @@
 ---
 import { SUBSCRIBE_URL } from '../lib/site';
 ---
-<aside class="subscribe" aria-label="Subscribe">
-  <span class="label">New essays by email</span>
-  <span class="links"><a href={SUBSCRIBE_URL}>Subscribe on Substack</a><a href="/rss.xml">RSS</a></span>
+<aside class="mod subscribe" aria-label="Subscribe">
+  <div>
+    <strong>New essays by email</strong>
+    <p>Cross-posted on Substack. Plain link — no third-party embeds.</p>
+  </div>
+  <span class="links">
+    <a class="keycap on" href={SUBSCRIBE_URL}>Subscribe on Substack ↗</a>
+    <a class="keycap subtle" href="/rss.xml">RSS</a>
+  </span>
 </aside>

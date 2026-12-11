@@ -36,7 +36,7 @@ export type App = {
 };
 
 export const APPS: App[] = [
-  { name: 'Habits AI', kind: 'in development', description: 'Habit tracking with weekly AI insight reports.' },
+  { name: 'Habits AI', kind: 'in development', description: 'Habit tracking with weekly AI insight reports.', featured: true },
   { name: 'podsave', kind: 'cli', description: 'A YouTube URL becomes a curated Obsidian note.', repo: 'podsave' },
   { name: 'feed', kind: 'cli', description: 'Newsletter digest CLI.', repo: 'feed' },
   { name: 'Influence Index', kind: 'web', description: 'An illustrated field guide to people who shaped industries, institutions, and culture.', repo: 'influence-index', url: 'https://influence-index-eta.vercel.app', featured: true },

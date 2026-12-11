@@ -16,9 +16,9 @@ function files(dir: string): string[] {
   });
 }
 
-test.describe('Systems', () => {
+test.describe('Workshop', () => {
   test('every part row carries its created and last-push dates from the GitHub read', async ({ page }) => {
-    await page.goto('/systems/');
+    await page.goto('/workshop/');
     const rows = page.locator('table.spec tbody tr');
     expect(await rows.count()).toBe(PARTS.length);
     for (const row of await rows.all()) {
@@ -26,17 +26,17 @@ test.describe('Systems', () => {
       await expect(row.locator('td').nth(4)).toHaveText(repo(name).created_at.slice(0, 10));
       await expect(row.locator('[data-last-signal]')).toHaveText(repo(name).pushed_at.slice(0, 10));
     }
-    await expect(page.locator('.sec-head', { has: page.getByRole('heading', { name: 'Parts', exact: true }) })).toContainText(`GitHub read ${fixture.read_at.slice(0, 10)}`);
+    await expect(page.locator('[data-read-at]')).toContainText(`GitHub read ${fixture.read_at.slice(0, 10)}`);
   });
 
   test('freshness bars drain one per week without a push', async ({ page }) => {
-    await page.goto('/systems/');
+    await page.goto('/workshop/');
     await expect(page.locator('tr[data-part="dojo"] .age i.on')).toHaveCount(8);
     await expect(page.locator('tr[data-part="envdiff"] .age i.on')).toHaveCount(2);
   });
 
   test('applications offer live destinations and only curated public source links', async ({ page }) => {
-    await page.goto('/systems/');
+    await page.goto('/workshop/');
     const apps = page.locator('#applications .part');
     await expect(apps).toHaveCount(APPS.length);
     const influence = apps.filter({ has: page.getByRole('heading', { name: 'Influence Index', exact: true }) });
@@ -49,16 +49,17 @@ test.describe('Systems', () => {
     await expect(apps.filter({ has: page.getByRole('heading', { name: 'podsave', exact: true }) }).getByRole('link', { name: 'Source' })).toHaveAttribute('href', 'https://github.com/davisbuilds/podsave');
   });
 
-  test('Home features two live apps between Systems and Oneshots, and llms.txt uses the live URLs', async ({ page, request }) => {
+  test('Home features apps between Oneshots and Workshop, and llms.txt uses the live URLs', async ({ page, request }) => {
     await page.goto('/');
     const headings = await page.locator('main h2').allTextContents();
-    expect(headings.indexOf('Apps & experiments')).toBe(headings.indexOf('Systems') + 1);
-    expect(headings.indexOf('Oneshots')).toBe(headings.indexOf('Apps & experiments') + 1);
+    expect(headings.indexOf('Apps & experiments')).toBe(headings.indexOf('Oneshots') + 1);
+    expect(headings.indexOf('Workshop')).toBe(headings.indexOf('Apps & experiments') + 1);
     const section = page.locator('section', { has: page.getByRole('heading', { name: 'Apps & experiments' }) });
-    await expect(section.locator('.part')).toHaveCount(2);
+    await expect(section.locator('.part')).toHaveCount(3);
+    await expect(section.getByRole('heading', { name: 'Habits AI', exact: true })).toBeVisible();
     await expect(section.getByRole('heading', { name: 'Influence Index', exact: true })).toBeVisible();
     await expect(section.getByRole('heading', { name: 'Postcards', exact: true })).toBeVisible();
-    await expect(section.getByRole('link', { name: 'All applications' })).toHaveAttribute('href', '/systems/#applications');
+    await expect(section.getByRole('link', { name: 'All applications' })).toHaveAttribute('href', '/workshop/#applications');
     for (const link of await section.getByRole('link', { name: 'Visit site' }).all()) {
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', 'noopener');
@@ -71,7 +72,7 @@ test.describe('Systems', () => {
   });
 
   test('the drawings show skilleval as figure 5 and link its repository', async ({ page }) => {
-    await page.goto('/systems/');
+    await page.goto('/workshop/');
     const plates = page.locator('.plate');
     await expect(plates.locator('header .label:first-child')).toHaveText(['Fig. 1 · engram', 'Fig. 2 · dojo', 'Fig. 3 · agentmonitor', 'Fig. 4 · openbench', 'Fig. 5 · skilleval', 'Fig. 6 · oneshots']);
     const skilleval = plates.nth(4);
@@ -82,7 +83,7 @@ test.describe('Systems', () => {
 
   test('hovering a plate runs its flows', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/systems/');
+    await page.goto('/workshop/');
     const running = () => page.evaluate(() => document.querySelectorAll('.plate .flow').length && document.getAnimations().filter((a) => a.playState === 'running' && (a as CSSAnimation).animationName === 'dash').length);
     expect(await running()).toBe(0);
     await page.locator('.plate').first().hover();

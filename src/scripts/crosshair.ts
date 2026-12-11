@@ -2,7 +2,7 @@
 const NS = 'http://www.w3.org/2000/svg';
 // WHY: The chart is drawn at its box's width (one unit is about one CSS pixel), so
 // labels keep their size and nothing scrolls on a phone. Redrawn on resize.
-const W_MIN = 260, W_MAX = 760, L_MIN = 40, R = 8, T = 18, B = 26;
+const W_MIN = 240, W_MAX = 760, L_MIN = 36, R = 8, T = 18, B = 24;
 const MONTH_GAP = 26; // WHY: a three-letter month label at 10px, plus air
 const WEEK = 7 * 86_400_000;
 
@@ -35,18 +35,23 @@ export function weeklyChart(host: HTMLElement, read: HTMLElement, series: { star
   if (series.counts.length === 0) return;
   let drawn = 0;
   const draw = () => {
-    const W = Math.round(Math.min(W_MAX, Math.max(W_MIN, host.clientWidth || W_MAX)));
+    const cw = host.clientWidth;
+    if (!cw && host.closest('[hidden]')) return;
+    const W = Math.round(Math.min(W_MAX, Math.max(W_MIN, cw || W_MAX)));
     if (W === drawn) return;
     drawn = W;
-    host.replaceChildren(chart(W, read, series));
+    host.replaceChildren(chart(W, read, series, Boolean(host.closest('.oled-screen'))));
   };
   draw();
   new ResizeObserver(draw).observe(host);
 }
 
-function chart(W: number, read: HTMLElement, series: { start: string; counts: number[] }): SVGSVGElement {
+function chart(W: number, read: HTMLElement, series: { start: string; counts: number[] }, oled = false): SVGSVGElement {
   const { counts } = series;
-  const H = Math.round(Math.min(230, Math.max(170, W * 0.42)));
+  const H = oled ? 148 : Math.round(Math.min(230, Math.max(170, W * 0.42)));
+  const ink = oled ? 'var(--oled-ok)' : 'var(--ink)';
+  const sig = oled ? 'var(--oled-signal)' : 'var(--signal)';
+  const rule = oled ? 'rgba(255,255,255,0.12)' : 'var(--rule)';
   const start = Date.parse(`${series.start}T00:00:00Z`);
   const weekOf = (i: number) => new Date(start + i * WEEK).toISOString().slice(0, 10);
   const peak = counts.reduce((best, v, i) => (v > counts[best] ? i : best), 0);
@@ -59,15 +64,15 @@ function chart(W: number, read: HTMLElement, series: { start: string; counts: nu
   const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' });
   root.setAttribute('aria-label', `Bar chart of weekly GitHub contributions from the week of ${weekOf(0)} to the week of ${weekOf(counts.length - 1)}, peaking at ${fmt(counts[peak])} in the week of ${weekOf(peak)}.`);
   const pattern = svg('pattern', { id: 'hatch', width: 4, height: 4, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, svg('defs', {}, root));
-  svg('rect', { width: 2, height: 4, fill: 'var(--signal)' }, pattern);
+  svg('rect', { width: 2, height: 4, fill: sig }, pattern);
 
   for (let t = 0; t <= max; t += step) {
-    svg('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: 'var(--rule)', 'stroke-width': 1, ...(t ? { 'stroke-dasharray': '2 3' } : {}) }, root);
+    svg('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: rule, 'stroke-width': 1, ...(t ? { 'stroke-dasharray': '2 3' } : {}) }, root);
     svg('text', { x: L - 6, y: y(t) + 3.5, 'text-anchor': 'end', class: 'axis' }, root).textContent = fmt(t);
   }
   counts.forEach((v, i) => {
     const h = (v / max) * ph;
-    const fill = i === counts.length - 1 ? 'url(#hatch)' : i === peak ? 'var(--signal)' : 'var(--ink)';
+    const fill = i === counts.length - 1 ? 'url(#hatch)' : i === peak ? sig : ink;
     const gap = bw < 6 ? 0.5 : 1;
     svg('rect', { class: 'bar', x: (L + i * bw + gap).toFixed(1), y: (T + ph - h).toFixed(1), width: (bw - 2 * gap).toFixed(1), height: h.toFixed(1), fill }, root);
   });
@@ -83,9 +88,9 @@ function chart(W: number, read: HTMLElement, series: { start: string; counts: nu
   });
 
   const cross = svg('g', { opacity: 0, 'pointer-events': 'none' }, root);
-  const cx = svg('line', { y1: T, y2: T + ph, stroke: 'var(--signal)', 'stroke-width': 1 }, cross);
-  const cy = svg('line', { x1: L, x2: W - R, stroke: 'var(--signal)', 'stroke-width': 1, 'stroke-dasharray': '3 3' }, cross);
-  const tagBg = svg('rect', { width: 34, height: 14, fill: 'var(--signal)' }, cross);
+  const cx = svg('line', { y1: T, y2: T + ph, stroke: sig, 'stroke-width': 1 }, cross);
+  const cy = svg('line', { x1: L, x2: W - R, stroke: sig, 'stroke-width': 1, 'stroke-dasharray': '3 3' }, cross);
+  const tagBg = svg('rect', { width: 34, height: 14, fill: sig }, cross);
   const tag = svg('text', { class: 'tag', 'text-anchor': 'middle' }, cross);
 
   const verb = matchMedia('(hover: hover)').matches ? 'hover' : 'tap';

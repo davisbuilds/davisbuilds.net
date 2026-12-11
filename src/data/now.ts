@@ -15,4 +15,5 @@ export const REVISIONS = [
   { rev: 'C', description: 'Bio rewrite, projects page revamp', date: '2026-09-01' },
   { rev: 'D', description: 'Astro redesign in the engineering-drawing style', date: '2026-10' },
   { rev: 'E', description: 'Phone layout and agent-native copy refresh', date: '2026-12' },
+  { rev: 'F', description: 'Signal hardware chassis, folder modules, and Workshop rename', date: '2026-12' },
 ];

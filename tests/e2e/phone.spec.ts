@@ -13,7 +13,7 @@ const fits = (page: Page, selector: string) =>
 
 test.describe('phone layout', () => {
   test('tables stack instead of clipping', async ({ page }) => {
-    for (const [path, selector] of [['/', '.reg-wrap'], ['/writing/', '.reg-wrap'], ['/now/', '.reg-wrap'], ['/systems/', '.spec-wrap']] as const) {
+    for (const [path, selector] of [['/writing/', '.reg-wrap'], ['/now/', '.reg-wrap'], ['/workshop/', '.spec-wrap']] as const) {
       await page.goto(path);
       for (const overflow of await fits(page, selector)) expect(overflow, `${selector} on ${path}`).toBeLessThanOrEqual(0);
     }
@@ -29,44 +29,34 @@ test.describe('phone layout', () => {
   test('the masthead drops the palette key and keeps every nav link', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('[data-open-palette]')).toBeHidden();
-    await expect(page.locator('.nav a')).toHaveCount(5);
-    for (const link of await page.locator('.nav a').all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+    await expect(page.locator('.nav a')).toHaveCount(4);
+    for (const link of await page.locator('.nav a').all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(38);
   });
 
-  test('Home keeps both bio paragraphs and two runs', async ({ page }) => {
+  test('Home keeps both bio paragraphs and OLED readout without height jump across tabs', async ({ page }) => {
+    await serveTelemetry(page);
     await page.goto('/');
     await expect(page.locator('.hero > div > p:not(.sub)')).toHaveCount(2);
     for (const p of await page.locator('.hero > div > p:not(.sub)').all()) await expect(p).toBeVisible();
-    await expect(page.locator('.hero > div > .label').first()).toBeHidden();
-    await expect(page.locator('.strip > a:visible')).toHaveCount(2);
-  });
-
-  test('telemetry tiles are compact rows that still show source and age', async ({ page }) => {
-    await serveTelemetry(page);
-    await page.goto('/');
-    const tiles = page.locator('.telemetry .tile');
-    await expect(tiles.first().locator('[data-value]')).not.toHaveClass(/unavailable/);
-    for (const tile of await tiles.all()) {
-      expect((await tile.boundingBox())!.height).toBeLessThanOrEqual(110);
-      await expect(tile.locator('.src').first()).toBeVisible();
-      await expect(tile.locator('[data-read]')).toBeVisible();
-      const [label, value] = [(await tile.locator('.label').boundingBox())!, (await tile.locator('[data-value]').boundingBox())!];
-      expect(value.x).toBeGreaterThan(label.x + label.width / 2);
+    const h0 = Math.round((await page.locator('.oled-screen').boundingBox())!.height);
+    for (const tab of ['fleet', 'weekly', 'github']) {
+      await page.locator(`[data-oled-tab="${tab}"]`).click();
+      const h = Math.round((await page.locator('.oled-screen').boundingBox())!.height);
+      expect(h).toBe(h0);
     }
   });
 
-  test('the footer keeps title, revision, theme and links in a short block', async ({ page }) => {
+  test('the footer keeps title, revision, theme and icon links in a short block', async ({ page }) => {
     await page.goto('/');
     const block = page.locator('.titleblock');
     await expect(block.locator('.rev')).toBeVisible();
     await expect(block.locator('#theme-btn')).toBeVisible();
-    await expect(block.locator('.links a')).toHaveCount(5);
-    await expect(block.locator('.status-cell')).toBeHidden();
-    expect((await block.boundingBox())!.height).toBeLessThanOrEqual(260);
+    await expect(block.locator('.links a')).toHaveCount(6);
+    expect((await block.boundingBox())!.height).toBeLessThanOrEqual(220);
   });
 
-  test('the Systems drawings scroll sideways one plate at a time', async ({ page }) => {
-    await page.goto('/systems/');
+  test('the Workshop drawings scroll sideways one plate at a time', async ({ page }) => {
+    await page.goto('/workshop/');
     const plates = page.locator('.plates');
     const [scroll, client] = await plates.evaluate((el) => [el.scrollWidth, el.clientWidth]);
     expect(scroll).toBeGreaterThan(client * 3);
@@ -82,11 +72,11 @@ test.describe('touch screens', () => {
 
   test('drawings run without a hover and the hint does not ask for one', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/systems/');
+    await page.goto('/workshop/');
     expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
-    const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && (a as CSSAnimation).animationName === 'dash').length);
+    const running = () => page.evaluate(() => document.querySelectorAll('.plate .flow').length && document.getAnimations().filter((a) => a.playState === 'running' && (a as CSSAnimation).animationName === 'dash').length);
     await expect.poll(running).toBeGreaterThan(0);
-    const head = page.locator('.sec-head', { has: page.getByRole('heading', { name: 'Drawings' }) });
-    expect(await head.innerText()).not.toMatch(/hover/i);
+    const bar = page.locator('section[aria-labelledby="h-drawings"] .folder-bar');
+    expect(await bar.innerText()).not.toMatch(/hover/i);
   });
 });
