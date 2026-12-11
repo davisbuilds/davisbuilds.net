@@ -5,7 +5,6 @@ type EntryLike = { id: string; body?: string; data: { created: Date; published?:
 export type Arranged<T extends EntryLike> = {
   entry: T;
   published: Date;
-  doc: string;
   href: string;
   words: number;
   minutes: number;
@@ -21,15 +20,14 @@ export function countWords(markdown: string): number {
 
 export const readingMinutes = (words: number): number => Math.max(1, Math.round(words / 200));
 
-// WHY: Assign document numbers in publication order so publishing an older draft preserves existing numbers.
 export function arrange<T extends EntryLike>(entries: T[]): Arranged<T>[] {
   const published = entries
     .flatMap((entry) => (entry.data.published instanceof Date ? [{ entry, published: entry.data.published }] : []))
     .sort((a, b) => a.published.getTime() - b.published.getTime() || a.entry.data.created.getTime() - b.entry.data.created.getTime() || a.entry.id.localeCompare(b.entry.id));
   return published
-    .map(({ entry, published }, i) => {
+    .map(({ entry, published }) => {
       const words = countWords(entry.body ?? '');
-      return { entry, published, doc: `W-${String(i + 1).padStart(2, '0')}`, href: `/writing/${entry.id}/`, words, minutes: readingMinutes(words) };
+      return { entry, published, href: `/writing/${entry.id}/`, words, minutes: readingMinutes(words) };
     })
     .reverse();
 }

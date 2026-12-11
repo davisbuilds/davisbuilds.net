@@ -23,30 +23,26 @@ describe('readingMinutes', () => {
 });
 
 describe('arrange', () => {
-  it('keeps published essays only, newest first, numbered by publication order', () => {
+  it('keeps published essays only, newest first', () => {
     const out = arrange([
       entry('b', '2026-03-01', '2026-03-02'),
       entry('draft', '2026-01-15', null),
       entry('a', '2026-01-01', '2026-01-03'),
       entry('c', '2026-05-01', '2026-05-01'),
     ]);
-    expect(out.map((e) => [e.entry.id, e.doc, e.href, e.published.toISOString().slice(0, 10)])).toEqual([
-      ['c', 'W-03', '/writing/c/', '2026-05-01'],
-      ['b', 'W-02', '/writing/b/', '2026-03-02'],
-      ['a', 'W-01', '/writing/a/', '2026-01-03'],
+    expect(out.map((e) => [e.entry.id, e.href, e.published.toISOString().slice(0, 10)])).toEqual([
+      ['c', '/writing/c/', '2026-05-01'],
+      ['b', '/writing/b/', '2026-03-02'],
+      ['a', '/writing/a/', '2026-01-03'],
     ]);
   });
-  it('gives an older draft published later the next number, so earlier essays keep theirs', () => {
+  it('orders an older draft by when it was published, not when it was created', () => {
     const out = arrange([entry('old-draft', '2026-01-01', '2026-06-01'), entry('first', '2026-02-01', '2026-02-02')]);
-    expect(out.map((e) => [e.entry.id, e.doc])).toEqual([['old-draft', 'W-02'], ['first', 'W-01']]);
+    expect(out.map((e) => e.entry.id)).toEqual(['old-draft', 'first']);
   });
   it('orders essays published the same day by creation date, then slug', () => {
     const out = arrange([entry('b', '2026-02-01', '2026-06-01'), entry('a', '2026-03-01', '2026-06-01'), entry('c', '2026-02-01', '2026-06-01')]);
-    expect(out.map((e) => [e.entry.id, e.doc])).toEqual([['a', 'W-03'], ['c', 'W-02'], ['b', 'W-01']]);
-  });
-  it('does not let unpublished essays leave gaps in the numbering', () => {
-    const out = arrange([entry('x', '2026-01-01', null), entry('y', '2026-02-01', '2026-02-01')]);
-    expect(out.map((e) => e.doc)).toEqual(['W-01']);
+    expect(out.map((e) => e.entry.id)).toEqual(['a', 'c', 'b']);
   });
   it('does not publish an essay whose published value is not a date', () => {
     expect(arrange([{ id: 'z', body: '', data: { created: new Date('2026-01-01'), published: 'true' as unknown as Date } }])).toEqual([]);
