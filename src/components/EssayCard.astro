@@ -9,10 +9,9 @@ const { data } = essay.entry;
 ---
 <article class:list={['essay-card', { featured }]} data-status={statusSlug(data.status)}>
   <div class="essay-card-body">
-    <header><span class={`chip ${statusSlug(data.status)}`}>{data.status}</span></header>
     <h3><a href={essay.href}>{data.title}</a></h3>
     <p class="dek">{data.description}</p>
-    <p class="essay-card-meta">{data.confidence} · {!featured && `${data.importance}/10 · ${essay.words.toLocaleString('en-US')} words · `}<time datetime={isoDate(essay.published)}>{isoDate(essay.published)}</time></p>
+    <p class="essay-card-meta"><span class={`chip ${statusSlug(data.status)}`}>{data.status}</span><span>{data.confidence} · {!featured && `${data.importance}/10 · ${essay.words.toLocaleString('en-US')} words · `}<time datetime={isoDate(essay.published)}>{isoDate(essay.published)}</time></span></p>
   </div>
   {featured && <EssayReadout essay={essay} />}
 </article>

@@ -100,6 +100,27 @@ test.describe('writing cards', () => {
     await expect(page).toHaveURL(/\/writing\/[^/]+\/$/);
   });
 
+  test('the status chip sits on the meta row, below the title', async ({ page }) => {
+    await page.goto('/writing/');
+    const card = page.locator('#reg-all > .essay-card').first();
+    const chip = (await card.locator('.essay-card-meta .chip').boundingBox())!;
+    const time = (await card.locator('.essay-card-meta time').boundingBox())!;
+    const title = (await card.locator('h3').boundingBox())!;
+    expect(chip.y).toBeGreaterThan(title.y + title.height);
+    expect(Math.abs(chip.y + chip.height / 2 - (time.y + time.height / 2))).toBeLessThanOrEqual(2);
+  });
+
+  test('the intro fits on two lines at laptop width', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/writing/');
+    const lines = await page.locator('.page-intro').evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+    });
+    expect(lines).toBe(2);
+  });
+
   test('has no horizontal page scroll at 390 px', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/writing/');
