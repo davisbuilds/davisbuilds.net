@@ -92,7 +92,7 @@ test.describe('writing cards', () => {
     await page.goto('/writing/');
     const card = page.locator('#reg-all > .essay-card').first();
     await expect(card).toHaveClass(/featured/);
-    await expect(card.locator('.doc-id')).toHaveText('W-01');
+    await expect(card).not.toContainText(/W-\d+/);
     await expect(card.locator('.essay-readout dt')).toHaveText(['Words', 'Read', 'Importance', 'Updated']);
     await expect(card).not.toContainText(/written by/i);
     const meta = (await card.locator('.essay-card-meta').boundingBox())!;

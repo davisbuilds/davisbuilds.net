@@ -91,6 +91,7 @@ test.describe('llms.txt', () => {
     expect(text).toMatch(/^# Calibrating a Bench Scale\n/);
     expect(text).toContain('- Published: 2026-02-20');
     expect(text).toContain('- Canonical: https://davisbuilds.net/writing/published-essay/');
+    expect(text).not.toContain('- Written:');
     expect(text).toContain('A bench scale reads a load cell, converts the signal, and shows a number.');
     expect((await request.get('/writing/unpublished-essay.md')).status()).toBe(404);
   });

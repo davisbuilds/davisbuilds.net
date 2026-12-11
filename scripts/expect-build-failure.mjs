@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const CASES = [
-  { dir: './tests/fixtures/writing-bad', file: 'missing-written-by', field: 'written_by' },
+  { dir: './tests/fixtures/writing-bad', file: 'missing-confidence', field: 'confidence' },
   { dir: './tests/fixtures/writing-bad-date', file: 'impossible-date', field: 'created' },
 ];
 

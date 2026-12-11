@@ -7,7 +7,6 @@ status: draft
 confidence: likely
 importance: 6
 tags: [fixtures, measurement]
-written_by: by hand; this is test fixture text
 published: 2026-02-20
 also_on: https://example.com/p/calibrating-a-bench-scale
 ---

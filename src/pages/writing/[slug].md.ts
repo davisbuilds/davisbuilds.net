@@ -21,7 +21,7 @@ export function GET({ props, site }: APIContext<{ essay: Essay }>) {
     `- Published: ${isoDate(props.essay.published)}`,
     `- Updated: ${isoDate(d.updated)}`,
     `- Status: ${d.status} · Confidence: ${d.confidence} · Importance: ${d.importance} / 10`,
-    `- Written: ${d.written_by}`,
+    ...(d.written_by ? [`- Written: ${d.written_by}`] : []),
     `- Canonical: ${canonical}`,
   ].join('\n');
   return new Response(`${header}\n\n---\n\n${(entry.body ?? '').trim()}\n`, {

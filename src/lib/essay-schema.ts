@@ -36,7 +36,7 @@ export const essaySchema = z
     confidence: z.enum(CONFIDENCES),
     importance: z.int().min(0).max(10),
     tags: z.array(z.string().trim().min(1)),
-    written_by: z.string().trim().min(1),
+    written_by: z.string().trim().min(1).optional(),
     published: z.union([z.literal('').transform(() => null), calendarDate]).nullish(),
     also_on: z.url({ protocol: /^https$/ }).optional(),
     canonical: z.url({ protocol: /^https$/ }).optional(),

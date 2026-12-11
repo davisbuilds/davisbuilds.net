@@ -462,7 +462,6 @@ img { display: block; max-width: 100%; }
 .register td.t a, .spec td.t a { text-decoration: none; }
 .register td.t a:hover, .spec td.t a:hover { color: var(--signal); }
 .register td.m, .spec td.m { font-family: var(--f-mono); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
-.register td.doc-id { color: var(--signal); }
 .spec td.f { white-space: normal; min-width: 240px; color: var(--muted); }
 .register tbody tr:hover, .spec tbody tr:hover { background: var(--chassis); }
 .register tr:last-child td, .spec tr:last-child td { border-bottom: 0; }
@@ -480,7 +479,6 @@ img { display: block; max-width: 100%; }
 .essay-card.featured { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; gap: 24px; padding: 22px; }
 .essay-card-body { display: grid; gap: 8px; align-content: start; min-width: 0; }
 .essay-card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.essay-card .doc-id { font-family: var(--f-mono); font-size: 11.5px; color: var(--signal); }
 .essay-card h3 { margin: 2px 0 0; font-family: var(--f-display); font-size: 1.3rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
 .essay-card.featured h3 { font-size: 1.75rem; letter-spacing: -0.025em; }
 .essay-card h3 a { color: var(--ink); text-decoration: none; }

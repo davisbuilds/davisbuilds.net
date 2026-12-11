@@ -76,10 +76,18 @@ describe('convertNote', () => {
   });
 
   it('lists every blank field the site needs, not just the first', () => {
-    const msg = problems(note({ confidence: '', written_by: '', published: '' }));
+    const msg = problems(note({ confidence: '', updated: '', published: '' }));
     expect(msg).toContain('`confidence` is blank');
-    expect(msg).toContain('`written_by` is blank');
+    expect(msg).toContain('`updated` is blank');
     expect(msg).toContain('`published` is blank');
+  });
+
+  it('imports a note without written_by, and leaves a blank one out', () => {
+    for (const written_by of ['<omit>', '']) {
+      const fm = frontmatterOf(convertNote(note({ written_by }), 'x.md').markdown);
+      expect(fm).not.toMatch(/^written_by:/m);
+      expect(essaySchema.safeParse(parse(fm, { schema: 'core' })).success).toBe(true);
+    }
   });
 
   it('refuses a note tagged ai-generated', () => {
