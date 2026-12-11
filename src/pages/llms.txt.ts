@@ -33,7 +33,7 @@ export async function GET({ site }: APIContext) {
     '',
     '## Workshop',
     '',
-    `- [Workshop](${url('/workshop/')}): drawings of the main parts, the parts list with GitHub dates, and the applications built on them`,
+    `- [Workshop](${url('/workshop/')}): schematics of the main parts, the parts list with GitHub dates, and the applications built on them`,
     ...PARTS.map((p) => `- [${text(p.repo)}](${repoUrl(p.repo)}): ${text(p.function)}`),
     ...APPS.map((a) => {
       const href = a.url ?? (a.repo ? repoUrl(a.repo) : undefined);

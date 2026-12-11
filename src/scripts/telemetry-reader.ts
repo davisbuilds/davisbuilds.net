@@ -142,13 +142,17 @@ const RENDER: Record<string, Render> = {
     const { harness } = agentTotals(agents!);
     const sum = harness.reduce((n, h) => n + h.sessions, 0);
     const NS = 'http://www.w3.org/2000/svg';
-    const colors = ['var(--oled-signal)', 'var(--oled-ok)', 'var(--oled-muted)', 'rgba(255, 255, 255, 0.25)'];
+    const colors = ['var(--oled-signal)', 'var(--oled-ok)', 'var(--oled-blue)', 'var(--oled-muted)'];
+    const track = $(el, '[data-track]');
+    const at = (k: string) => Number(track?.getAttribute(k) ?? 0);
+    const [x0, y0, width, height] = [at('x'), at('y'), at('width'), at('height')];
+    const end = x0 + width;
     const bar = $(el, '[data-bar]');
-    let x = 12;
+    let x = x0;
     bar?.replaceChildren(...harness.flatMap(({ name, sessions }, i) => {
-      const w = sum ? (sessions / sum) * 276 : 0;
+      const w = sum ? (sessions / sum) * width : 0;
       const rect = document.createElementNS(NS, 'rect');
-      for (const [k, v] of Object.entries({ x: x.toFixed(1), y: 104, width: Math.max(1, w - 1).toFixed(1), height: 14 })) rect.setAttribute(k, String(v));
+      for (const [k, v] of Object.entries({ x: x.toFixed(1), y: y0, width: Math.max(1, w - 1).toFixed(1), height })) rect.setAttribute(k, String(v));
       rect.style.fill = colors[Math.min(i, colors.length - 1)];
       const title = document.createElementNS(NS, 'title');
       title.textContent = `${name}: ${fmt(sessions)}`;
@@ -159,10 +163,10 @@ const RENDER: Record<string, Render> = {
         label.textContent = `${name} ${Math.round((sessions / sum) * 100)}%`;
         // WHY: Mono at 9px is about 5.4 units a character: a label that would run
         // past the bar's end is right-aligned to it instead.
-        const fits = x + 4 + label.textContent.length * 5.4 <= 288;
-        label.setAttribute('x', fits ? (x + 4).toFixed(1) : '288');
+        const fits = x + 4 + label.textContent.length * 5.4 <= end;
+        label.setAttribute('x', fits ? (x + 4).toFixed(1) : String(end));
         if (!fits) label.setAttribute('text-anchor', 'end');
-        label.setAttribute('y', '132');
+        label.setAttribute('y', String(y0 + height + 13));
         out.push(label);
       }
       x += w;

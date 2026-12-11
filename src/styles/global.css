@@ -523,29 +523,34 @@ img { display: block; max-width: 100%; }
 .ruler .ticks, .ruler .pos { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .plates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.plate { border: 1px solid var(--line); border-radius: 13px; background: var(--chassis); display: grid; grid-template-rows: auto auto 1fr auto; min-width: 0; overflow: hidden; transition: border-color 0.2s ease; }
-.plate:hover { border-color: var(--signal); }
-.plate > header { display: flex; justify-content: space-between; gap: 8px; padding: 11px 14px; border-bottom: 1px solid var(--line); }
-.plate .art { margin: 12px 12px 0; padding: 10px; border-radius: 9px; background: var(--oled-bg); }
-.plate .art svg { display: block; width: 100%; height: auto; overflow: visible; }
-.plate .cap { padding: 10px 14px 12px; display: grid; align-content: start; gap: 4px; font-size: 14px; color: var(--muted); line-height: 1.45; }
-.plate .cap b { font-family: var(--f-mono); font-weight: 500; color: var(--signal); margin-right: 6px; }
-.plate > footer { border-top: 1px solid var(--line); padding: 9px 14px; display: flex; justify-content: space-between; gap: 8px; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); }
-.plate > footer a { text-decoration: none; color: var(--signal); }
-.fig text { font-family: var(--f-mono); font-size: 9px; fill: var(--oled-muted); }
-.fig .t { fill: var(--oled-fg); font-size: 10px; font-weight: 500; }
-.fig .ink { fill: none; stroke: var(--oled-muted); stroke-width: 1.2; }
-.fig .box { fill: rgba(255, 255, 255, 0.04); stroke: var(--oled-muted); stroke-width: 1.2; }
-.fig .shade { fill: rgba(255, 255, 255, 0.06); stroke: var(--oled-muted); stroke-width: 1.2; }
-.fig .solid { fill: var(--oled-fg); }
-.fig .flow { fill: none; stroke: var(--oled-signal); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.plate { position: relative; border: 1px solid var(--line); border-radius: 13px; background: var(--chassis); padding: 16px; display: grid; grid-template-rows: auto auto 1fr; gap: 12px; min-width: 0; transition: border-color 0.2s ease; }
+.plate:hover, .plate:focus-within { border-color: var(--signal); }
+.plate > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; }
+.plate h3 { margin: 0; font-family: var(--f-display); font-size: 17px; font-weight: 700; line-height: 1.2; }
+.plate h3 a { color: var(--ink); text-decoration: none; }
+.plate h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.plate h3 a:focus-visible { outline: none; }
+.plate:has(h3 a:focus-visible) { outline: 2px solid var(--signal); outline-offset: 2px; }
+.plate > header .kind { margin-left: auto; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.plate .art { min-height: 110px; padding: 14px; border-radius: 9px; background: var(--oled-bg); display: grid; place-items: center; }
+.plate .art svg { display: block; width: 100%; height: 82px; }
+.plate .cap { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.48; }
+.fig text { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: 0.02em; fill: var(--oled-fg); }
+.fig rect { fill: none; stroke: var(--oled-muted); stroke-width: 1.2; }
+.fig rect.sig { stroke: var(--oled-signal); stroke-width: 1.5; }
+.fig rect.ok { stroke: var(--oled-ok); stroke-width: 1.3; }
+.fig rect.track { fill: rgba(255, 255, 255, 0.06); stroke: none; }
+.fig [data-bar] rect { stroke: none; }
+.fig [data-bar] text { font-size: 9px; }
+.fig text.dim { fill: var(--oled-muted); }
+.fig text.ok { fill: var(--oled-ok); }
+.fig text.blue { fill: var(--oled-blue); }
+.fig .flow { fill: none; stroke: var(--oled-signal); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.fig .flow.ok { stroke: var(--oled-ok); }
 .plate:hover .flow { animation: dash 0.8s linear infinite; }
-@keyframes dash { to { stroke-dashoffset: -14; } }
-.fig .ball { fill: var(--oled-bg); stroke: var(--oled-signal); stroke-width: 1.2; }
-.fig .bn { fill: var(--oled-signal); font-size: 9px; text-anchor: middle; font-weight: 700; }
-.fig .lead { fill: none; stroke: var(--oled-signal); stroke-width: 0.8; }
-.mosaic { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.mosaic img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+@keyframes dash { to { stroke-dashoffset: -18; } }
+.mosaic { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.mosaic img { display: block; width: 100%; height: 39px; object-fit: cover; border-radius: 4px; }
 
 .chart-wrap { border-radius: 11px; background: var(--oled-bg); color: var(--oled-fg); padding: 14px 16px 8px; overflow-x: auto; position: relative; }
 .chart-wrap svg { display: block; width: 100%; min-width: 560px; height: auto; }

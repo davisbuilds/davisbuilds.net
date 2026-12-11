@@ -55,7 +55,7 @@ test.describe('phone layout', () => {
     expect((await block.boundingBox())!.height).toBeLessThanOrEqual(220);
   });
 
-  test('the Workshop drawings scroll sideways one plate at a time', async ({ page }) => {
+  test('the Workshop schematics scroll sideways one plate at a time', async ({ page }) => {
     await page.goto('/workshop/');
     const plates = page.locator('.plates');
     const [scroll, client] = await plates.evaluate((el) => [el.scrollWidth, el.clientWidth]);
@@ -70,13 +70,13 @@ test.describe('phone layout', () => {
 test.describe('touch screens', () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  test('drawings run without a hover and the hint does not ask for one', async ({ page }) => {
+  test('schematics run without a hover and nothing asks for one', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/workshop/');
     expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
     const running = () => page.evaluate(() => document.querySelectorAll('.plate .flow').length && document.getAnimations().filter((a) => a.playState === 'running' && (a as CSSAnimation).animationName === 'dash').length);
     await expect.poll(running).toBeGreaterThan(0);
-    const bar = page.locator('section[aria-labelledby="h-drawings"] .folder-bar');
-    expect(await bar.innerText()).not.toMatch(/hover/i);
+    const section = page.locator('section[aria-labelledby="h-schematics"]');
+    expect(await section.innerText()).not.toMatch(/hover/i);
   });
 });

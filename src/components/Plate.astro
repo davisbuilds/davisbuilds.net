@@ -1,10 +1,9 @@
 ---
-interface Props { fig: number; name: string; kind: string; meta: string; href: string; linkLabel?: string }
-const { fig, name, kind, meta, href, linkLabel = 'Repo →' } = Astro.props;
+interface Props { name: string; meta: string; href: string }
+const { name, meta, href } = Astro.props;
 ---
 <article class="plate">
-  <header><span class="label">Fig. {fig} · {name}</span><span class="label">{kind}</span></header>
+  <header><h3><a href={href}>{name}</a></h3><span class="kind">{meta}</span></header>
   <div class="art"><slot /></div>
-  <div class="cap"><slot name="cap" /></div>
-  <footer><span>{meta}</span><a href={href}>{linkLabel}</a></footer>
+  <p class="cap"><slot name="cap" /></p>
 </article>
