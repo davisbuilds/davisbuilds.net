@@ -15,6 +15,7 @@
   --oled-muted: #93a09d;
   --oled-ok: #32d694;
   --oled-signal: #ff6234;
+  --oled-blue: #6c8fff;
   --signal: #c93c11; /* WHY: 4.9:1 contrast on --panel and --chassis for small text and links */
   --signal-soft: rgba(201, 60, 17, 0.11);
   --code-bg: #e2dfd7;

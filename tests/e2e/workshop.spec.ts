@@ -71,14 +71,28 @@ test.describe('Workshop', () => {
     expect(body).toContain('[Source](https://github.com/davisbuilds/influence-index)');
   });
 
-  test('the drawings show skilleval as figure 5 and link its repository', async ({ page }) => {
+  test('the schematics name each part with its language and kind, and link it', async ({ page }) => {
     await page.goto('/workshop/');
-    const plates = page.locator('.plate');
-    await expect(plates.locator('header .label:first-child')).toHaveText(['Fig. 1 · engram', 'Fig. 2 · dojo', 'Fig. 3 · agentmonitor', 'Fig. 4 · openbench', 'Fig. 5 · skilleval', 'Fig. 6 · oneshots']);
+    const section = page.locator('section[aria-labelledby="h-schematics"]');
+    await expect(section.locator('.folder-bar')).toHaveText('~/workshop/schematics');
+    const plates = section.locator('.plate');
+    await expect(plates.locator('h3')).toHaveText(['engram', 'dojo', 'agentmonitor', 'openbench', 'skilleval', 'oneshots']);
     const skilleval = plates.nth(4);
+    await expect(skilleval.locator('header .kind')).toHaveText('Python · evaluation');
     await expect(skilleval.getByRole('img')).toHaveAttribute('aria-label', /skill/);
-    await expect(skilleval.getByRole('link', { name: 'Repo →' })).toHaveAttribute('href', 'https://github.com/davisbuilds/skilleval');
-    await expect(skilleval.locator('footer')).toContainText(`Python · since ${repo('skilleval').created_at.slice(0, 7)}`);
+    await expect(skilleval.getByRole('link', { name: 'skilleval' })).toHaveAttribute('href', 'https://github.com/davisbuilds/skilleval');
+    await expect(plates.nth(5).getByRole('link', { name: 'oneshots' })).toHaveAttribute('href', '/oneshots/');
+    await expect(plates.nth(5).locator('header .kind')).toHaveText(/^\d+ runs →$/);
+    await expect(section).not.toContainText(/Fig\. \d|Repo →|hover/i);
+  });
+
+  test('clicking anywhere on a schematic follows its link', async ({ page }) => {
+    await page.goto('/workshop/');
+    const card = page.locator('section[aria-labelledby="h-schematics"] .plate').nth(5);
+    await card.scrollIntoViewIfNeeded();
+    const cap = (await card.locator('.cap').boundingBox())!;
+    await page.mouse.click(cap.x + cap.width / 2, cap.y + cap.height / 2);
+    await expect(page).toHaveURL(/\/oneshots\/$/);
   });
 
   test('hovering a plate runs its flows', async ({ page }) => {

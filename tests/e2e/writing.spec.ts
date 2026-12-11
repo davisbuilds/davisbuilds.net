@@ -14,11 +14,14 @@ test.describe('essay page', () => {
     const meta = page.locator('dl.meta');
     for (const [dt, dd] of [
       ['Created', '2026-01-12'], ['Published', '2026-02-20'], ['Updated', '2026-03-04'], ['Status', 'draft'], ['Confidence', 'likely'],
-      ['Importance', '6 / 10'], ['Length', /^[\d,]+ words · \d+ min$/], ['Written', 'by hand; this is test fixture text'],
-      ['Also on', 'example.com'],
+      ['Importance', '6 / 10'], ['Length', /^[\d,]+ words · \d+ min$/], ['Also on', 'example.com'],
     ] as const) {
       await expect(meta.locator('div', { has: page.locator('dt', { hasText: dt }) }).locator('dd')).toHaveText(dd);
     }
+    await expect(meta.locator('dt', { hasText: 'Written' })).toHaveCount(0);
+    const alsoOn = meta.locator('div', { has: page.locator('dt', { hasText: 'Also on' }) });
+    expect((await alsoOn.boundingBox())!.width).toBeGreaterThan((await meta.boundingBox())!.width * 0.9);
+    await expect(page.locator('.doc-head')).not.toContainText(/Doc W-\d+|by hand/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://davisbuilds.net/writing/published-essay/');
   });
 
@@ -71,10 +74,10 @@ test.describe('essay page', () => {
   });
 });
 
-test.describe('writing register', () => {
+test.describe('writing cards', () => {
   test('status filters show matching essays and an empty state', async ({ page }) => {
     await page.goto('/writing/');
-    const rows = page.locator('#reg-all tr');
+    const rows = page.locator('#reg-all > .essay-card');
     await expect(rows).toHaveCount(1);
     await page.getByRole('button', { name: 'notes', exact: true }).click();
     await expect(rows.first()).toBeHidden();
@@ -83,6 +86,18 @@ test.describe('writing register', () => {
     await expect(rows.first()).toBeVisible();
     await expect(page.locator('#reg-empty')).toBeHidden();
     await expect(page.getByRole('button', { name: 'draft', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('the latest essay is a featured card with a readout and opens on click', async ({ page }) => {
+    await page.goto('/writing/');
+    const card = page.locator('#reg-all > .essay-card').first();
+    await expect(card).toHaveClass(/featured/);
+    await expect(card.locator('.doc-id')).toHaveText('W-01');
+    await expect(card.locator('.essay-readout dt')).toHaveText(['Words', 'Read', 'Importance', 'Updated']);
+    await expect(card).not.toContainText(/written by/i);
+    const meta = (await card.locator('.essay-card-meta').boundingBox())!;
+    await page.mouse.click(meta.x + meta.width / 2, meta.y + meta.height / 2);
+    await expect(page).toHaveURL(/\/writing\/[^/]+\/$/);
   });
 
   test('has no horizontal page scroll at 390 px', async ({ page }) => {
@@ -94,12 +109,13 @@ test.describe('writing register', () => {
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
-  test('the register lists every essay and the essay is complete', async ({ page }) => {
+  test('the cards list every essay and the essay is complete', async ({ page }) => {
     await page.goto('/writing/');
     await expect(page.locator('[data-filters]')).toBeHidden();
-    await expect(page.locator('#reg-all tr')).toHaveCount(1);
-    await expect(page.locator('#reg-all tr').first()).toBeVisible();
-    await expect(page.locator('#reg-all tr').first().locator('td.m').last()).toHaveText('2026-02-20');
+    const cards = page.locator('#reg-all > .essay-card');
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toBeVisible();
+    await expect(cards.first().locator('.essay-card-meta time')).toHaveText('2026-02-20');
     await page.goto(ESSAY);
     await expect(page.locator('#prose')).toContainText('That is the end of the fixture essay.');
     await expect(page.locator('aside#sn-hysteresis')).toBeVisible();

@@ -17,10 +17,8 @@ import { ordered } from '../lib/oneshots/stats';
 const signals = await loadSignals();
 const signal = (repo: string) => (signals.status === 'ok' ? signals.byRepo.get(repo)! : null);
 const part = (repo: string) => PARTS.find((p) => p.repo === repo)!;
-const meta = (repo: string, note?: string) => {
-  const s = signal(repo);
-  return `${part(repo).lang} · ${note ?? (s ? `since ${s.created.slice(0, 7)}` : 'since unavailable')}`;
-};
+const SHORT_LANG: Record<string, string> = { TypeScript: 'TS' };
+const meta = (repo: string, kind: string) => `${SHORT_LANG[part(repo).lang] ?? part(repo).lang} · ${kind}`;
 
 const { runs } = loadOneshots();
 const { long, single } = ordered(runs);
@@ -34,12 +32,6 @@ const partsMeta = signals.status === 'ok'
   : 'Last signals unavailable';
 ---
 <Sheet title="Workshop" description="The tools Davis Gee builds to make coding agents dependable, and the apps built on top." current="workshop">
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <defs>
-      <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" style="fill:var(--oled-signal)" /></marker>
-    </defs>
-  </svg>
-
   <header class="mod page-hero single">
     <div>
       <h1 class="page-title">Workshop</h1>
@@ -47,38 +39,36 @@ const partsMeta = signals.status === 'ok'
     </div>
   </header>
 
-  <section class="mod folder" aria-labelledby="h-drawings">
-    <FolderBar path="~/workshop/drawings">
-      <span slot="right" class="folder-meta">How the main parts work.<span class="hover-hint"> Hover a plate to run it.</span></span>
-    </FolderBar>
-    <h2 id="h-drawings" class="sr-only">Drawings</h2>
+  <section class="mod folder" aria-labelledby="h-schematics">
+    <FolderBar path="~/workshop/schematics" />
+    <h2 id="h-schematics" class="sr-only">Schematics</h2>
     <div class="pane">
       <div class="plates">
-        <Plate fig={1} name="engram" kind="memory" meta={meta('engram')} href={repoUrl('engram')}>
+        <Plate name="engram" meta={meta('engram', 'memory')} href={repoUrl('engram')}>
           <Engram />
-          <Fragment slot="cap"><span><b>1</b>One store, one writer.</span><span><b>2</b>Rendered into each harness's native memory.</span></Fragment>
+          <Fragment slot="cap">One canonical markdown store with one writer, rendered into each harness's native memory.</Fragment>
         </Plate>
-        <Plate fig={2} name="dojo" kind="skills" meta={meta('dojo')} href={repoUrl('dojo')}>
+        <Plate name="dojo" meta={meta('dojo', 'skills')} href={repoUrl('dojo')}>
           <Dojo />
-          <Fragment slot="cap"><span><b>1</b>Skills are written once, in markdown.</span><span><b>2</b>Contract checks, then adapters per harness.</span></Fragment>
+          <Fragment slot="cap">Skills written once in markdown, contract-checked, then generated into adapters per harness.</Fragment>
         </Plate>
-        <Plate fig={3} name="agentmonitor" kind="observability" meta={meta('agentmonitor')} href={repoUrl('agentmonitor')}>
+        <Plate name="agentmonitor" meta={meta('agentmonitor', 'observability')} href={repoUrl('agentmonitor')}>
           <Agentmonitor />
-          <Fragment slot="cap"><span>Everything stays on the machine. The bar is the measured harness mix, from published telemetry.</span></Fragment>
+          <Fragment slot="cap">Local session logs, tool calls, costs and search. The bar is the measured harness mix, from published telemetry.</Fragment>
         </Plate>
-        <Plate fig={4} name="openbench" kind="evaluation" meta={meta('openbench', 'fork, extended')} href={repoUrl('openbench')}>
+        <Plate name="openbench" meta={meta('openbench', 'evaluation')} href={repoUrl('openbench')}>
           <Openbench />
-          <Fragment slot="cap"><span><b>1</b>Same model.</span><span><b>2</b>Different wrapper: codex, pi, opencode, cursor, devin.</span></Fragment>
+          <Fragment slot="cap">A fork, extended: the same model in different wrappers, compared on correctness, speed and cost.</Fragment>
         </Plate>
-        <Plate fig={5} name="skilleval" kind="evaluation" meta={meta('skilleval')} href={repoUrl('skilleval')}>
+        <Plate name="skilleval" meta={meta('skilleval', 'evaluation')} href={repoUrl('skilleval')}>
           <Skilleval />
-          <Fragment slot="cap"><span><b>1</b>Same task, same model, same harness.</span><span><b>2</b>Only the skill changes. Quality is graded; tokens, cost, and time are counted.</span></Fragment>
+          <Fragment slot="cap">Same task, model and harness; only the skill changes. Quality is graded; tokens, cost and time are counted.</Fragment>
         </Plate>
-        <Plate fig={6} name="oneshots" kind="demos" meta={`${runs.length} runs`} href="/oneshots/" linkLabel="Test log →">
+        <Plate name="oneshots" meta={`${runs.length} runs →`} href="/oneshots/">
           <div class="mosaic">
             {mosaic.map(({ run, img }) => <Image src={img} alt={run.title} widths={[160, 320]} sizes="120px" loading="lazy" />)}
           </div>
-          <Fragment slot="cap"><span>One brief, one agent, whatever comes back. Each run records its model and how many times a human stepped in.</span></Fragment>
+          <Fragment slot="cap">One brief, one agent, whatever comes back. Each run records its model and how many times a human stepped in.</Fragment>
         </Plate>
       </div>
     </div>

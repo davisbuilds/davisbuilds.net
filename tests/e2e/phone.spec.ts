@@ -13,17 +13,23 @@ const fits = (page: Page, selector: string) =>
 
 test.describe('phone layout', () => {
   test('tables stack instead of clipping', async ({ page }) => {
-    for (const [path, selector] of [['/writing/', '.reg-wrap'], ['/now/', '.reg-wrap'], ['/workshop/', '.spec-wrap']] as const) {
+    for (const [path, selector] of [['/writing/', '.essay-cards'], ['/now/', '.reg-wrap'], ['/workshop/', '.spec-wrap']] as const) {
       await page.goto(path);
-      for (const overflow of await fits(page, selector)) expect(overflow, `${selector} on ${path}`).toBeLessThanOrEqual(0);
+      const overflows = await fits(page, selector);
+      expect(overflows.length, `${selector} on ${path}`).toBeGreaterThan(0);
+      for (const overflow of overflows) expect(overflow, `${selector} on ${path}`).toBeLessThanOrEqual(0);
     }
   });
 
-  test('stacked writing rows label the numbers that lost their column headers', async ({ page }) => {
+  test('the featured essay card stacks its readout under the text in two columns', async ({ page }) => {
     await page.goto('/writing/');
-    const row = page.locator('.register tbody tr').first();
-    const labels = await row.locator('td[data-label]').evaluateAll((tds) => tds.map((td) => getComputedStyle(td, '::before').content));
-    expect(labels).toEqual(['"Confidence "', '"Importance "', '"Words "']);
+    const card = page.locator('.essay-card.featured');
+    const body = (await card.locator('.essay-card-body').boundingBox())!;
+    const readout = card.locator('.essay-readout');
+    const box = (await readout.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(body.y + body.height);
+    const tops = await readout.locator('dt').evaluateAll((dts) => dts.map((dt) => Math.round(dt.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(2);
   });
 
   test('the masthead drops the palette key and keeps every nav link', async ({ page }) => {
@@ -55,7 +61,7 @@ test.describe('phone layout', () => {
     expect((await block.boundingBox())!.height).toBeLessThanOrEqual(220);
   });
 
-  test('the Workshop drawings scroll sideways one plate at a time', async ({ page }) => {
+  test('the Workshop schematics scroll sideways one plate at a time', async ({ page }) => {
     await page.goto('/workshop/');
     const plates = page.locator('.plates');
     const [scroll, client] = await plates.evaluate((el) => [el.scrollWidth, el.clientWidth]);
@@ -70,13 +76,13 @@ test.describe('phone layout', () => {
 test.describe('touch screens', () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  test('drawings run without a hover and the hint does not ask for one', async ({ page }) => {
+  test('schematics run without a hover and nothing asks for one', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/workshop/');
     expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
     const running = () => page.evaluate(() => document.querySelectorAll('.plate .flow').length && document.getAnimations().filter((a) => a.playState === 'running' && (a as CSSAnimation).animationName === 'dash').length);
     await expect.poll(running).toBeGreaterThan(0);
-    const bar = page.locator('section[aria-labelledby="h-drawings"] .folder-bar');
-    expect(await bar.innerText()).not.toMatch(/hover/i);
+    const section = page.locator('section[aria-labelledby="h-schematics"]');
+    expect(await section.innerText()).not.toMatch(/hover/i);
   });
 });

@@ -1,0 +1,14 @@
+---
+import { isoDate, type Arranged } from '../lib/essays';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props { essay: Arranged<CollectionEntry<'writing'>> }
+const { essay } = Astro.props;
+const { data } = essay.entry;
+---
+<dl class="essay-readout" aria-label="Essay at a glance">
+  <div><dt>Words</dt><dd>{essay.words.toLocaleString('en-US')}</dd></div>
+  <div><dt>Read</dt><dd>{essay.minutes} min</dd></div>
+  <div><dt>Importance</dt><dd><span class="bar" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i class={i < data.importance ? 'on' : undefined} />)}</span>{data.importance}/10</dd></div>
+  <div><dt>Updated</dt><dd><time datetime={isoDate(data.updated)}>{isoDate(data.updated)}</time></dd></div>
+</dl>
