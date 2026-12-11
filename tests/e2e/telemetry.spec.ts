@@ -108,18 +108,19 @@ test.describe('telemetry reader', () => {
     await expect(mix.locator('[data-bar] text')).toHaveText(['Codex 77%', 'Claude Code 19%']);
   });
 
-  test('stale: a source over 3 hours old renders stale, with its age', async ({ page }) => {
+  test('stale: a source over 3 hours old dims and shows its age without the word stale', async ({ page }) => {
     await serve(page, fixture('stale'));
     await page.goto('/');
     const ytd = readout(page, 'contributions-ytd');
     await expect(ytd).toHaveClass(/is-stale/);
-    await expect(ytd.locator('[data-read]')).toHaveText('stale · 2026-10-07 · 5h ago');
-    await expect(ytd.locator('[data-state]')).toHaveText('stale reading');
+    await expect(ytd.locator('[data-read]')).toHaveText('2026-10-07 · 5h ago');
+    await expect(ytd.locator('[data-state]')).toHaveText('last reading');
+    await expect(ytd.locator('[data-state] i')).toHaveCount(0);
     await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
     await page.locator('[data-oled-tab="fleet"]').click();
     const sessions = readout(page, 'agent-sessions-30d');
     await expect(sessions).toHaveClass(/is-stale/);
-    await expect(sessions.locator('[data-read]')).toHaveText('stale · 2026-10-05 · 2d ago');
+    await expect(sessions.locator('[data-read]')).toHaveText('2026-10-05 · 2d ago');
     await expect(sessions.locator('[data-hosts]')).toHaveText('macbook last reported 2d ago');
   });
 
@@ -128,7 +129,7 @@ test.describe('telemetry reader', () => {
     await page.goto('/workshop/');
     const mix = readout(page, 'harness-mix');
     await expect(mix).toHaveClass(/is-stale/);
-    await expect(mix.locator('[data-read]')).toHaveText('stale · 2026-10-05 · 2d ago');
+    await expect(mix.locator('[data-read]')).toHaveText('2026-10-05 · 2d ago');
     expect(Number(await mix.locator('[data-bar]').evaluate((g) => getComputedStyle(g).opacity))).toBeLessThan(1);
   });
 
@@ -145,7 +146,7 @@ test.describe('telemetry reader', () => {
     await serve(page, fixture('ok'), '2026-10-08T00:30:00Z');
     await page.goto('/');
     await expect(readout(page, 'contributions-ytd')).toHaveClass(/is-stale/);
-    await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('stale · 2026-10-07 · 3h ago');
+    await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 3h ago');
   });
 
   test('a reading from the future (a slow visitor clock) says just now', async ({ page }) => {

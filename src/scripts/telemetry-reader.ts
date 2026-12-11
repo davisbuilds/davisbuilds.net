@@ -27,7 +27,7 @@ function state(el: HTMLElement, source: Source | null, now: number): boolean {
     label.classList.toggle('live', el.dataset.state === 'ok');
     label.classList.toggle('stale-label', stale);
     if (el.dataset.state === 'ok') label.replaceChildren(document.createElement('i'), 'reading');
-    else label.textContent = stale ? 'stale reading' : 'no reading';
+    else label.textContent = stale ? 'last reading' : 'no reading';
   }
   if (!usable) {
     const v = $(el, '[data-value]');
@@ -39,7 +39,7 @@ function state(el: HTMLElement, source: Source | null, now: number): boolean {
 function readText(state: string | undefined, readAt: string | null, now: number, invalid: boolean): string {
   if (!readAt) return invalid ? 'no valid reading' : 'no reading yet';
   const stamp = `${readAt.slice(0, 10)} · ${ageLabel(readAt, now)}`;
-  return state === 'unavailable' ? `last read ${stamp}` : state === 'stale' ? `stale · ${stamp}` : stamp;
+  return state === 'unavailable' ? `last read ${stamp}` : stamp;
 }
 
 function value(el: HTMLElement, text: string, roll: boolean): void {
