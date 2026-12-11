@@ -232,11 +232,6 @@ export async function collectDemo(runDir: string, slug: string, entry: string, o
       if (name !== 'link' && !URL_ATTRS[name]) continue;
       if (!loc) continue; // WHY: Parser-inserted elements have no source span to edit.
       const tag = html.slice(parsed.bom + loc.startOffset, parsed.bom + loc.endOffset);
-      const withAttr = (attr: string, value: string) => {
-        const at = el.sourceCodeLocation!.attrs![attr];
-        const [from, to] = [at.startOffset - loc.startOffset, at.endOffset - loc.startOffset];
-        return `${tag.slice(0, from)}${attr}="${value}"${tag.slice(to)}`;
-      };
       if (name === 'link') {
         const rels = (a.get('rel') ?? '').toLowerCase().split(/\s+/);
         const href = (a.get('href') ?? '').trim();

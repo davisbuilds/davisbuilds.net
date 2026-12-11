@@ -32,6 +32,11 @@ everything here builds and tests without them; only a deploy needs `private/`.
   also runs `pnpm test:browser-runtime`, `pnpm build` then
   `node scripts/check-demos.mjs`, and the hygiene script; run those when a
   change touches the browser setup, oneshots or tracked text.
+- **Dead code:** `tests/unit/dead-code.test.ts` fails on an unused export,
+  an unimported source file, a styled class or custom property that no source
+  names, or an unused dependency. A name built at runtime (a status chip class,
+  a token read through `v()` in `src/scripts/intro.ts`) or an owner-run script
+  goes in its exception list; an exception that stops applying fails too.
 - **E2E** runs Playwright against `astro preview` of the fixture build on port
   4391 and never reuses a running server, so a `pnpm dev` on 4321 can't stand
   in. The fixture build uses `tests/fixtures/`, never real drafts.
