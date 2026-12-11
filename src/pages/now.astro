@@ -27,8 +27,8 @@ const latest = (await getPublishedEssays())[0];
           <span class="k">Writing</span>
           <div>
             {latest
-              ? <Fragment><span class="v"><a href={latest.href}>{latest.entry.data.title}</a></span><p>Latest in the register, {latest.entry.data.status}.</p></Fragment>
-              : <Fragment><span class="v">Nothing published yet</span><p>The register lists essays as they're published.</p></Fragment>}
+              ? <Fragment><span class="v"><a href={latest.href}>{latest.entry.data.title}</a></span><p>Latest essay, {latest.entry.data.status}.</p></Fragment>
+              : <Fragment><span class="v">Nothing published yet</span><p>Essays appear on Writing as they're published.</p></Fragment>}
           </div>
         </div>
         {NOW.entries.slice(1).map((e) => (

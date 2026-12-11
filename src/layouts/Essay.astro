@@ -24,9 +24,6 @@ const canonical = data.canonical ?? new URL(essay.href, Astro.site).href;
       </div>
       <div class="oled-unit meta-oled">
         <div class="oled-screen auto-h">
-          <div class="oled-head">
-            <span>Doc {essay.doc}{data.tags.length > 0 && ` · ${data.tags.join(', ')}`}</span>
-          </div>
           <MetaBlock essay={essay} />
         </div>
       </div>

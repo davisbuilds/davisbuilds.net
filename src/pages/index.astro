@@ -5,6 +5,7 @@ import Sheet from '../layouts/Sheet.astro';
 import FolderBar from '../components/FolderBar.astro';
 import AppCard from '../components/AppCard.astro';
 import SystemDiagram from '../components/SystemDiagram.astro';
+import EssayReadout from '../components/EssayReadout.astro';
 import { APPS } from '../data/parts';
 import { NOW } from '../data/now';
 import { getPublishedEssays } from '../lib/writing';
@@ -50,7 +51,7 @@ const turnsText = (n: number | null) => (n === null ? 'turns not recorded' : `${
           <div class="oled-stack" data-readout="contributions-ytd">
             <div class="oled-head">
               <span>GitHub · <span data-year>2026</span></span>
-              <span class="oled-meta"><span data-state>no reading</span> · <span data-read>no reading yet</span></span>
+              <span class="oled-meta" data-read>no reading yet</span>
             </div>
             <div class="oled-metric">
               <div class="oled-big unavailable" data-value>unavailable</div>
@@ -188,14 +189,13 @@ const turnsText = (n: number | null) => (n === null ? 'turns not recorded' : `${
               <div class="meta-pills">
                 <span class={`chip ${statusSlug(latest.entry.data.status)}`}>{latest.entry.data.status}</span>
                 <span class="pill">{latest.entry.data.confidence}</span>
-                <span class="pill">{latest.entry.data.importance}/10</span>
                 <span class="pill">{isoDate(latest.published)}</span>
               </div>
             </div>
             <p class="essay-excerpt">{latest.entry.data.description}</p>
+            <EssayReadout essay={latest} />
             <div class="essay-actions">
               <a class="keycap on" href={latest.href}>Read essay →</a>
-              <span class="mono muted essay-by">Written by {latest.entry.data.written_by}</span>
             </div>
           </Fragment>
         ) : (

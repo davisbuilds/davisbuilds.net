@@ -20,7 +20,8 @@ test.describe('telemetry reader', () => {
     await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
     await expect(readout(page, 'contributions-ytd').locator('[data-year]')).toHaveText('2026');
     await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 5m ago');
-    await expect(readout(page, 'contributions-ytd').locator('[data-state]')).toHaveText('reading');
+    await expect(readout(page, 'contributions-ytd').locator('.oled-head')).toHaveText('GitHub · 20262026-10-07 · 5m ago');
+    await expect(readout(page, 'contributions-ytd').locator('.live')).toHaveCount(0);
     await expect(readout(page, 'contributions-ytd').locator('.yr .n')).toHaveText(['21', '248', '5,755']);
     await expect(value(page, 'pull-requests-30d')).toHaveText('414');
     await page.locator('[data-oled-tab="fleet"]').click();
@@ -114,8 +115,6 @@ test.describe('telemetry reader', () => {
     const ytd = readout(page, 'contributions-ytd');
     await expect(ytd).toHaveClass(/is-stale/);
     await expect(ytd.locator('[data-read]')).toHaveText('2026-10-07 · 5h ago');
-    await expect(ytd.locator('[data-state]')).toHaveText('last reading');
-    await expect(ytd.locator('[data-state] i')).toHaveCount(0);
     await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
     await page.locator('[data-oled-tab="fleet"]').click();
     const sessions = readout(page, 'agent-sessions-30d');

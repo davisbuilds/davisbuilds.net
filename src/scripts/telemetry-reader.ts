@@ -22,13 +22,6 @@ function state(el: HTMLElement, source: Source | null, now: number): boolean {
     else delete read.dataset.readAt;
     read.textContent = readText(el.dataset.state, source?.read_at ?? null, now, source === null);
   }
-  const label = $(el, '[data-state]');
-  if (label) {
-    label.classList.toggle('live', el.dataset.state === 'ok');
-    label.classList.toggle('stale-label', stale);
-    if (el.dataset.state === 'ok') label.replaceChildren(document.createElement('i'), 'reading');
-    else label.textContent = stale ? 'last reading' : 'no reading';
-  }
   if (!usable) {
     const v = $(el, '[data-value]');
     if (v) { v.textContent = 'unavailable'; v.classList.add('unavailable'); }

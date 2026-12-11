@@ -29,6 +29,10 @@ test.describe('Home', () => {
     await expect(page.locator('[data-vp="3"] .placeholder')).toHaveText('No figure recorded');
 
     await expect(page.locator('.essay-box')).toContainText('Calibrating a Bench Scale');
+    await expect(page.locator('.essay-box .essay-readout dt')).toHaveText(['Words', 'Read', 'Importance', 'Updated']);
+    await expect(page.locator('.essay-box')).not.toContainText(/written by/i);
+    const [writing, now] = await Promise.all(['h-writing', 'h-now'].map(async (id) => (await page.locator(`[aria-labelledby="${id}"]`).boundingBox())!));
+    expect(Math.abs(writing.width - now.width)).toBeLessThan(2);
   });
 
   test('control: with motion allowed, the wires on the harness bus pulse', async ({ page }) => {

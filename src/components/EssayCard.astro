@@ -1,0 +1,18 @@
+---
+import EssayReadout from './EssayReadout.astro';
+import { isoDate, statusSlug, type Arranged } from '../lib/essays';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props { essay: Arranged<CollectionEntry<'writing'>>; featured?: boolean }
+const { essay, featured = false } = Astro.props;
+const { data } = essay.entry;
+---
+<article class:list={['essay-card', { featured }]} data-status={statusSlug(data.status)}>
+  <div class="essay-card-body">
+    <header><span class="doc-id">{essay.doc}</span><span class={`chip ${statusSlug(data.status)}`}>{data.status}</span></header>
+    <h3><a href={essay.href}>{data.title}</a></h3>
+    <p class="dek">{data.description}</p>
+    <p class="essay-card-meta">{data.confidence} · {!featured && `${data.importance}/10 · ${essay.words.toLocaleString('en-US')} words · `}<time datetime={isoDate(essay.published)}>{isoDate(essay.published)}</time></p>
+  </div>
+  {featured && <EssayReadout essay={essay} />}
+</article>

@@ -15,7 +15,6 @@ const alsoOn = data.also_on ? new URL(data.also_on) : null;
   <div><dt>Status</dt><dd><span class={`chip ${statusSlug(data.status)}`}>{data.status}</span></dd></div>
   <div><dt>Confidence</dt><dd>{data.confidence}</dd></div>
   <div><dt>Importance</dt><dd><span class="bar" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i class={i < data.importance ? 'on' : undefined} />)}</span>{data.importance} / 10</dd></div>
-  <div><dt>Length</dt><dd>{essay.words.toLocaleString('en-US')} words · {essay.minutes} min</dd></div>
-  <div><dt>Written</dt><dd>{data.written_by}</dd></div>
-  {alsoOn && <div><dt>Also on</dt><dd><a href={alsoOn.href}>{alsoOn.hostname.replace(/^www\./, '')}</a></dd></div>}
+  <div class="wide"><dt>Length</dt><dd>{essay.words.toLocaleString('en-US')} words · {essay.minutes} min</dd></div>
+  {alsoOn && <div class="wide"><dt>Also on</dt><dd><a href={alsoOn.href}>{alsoOn.hostname.replace(/^www\./, '')}</a></dd></div>}
 </dl>

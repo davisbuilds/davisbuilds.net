@@ -26,7 +26,7 @@ function start() {
     ...[...document.querySelectorAll('.hero > div, .hero .oled-unit, .mod.folder')].map((el) => ({ el, foreman: false })),
   ];
   const readout = document.querySelector<HTMLElement>('[data-readout="contributions-ytd"]');
-  const label = readout?.querySelector('[data-state]')?.getBoundingClientRect();
+  const label = readout?.querySelector('[data-read]')?.getBoundingClientRect();
   const light = label && label.top > 0 && label.bottom < vp.h ? { x: label.x + label.width / 2, y: label.y + label.height / 2, w: label.width } : null;
   const plan = planIntro(specs.map((s) => ({ rect: rectOf(s.el), foreman: s.foreman })), vp, light);
   const drawn: Drawn[] = plan.panels.map((p) => {

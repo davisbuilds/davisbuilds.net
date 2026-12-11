@@ -247,7 +247,7 @@ img { display: block; max-width: 100%; }
 .unavailable { color: var(--muted); font-weight: 500; letter-spacing: 0; }
 .oled-screen .unavailable { color: var(--oled-muted); }
 .is-stale [data-value], .is-stale .harness span:last-child { opacity: 0.65; }
-.is-stale [data-read], .stale-label { color: var(--oled-signal); }
+.is-stale [data-read] { color: var(--oled-signal); }
 .fig .is-stale [data-read] { fill: var(--oled-signal); }
 .fig .is-stale [data-bar] { opacity: 0.45; }
 
@@ -413,7 +413,7 @@ img { display: block; max-width: 100%; }
 .patch-readout a { font-family: var(--f-mono); font-size: 12px; color: var(--signal); text-decoration: none; }
 .patch-readout a:hover { text-decoration: underline; }
 
-.lower-split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr); gap: 24px; }
+.lower-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .essay-box { display: grid; gap: 16px; align-content: space-between; }
 .essay-title { margin: 0; font-family: var(--f-display); font-size: 1.75rem; font-weight: 700; line-height: 1.12; letter-spacing: -0.025em; }
 .essay-title a { text-decoration: none; }
@@ -422,7 +422,6 @@ img { display: block; max-width: 100%; }
 .pill { font-family: var(--f-mono); font-size: 11px; padding: 3px 9px; border-radius: 6px; background: var(--recess); color: var(--muted); }
 .essay-excerpt { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.6; }
 .essay-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-.essay-by { font-size: 11.5px; }
 
 .kv-list { display: grid; gap: 0; }
 .kv-row {
@@ -476,6 +475,31 @@ img { display: block; max-width: 100%; }
 .chip.draft, .chip.in-progress { background: var(--signal-soft); color: var(--signal); }
 .chip.finished { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
 .reg-empty { margin: 8px 0 0; font-size: 12.5px; }
+.essay-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.essay-card { position: relative; border: 1px solid var(--line); border-radius: 13px; background: var(--chassis); padding: 18px; display: grid; gap: 16px; align-content: start; min-width: 0; transition: border-color 0.2s ease; }
+.essay-card[hidden] { display: none; }
+.essay-card:hover, .essay-card:focus-within { border-color: var(--signal); }
+.essay-card.featured { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; gap: 24px; padding: 22px; }
+.essay-card-body { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.essay-card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.essay-card .doc-id { font-family: var(--f-mono); font-size: 11.5px; color: var(--signal); }
+.essay-card h3 { margin: 2px 0 0; font-family: var(--f-display); font-size: 1.3rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+.essay-card.featured h3 { font-size: 1.75rem; letter-spacing: -0.025em; }
+.essay-card h3 a { color: var(--ink); text-decoration: none; }
+.essay-card h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.essay-card h3 a:focus-visible { outline: none; }
+.essay-card:has(h3 a:focus-visible) { outline: 2px solid var(--signal); outline-offset: 2px; }
+.essay-card .dek { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.5; }
+.essay-card-meta { margin: 4px 0 0; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); }
+.essay-card-meta time { white-space: nowrap; }
+.essay-readout { margin: 0; padding: 14px 16px; border-radius: 10px; background: var(--oled-bg); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; font-family: var(--f-mono); }
+.essay-card.featured .essay-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 18px; gap: 16px 18px; }
+.essay-readout div { min-width: 0; }
+.essay-readout dt { color: var(--oled-muted); text-transform: uppercase; font-size: 10px; letter-spacing: 0.08em; }
+.essay-readout dd { margin: 4px 0 0; color: var(--oled-fg); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.essay-readout .bar { display: inline-flex; gap: 2px; vertical-align: 0; margin-right: 6px; }
+.essay-readout .bar i { width: 4px; height: 11px; border-radius: 1px; background: rgba(255, 255, 255, 0.14); }
+.essay-readout .bar i.on { background: var(--oled-signal); }
 
 .legend-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .legend-grid h3 { margin: 0 0 6px; font-family: var(--f-display); font-size: 15.5px; font-weight: 600; }
@@ -485,7 +509,7 @@ img { display: block; max-width: 100%; }
 
 .meta { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; font-family: var(--f-mono); font-size: 12px; }
 .meta div { min-width: 0; }
-.meta > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.meta > div:last-child:nth-child(odd), .meta > .wide { grid-column: 1 / -1; }
 .meta dt { color: var(--oled-muted); text-transform: uppercase; font-size: 10px; letter-spacing: 0.08em; }
 .meta dd { margin: 2px 0 0; color: var(--oled-fg); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .meta dd a { color: var(--oled-signal); text-decoration: underline; text-underline-offset: 3px; }
@@ -700,7 +724,7 @@ canvas.intro { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50
   .prose > .sidenote { margin: 0 0 1.4em; }
 }
 @media (max-width: 900px) {
-  .hero, .page-hero, .cartridge-bay, .system, .apps, .lower-split, .legend-grid, .plates, .runs, .runs.four, .gallery { grid-template-columns: minmax(0, 1fr); }
+  .hero, .page-hero, .cartridge-bay, .system, .apps, .lower-split, .legend-grid, .plates, .runs, .runs.four, .gallery, .essay-card.featured { grid-template-columns: minmax(0, 1fr); }
   .wire { display: none; }
   .run.wide { grid-column: auto; }
   .run.wide .img { padding-bottom: 62.5%; }
@@ -720,6 +744,7 @@ canvas.intro { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50
   .oled-screen { padding: 14px; height: 242px; }
   .oled-big { font-size: 2rem; }
   .kv-row { grid-template-columns: 1fr; gap: 3px; }
+  .essay-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .register thead, .spec thead { display: none; }
   .register, .register tbody, .spec, .spec tbody { display: block; }
   .register tr, .spec tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
