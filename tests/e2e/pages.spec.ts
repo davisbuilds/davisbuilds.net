@@ -1,10 +1,12 @@
-import { readdirSync, existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { REVISIONS } from '../../src/data/now';
 
 const RUNS_DIR = 'tests/fixtures/oneshots/runs';
 const MANIFESTS = readdirSync(RUNS_DIR).filter((d) => existsSync(join(RUNS_DIR, d, 'run.toml')));
+const MOVED = new Set((JSON.parse(readFileSync('tests/fixtures/games/games.json', 'utf8')) as { games: { slug: string }[] }).games.map((g) => g.slug));
+const LISTED = MANIFESTS.filter((m) => !MOVED.has(m));
 
 test.describe('Home', () => {
   test('readouts say "unavailable" until telemetry is published, never a number', async ({ page }) => {
@@ -68,11 +70,11 @@ test.describe('llms.txt', () => {
     expect(res.status()).toBe(200);
     const body = await res.text();
     expect(body).toMatch(/^# Davis Gee\n\n> \S/);
-    for (const h of ['## Writing', '## Oneshots', '## Workshop', '## Pages']) expect(body).toContain(`\n${h}\n`);
+    for (const h of ['## Writing', '## Oneshots', '## Games', '## Workshop', '## Pages']) expect(body).toContain(`\n${h}\n`);
     const essayLinks = body.match(/\]\(https:\/\/davisbuilds\.net\/writing\/[^)]+\.md\)/g) ?? [];
     expect(essayLinks).toEqual(['](https://davisbuilds.net/writing/published-essay.md)']);
     const runLinks = body.match(/\]\(https:\/\/davisbuilds\.net\/oneshots\/[\w-]+\/\)/g) ?? [];
-    expect(runLinks.length).toBe(MANIFESTS.length);
+    expect(runLinks.length).toBe(LISTED.length);
     expect(body).not.toContain('UNPUBLISHED-FIXTURE-MARKER');
     expect(body).not.toContain('Unpublished Fixture');
   });

@@ -11,10 +11,12 @@ import { NOW } from '../data/now';
 import { getPublishedEssays } from '../lib/writing';
 import { isoDate, statusSlug } from '../lib/essays';
 import { loadOneshots, runImage } from '../lib/oneshots/data';
+import { movedSlugs } from '../lib/games/data';
+import { listedRuns } from '../lib/games/routes';
 import { STORAGE_KEY } from '../lib/intro';
 
 const { runs } = loadOneshots();
-const strip = [...runs]
+const strip = listedRuns([...runs], movedSlugs())
   .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug))
   .slice(0, 4)
   .map((run) => ({ run, img: runImage(run, run.hero) }));

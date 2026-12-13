@@ -57,9 +57,14 @@ export function splitBrief(text: string, dir: string): { brief: string; afterDel
   return { brief: `${before}\n`, afterDelivery: true };
 }
 
-type Staged = { run: SyncedRun; images: { name: string; bytes: Buffer }[]; demo: Demo | null };
+export type Staged = { run: SyncedRun; images: { name: string; bytes: Buffer }[]; demo: Demo | null };
 
-async function stageRun(runsDir: string, dir: string, opts: SyncOptions): Promise<Staged> {
+export type RunLayout = { section: 'oneshots' | 'games'; pathInRepo: (slug: string) => string };
+const ONESHOTS_LAYOUT: RunLayout = { section: 'oneshots', pathInRepo: (slug) => `runs/${slug}` };
+
+type StageOptions = Pick<SyncOptions, 'releases' | 'source' | 'nodeModules'>;
+
+export async function stageRun(runsDir: string, dir: string, opts: StageOptions, layout: RunLayout = ONESHOTS_LAYOUT): Promise<Staged> {
   const runDir = path.join(runsDir, dir);
   const m = parseManifest(dir, readFileSync(path.join(runDir, 'run.toml'), 'utf8'));
   const images: Staged['images'] = [];
@@ -101,7 +106,8 @@ async function stageRun(runsDir: string, dir: string, opts: SyncOptions): Promis
   const tag = `run-${m.slug}`;
   const released = opts.releases.get(tag);
   const { repo, sha } = opts.source;
-  const at = (p: string) => `${repo}/blob/${sha}/runs/${m.slug}/${p}`;
+  const prefix = layout.pathInRepo(m.slug);
+  const at = (p: string) => `${repo}/blob/${sha}/${prefix ? `${prefix}/` : ''}${p}`;
 
   const run: SyncedRun = {
     slug: m.slug,
@@ -119,10 +125,10 @@ async function stageRun(runsDir: string, dir: string, opts: SyncOptions): Promis
     briefAfterDelivery,
     hero,
     previews,
-    links: { tree: `${repo}/tree/${sha}/runs/${m.slug}`, brief: brief ? at(m.run.brief) : null, log: m.run.log ? at(m.run.log) : null },
+    links: { tree: `${repo}/tree/${sha}${prefix ? `/${prefix}` : ''}`, brief: brief ? at(m.run.brief) : null, log: m.run.log ? at(m.run.log) : null },
     demo: demo
       ? {
-          src: `/oneshots/${m.slug}/files/${demo.entry}`,
+          src: `/${layout.section}/${m.slug}/files/${demo.entry}`,
           substitutions: [...new Map(demo.substitutions.map((s) => [s.label, { file: s.file, label: s.label }])).values()],
         }
       : null,
@@ -136,6 +142,22 @@ async function stageRun(runsDir: string, dir: string, opts: SyncOptions): Promis
   return { run, images, demo };
 }
 
+export function writeStaged(staged: Staged[], generatedDir: string, publicDir: string) {
+  rmSync(generatedDir, { recursive: true, force: true });
+  rmSync(publicDir, { recursive: true, force: true });
+  for (const { run, images, demo } of staged) {
+    const imgDir = path.join(generatedDir, run.slug);
+    mkdirSync(imgDir, { recursive: true });
+    for (const img of images) writeFileSync(path.join(imgDir, img.name), img.bytes);
+    if (!demo) continue;
+    for (const f of demo.files) {
+      const out = path.join(publicDir, run.slug, 'files', ...f.rel.split('/'));
+      mkdirSync(path.dirname(out), { recursive: true });
+      writeFileSync(out, f.bytes);
+    }
+  }
+}
+
 export async function syncOneshots(opts: SyncOptions): Promise<SyncedData> {
   const dirs = readdirSync(opts.runsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && existsSync(path.join(opts.runsDir, d.name, 'run.toml')))
@@ -146,19 +168,7 @@ export async function syncOneshots(opts: SyncOptions): Promise<SyncedData> {
   const staged: Staged[] = [];
   for (const dir of dirs) staged.push(await stageRun(opts.runsDir, dir, opts));
 
-  rmSync(opts.generatedDir, { recursive: true, force: true });
-  rmSync(opts.publicDir, { recursive: true, force: true });
-  for (const { run, images, demo } of staged) {
-    const imgDir = path.join(opts.generatedDir, run.slug);
-    mkdirSync(imgDir, { recursive: true });
-    for (const img of images) writeFileSync(path.join(imgDir, img.name), img.bytes);
-    if (!demo) continue;
-    for (const f of demo.files) {
-      const out = path.join(opts.publicDir, run.slug, 'files', ...f.rel.split('/'));
-      mkdirSync(path.dirname(out), { recursive: true });
-      writeFileSync(out, f.bytes);
-    }
-  }
+  writeStaged(staged, opts.generatedDir, opts.publicDir);
   const data: SyncedData = { source: opts.source, runs: staged.map((s) => s.run) };
   const files = Object.fromEntries(
     staged.flatMap(({ run, demo }) => (demo?.sources ?? []).map((f) => [`${run.slug}/${f.rel}`, sha256(f.bytes)])),

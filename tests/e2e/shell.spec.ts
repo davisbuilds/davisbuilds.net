@@ -25,7 +25,7 @@ for (const path of PAGES) {
 }
 
 test('the masthead links Home and marks only the current page', async ({ page }) => {
-  const current = () => page.locator('.masthead a[aria-current="page"]');
+  const current = () => page.locator('.masthead a[aria-current="page"]:visible');
   await page.goto('/workshop/');
   await expect(current()).toHaveText('Workshop');
   await page.locator('.masthead a.mark').click();

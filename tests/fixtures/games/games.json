@@ -1,0 +1,6 @@
+{
+  "updated": "2026-12-12",
+  "games": [
+    { "slug": "fixture-game", "repo": "https://example.com/fixture-game", "play": "Browser · touch or keyboard", "length": "8 levels" }
+  ]
+}

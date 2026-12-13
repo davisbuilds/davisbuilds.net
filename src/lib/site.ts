@@ -2,6 +2,7 @@ export const NAV = [
   { href: '/writing/', label: 'Writing', key: 'writing' },
   { href: '/workshop/', label: 'Workshop', key: 'workshop' },
   { href: '/oneshots/', label: 'Oneshots', key: 'oneshots' },
+  { href: '/games/', label: 'Games', key: 'games' },
   { href: '/now/', label: 'Now', key: 'now' },
 ] as const;
 

@@ -13,6 +13,8 @@ import { APPS, PARTS, repoUrl } from '../data/parts';
 import { loadSignals, weeksSince } from '../lib/github';
 import { loadOneshots, runImage } from '../lib/oneshots/data';
 import { ordered } from '../lib/oneshots/stats';
+import { movedSlugs } from '../lib/games/data';
+import { listedRuns } from '../lib/games/routes';
 
 const signals = await loadSignals();
 const signal = (repo: string) => (signals.status === 'ok' ? signals.byRepo.get(repo)! : null);
@@ -22,7 +24,7 @@ const meta = (repo: string, kind: string) => `${SHORT_LANG[part(repo).lang] ?? p
 
 const { runs } = loadOneshots();
 const { long, single } = ordered(runs);
-const mosaic = [...long, ...single].flatMap((r) => {
+const mosaic = listedRuns([...long, ...single], movedSlugs()).flatMap((r) => {
   const img = runImage(r, r.hero);
   return img ? [{ run: r, img }] : [];
 }).slice(0, 6);

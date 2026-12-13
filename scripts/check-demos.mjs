@@ -13,7 +13,12 @@ const port = 4393;
 const origin = external ?? `http://localhost:${port}`;
 
 const { runs } = JSON.parse(readFileSync('src/generated/oneshots/runs.json', 'utf8'));
-const demos = runs.filter((r) => r.demo);
+const { games } = JSON.parse(readFileSync('src/generated/games/games.json', 'utf8'));
+const moved = new Set(games.map((g) => g.run.slug));
+const demos = [
+  ...runs.filter((r) => r.demo && !moved.has(r.slug)).map((run) => ({ run, base: `/oneshots/${run.slug}/` })),
+  ...games.filter((g) => g.run.demo).map(({ run }) => ({ run, base: `/games/${run.slug}/` })),
+];
 
 const server = external ? null : spawn('pnpm', ['exec', 'astro', 'preview', '--port', String(port), '--ignore-lock'], { stdio: 'ignore' });
 for (let i = 0; ; i++) {
@@ -29,7 +34,7 @@ const browser = await launchPatchedChromium({ args: ['--use-angle=swiftshader', 
 if (shots) mkdirSync(shots, { recursive: true });
 let failed = false;
 try {
-  for (const run of demos) {
+  for (const { run, base } of demos) {
     // WHY: A modest viewport: demos size their canvases to the window, and software
     // WebGL on a 2-core CI runner slows with every pixel.
     const context = await browser.newContext({ viewport: { width: 960, height: 600 } });
@@ -61,9 +66,9 @@ try {
     let drawn = 0;
     let via = 'canvas';
     try {
-      await page.goto(`${origin}/oneshots/${run.slug}/play/`);
+      await page.goto(`${origin}${base}play/`);
       await page.waitForTimeout(seconds * 1000);
-      frame = page.frames().find((f) => f.url().includes(`/oneshots/${run.slug}/files/`));
+      frame = page.frames().find((f) => f.url().includes(`${base}files/`));
       if (frame) {
         // WHY: Measure visible pixels so an off-screen, clipped, or covered canvas cannot pass the drawing gate.
         const GRID = 8;
@@ -116,7 +121,7 @@ try {
     const drew = drawn >= MIN_DRAWN_PIXELS;
     const ok = Boolean(frame) && offsite.size === 0 && separate.size === 0 && csp.length === 0 && errors.length === 0 && drew;
     failed ||= !ok;
-    console.log(`${ok ? 'OK  ' : 'FAIL'} ${run.slug.padEnd(20)} frame=${Boolean(frame)} offsite=${[...offsite].join(',') || 0} separate=${separate.size} csp=${csp.length} errors=${errors.length} drawn=${drawn}px via ${via}`);
+    console.log(`${ok ? 'OK  ' : 'FAIL'} ${base.padEnd(32)} frame=${Boolean(frame)} offsite=${[...offsite].join(',') || 0} separate=${separate.size} csp=${csp.length} errors=${errors.length} drawn=${drawn}px via ${via}`);
     for (const e of [...[...separate].map((p) => `separate request: ${p}`), ...csp, ...errors].slice(0, 4)) console.log(`       ${e}`);
     await context.close();
   }

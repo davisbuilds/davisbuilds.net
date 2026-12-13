@@ -1,0 +1,20 @@
+schema = 1
+slug = "fixture-game"
+title = "Fixture Game"
+summary = "A fixture game that draws a board, published from its own repository."
+date = 2026-11-11
+kind = "long-horizon"
+medium = ["web", "game"]
+hero = "preview/hero.webp"
+entry = "index.html"
+
+[agent]
+model = "Claude Fable 5.2"
+harness = "fixture harness"
+reasoning = "medium"
+
+[run]
+brief = "brief.md"
+human_turns = 1
+wall_clock_minutes = 60
+log = "process/PROGRESS.md"

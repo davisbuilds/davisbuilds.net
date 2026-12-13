@@ -1,4 +1,5 @@
 import type { SyncedRun } from './types.ts';
+import { runHref } from '../games/routes.ts';
 
 export type Stats = {
   runs: number;
@@ -27,8 +28,8 @@ export function computeStats(runs: SyncedRun[]): Stats {
   };
 }
 
-export const plotPoints = (runs: SyncedRun[]) =>
-  runs.flatMap((r) => (r.humanTurns !== null && r.wallClockMinutes !== null ? [{ slug: r.slug, title: r.title, model: r.agent.model, minutes: r.wallClockMinutes, turns: r.humanTurns }] : []));
+export const plotPoints = (runs: SyncedRun[], moved: ReadonlySet<string> = new Set()) =>
+  runs.flatMap((r) => (r.humanTurns !== null && r.wallClockMinutes !== null ? [{ slug: r.slug, href: runHref(r.slug, moved), title: r.title, model: r.agent.model, minutes: r.wallClockMinutes, turns: r.humanTurns }] : []));
 
 export type PlotLabel = { x: number; y: number; anchor: 'start' | 'end' };
 export type PlotArea = { left: number; right: number; top: number; bottom: number };

@@ -1,0 +1,15 @@
+---
+import PlayPage from '../../../components/PlayPage.astro';
+import { gameImage, loadGames } from '../../../lib/games/data';
+import { runSocialImage } from '../../../lib/oneshots/social';
+import type { SyncedGame } from '../../../lib/games/types';
+
+export function getStaticPaths() {
+  return loadGames().games.filter((g) => g.run.demo).map((game) => ({ params: { slug: game.run.slug }, props: { game } }));
+}
+
+interface Props { game: SyncedGame }
+const { game } = Astro.props;
+const social = await runSocialImage(game.run, gameImage(game, game.run.hero), Astro.site);
+---
+<PlayPage run={game.run} section="Games" base={`/games/${game.run.slug}/`} social={social} />
