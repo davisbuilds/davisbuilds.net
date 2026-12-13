@@ -1,47 +1,16 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { syncOneshots } from '../src/lib/oneshots/sync.ts';
+import { pinnedCheckout } from './lib/pinned-checkout.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const generatedDir = path.join(root, 'src/generated/oneshots');
 const publicDir = path.join(root, 'public/oneshots');
 const nodeModules = path.join(root, 'node_modules');
 
-function git(cwd, ...args) {
-  return execFileSync('git', ['-c', 'core.hooksPath=/dev/null', ...args], {
-    cwd,
-    encoding: 'utf8',
-    env: { ...process.env, GIT_LFS_SKIP_SMUDGE: '1', GIT_TERMINAL_PROMPT: '0' },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).trim();
-}
-
-// WHY: Only the pinned commit's bytes may be published, so a cached checkout is
-// reset and cleaned (tracked edits, untracked and ignored files) before use.
-function checkout(repo, sha) {
-  const dir = path.join(root, '.cache/oneshots', sha);
-  if (existsSync(path.join(dir, '.git'))) {
-    try {
-      if (git(dir, 'rev-parse', 'HEAD') === sha) {
-        git(dir, 'reset', '-q', '--hard', sha);
-        git(dir, 'clean', '-q', '-ffdx');
-        if (git(dir, 'status', '--porcelain', '--untracked-files=all', '--ignored') === '') return dir;
-      }
-    } catch {}
-  }
-  rmSync(dir, { recursive: true, force: true });
-  mkdirSync(dir, { recursive: true });
-  git(dir, 'init', '-q');
-  git(dir, 'remote', 'add', 'origin', `${repo}.git`);
-  git(dir, 'sparse-checkout', 'set', 'runs');
-  git(dir, 'fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', sha);
-  git(dir, 'checkout', '-q', 'FETCH_HEAD');
-  const head = git(dir, 'rev-parse', 'HEAD');
-  if (head !== sha) throw new Error(`oneshots: checked out ${head}, expected ${sha}`);
-  return dir;
-}
+const checkout = (repo, sha) => pinnedCheckout({ label: 'oneshots', repo, sha, dir: path.join(root, '.cache/oneshots', sha), sparse: 'runs' });
 
 async function releasesFromGitHub(repo) {
   const api = repo.replace('https://github.com/', 'https://api.github.com/repos/');
