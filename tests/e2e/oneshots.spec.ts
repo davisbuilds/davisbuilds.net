@@ -1,9 +1,12 @@
-import { readdirSync, existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 const RUNS_DIR = 'tests/fixtures/oneshots/runs';
 const MANIFESTS = readdirSync(RUNS_DIR).filter((d) => existsSync(path.join(RUNS_DIR, d, 'run.toml')));
+
+const MOVED = new Set((JSON.parse(readFileSync('tests/fixtures/games/games.json', 'utf8')) as { games: { slug: string }[] }).games.map((g) => g.slug));
+const LISTED = MANIFESTS.filter((m) => !MOVED.has(m));
 
 // WHY: Chromium reports CSP-blocked requests even when they never leave the browser.
 function offsite(page: Page) {
@@ -47,7 +50,7 @@ test.describe('Oneshots index', () => {
   test('one card per manifest, every figure loaded or a placeholder plate', async ({ page }) => {
     await page.goto('/oneshots/');
     const cards = page.locator('.runs .run');
-    await expect(cards).toHaveCount(MANIFESTS.length);
+    await expect(cards).toHaveCount(LISTED.length);
     for (const img of await page.locator('.runs .run img').all()) {
       await img.scrollIntoViewIfNeeded();
       await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThanOrEqual(300);
@@ -61,7 +64,7 @@ test.describe('Oneshots index', () => {
     await expect(tile('Runs')).toHaveText(String(MANIFESTS.length));
     await expect(tile('Median human turns')).toHaveText('1');
     await expect(tile('Longest run')).toHaveText('10 h');
-    await expect(page.locator('#plot .pt')).toHaveCount(2);
+    await expect(page.locator('#plot .pt')).toHaveCount(3);
   });
 
   test('hovering a plot point shows a tooltip beside it, and leaving hides it', async ({ page }) => {
@@ -245,7 +248,7 @@ test.describe('without JavaScript', () => {
   test('every card shows, and Run links to the full-screen page', async ({ page }) => {
     await page.goto('/oneshots/');
     await expect(page.locator('[data-run-filters]')).toBeHidden();
-    await expect(page.locator('.runs .run:visible')).toHaveCount(MANIFESTS.length);
+    await expect(page.locator('.runs .run:visible')).toHaveCount(LISTED.length);
     await page.goto('/oneshots/fixture-demo/');
     await expect(page.getByRole('link', { name: '▶ Run it' })).toHaveAttribute('href', '/oneshots/fixture-demo/play/');
   });

@@ -1,0 +1,30 @@
+---
+import { getImage } from 'astro:assets';
+import { gameImage } from '../lib/games/data';
+import type { SyncedGame } from '../lib/games/types';
+
+interface Props { game: SyncedGame; fig: number; wide?: boolean }
+const { game, fig, wide = false } = Astro.props;
+const { run } = game;
+const href = `/games/${run.slug}/`;
+const hero = gameImage(game, run.hero);
+const poster = hero ? (await getImage({ src: hero, width: wide ? 1280 : 960, format: 'webp' })).src : undefined;
+---
+<article class:list={["run", "game", { wide }]}>
+  <a class="img" href={href} tabindex="-1" aria-hidden="true">
+    {game.clip
+      ? <video src={game.clip} poster={poster} muted loop playsinline preload="none" data-clip></video>
+      : poster ? <img src={poster} alt="" loading="lazy" /> : <span class="placeholder"><span>No figure recorded</span></span>}
+    <span class="no">FIG. {String(fig).padStart(2, '0')}</span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+  </a>
+  <div class="body">
+    <h3><a href={href}>{run.title}</a></h3>
+    <p>{run.summary}</p>
+    <dl>
+      <dt>Play</dt><dd>{game.play}</dd>
+      <dt>Length</dt><dd>{game.length}</dd>
+      <dt>Updated</dt><dd>{game.updated}</dd>
+    </dl>
+    <div class="links"><a href={href}>Play →</a><a href={game.repo}>Source ↗</a></div>
+  </div>
+</article>

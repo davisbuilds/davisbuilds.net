@@ -23,4 +23,17 @@ const { current } = Astro.props;
     ))}
     <button class="keycap subtle kbd" type="button" data-open-palette aria-label="Open command palette">⌘K</button>
   </nav>
+  <details class="menu" data-menu>
+    <summary class="keycap subtle" aria-label="Site menu">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+    </summary>
+    <nav class="menu-list" aria-label="Site">
+      {NAV.map((n) => (
+        <a href={n.href} aria-current={current === n.key ? 'page' : undefined}>{n.label}</a>
+      ))}
+    </nav>
+  </details>
 </header>
+<script>
+  import '../scripts/menu';
+</script>

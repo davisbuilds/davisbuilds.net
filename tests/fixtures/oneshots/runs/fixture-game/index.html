@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture game</title>
+<style>html, body { margin: 0; height: 100%; background: #f4ecd8; } canvas { display: block; width: 100%; height: 100%; }</style>
+</head>
+<body>
+<canvas id="board" width="320" height="200"></canvas>
+<script>
+const g = document.getElementById('board').getContext('2d');
+for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e0a526' : '#2a2f36'; g.fillRect(16 + i * 36, 80, 30, 40); }
+localStorage.setItem('fixture-game', 'played');
+</script>
+</body>
+</html>

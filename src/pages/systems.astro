@@ -1,18 +1,5 @@
 ---
 // WHY: Preserve legacy /systems/ bookmarks and nginx /projects/ redirects without changing server config.
-const target = '/workshop/';
-const canonical = new URL(target, Astro.site).href;
+import Redirect from '../components/Redirect.astro';
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Moved to Workshop · Davis Gee</title>
-    <link rel="canonical" href={canonical} />
-    <meta http-equiv="refresh" content={`0;url=${target}`} />
-    <meta name="robots" content="noindex" />
-  </head>
-  <body>
-    <p>Systems moved to <a href={target}>Workshop</a>.</p>
-  </body>
-</html>
+<Redirect target="/workshop/" title="Workshop" what="Systems" />

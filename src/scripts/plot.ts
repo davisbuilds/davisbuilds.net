@@ -28,13 +28,34 @@ if (tip && wrap) {
     tip.hidden = true;
   };
 
-  wrap.querySelectorAll<SVGGElement>('#plot .pt').forEach((g) => {
-    g.addEventListener('pointerenter', () => show(g));
+  let pointer = '';
+  wrap.querySelectorAll<SVGAElement>('#plot a').forEach((a) => {
+    const g = a.querySelector<SVGGElement>('.pt')!;
+    g.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') show(g);
+    });
     g.addEventListener('pointerleave', (e) => {
       if (e.pointerType === 'mouse') hide();
     });
+    a.addEventListener('focus', () => {
+      if (!pointer) show(g);
+    });
+    a.addEventListener('blur', () => {
+      if (current === g && !pointer) hide();
+    });
+    // WHY: A touch has no hover, so the first tap on a point shows its tooltip and a second tap opens it.
+    a.addEventListener('click', (e) => {
+      if (pointer && pointer !== 'mouse' && current !== g) {
+        e.preventDefault();
+        show(g);
+      }
+    });
+  });
+  document.addEventListener('click', () => {
+    pointer = '';
   });
   document.addEventListener('pointerdown', (e) => {
+    pointer = e.pointerType;
     if (current && !(e.target instanceof Element && e.target.closest('#plot .pt'))) hide();
   });
 }

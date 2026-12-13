@@ -526,6 +526,6 @@ describe('fixture sync', () => {
       { file: 'fixture_still.png', description: 'A still that was never published', url: null },
     ]);
     expect(data.runs.find((r) => r.slug === 'fixture-unreleased')!.release.url).toBeNull();
-    expect(data.runs.filter((r) => r.demo).map((r) => r.slug)).toEqual(['fixture-demo', 'fixture-hostile', 'fixture-plain']);
+    expect(data.runs.filter((r) => r.demo).map((r) => r.slug)).toEqual(['fixture-demo', 'fixture-game', 'fixture-hostile', 'fixture-plain']);
   });
 });

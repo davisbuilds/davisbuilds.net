@@ -114,6 +114,27 @@ everything here builds and tests without them; only a deploy needs `private/`.
   (`src/lib/oneshots/social.ts`) as `og:image` with a large `twitter:card`.
   Cards won't render live while the bot check answers preview fetchers.
 
+## Games
+
+- Each game is its own public repository, pinned by commit in
+  `src/data/games.ts` with the facts its card shows. `pnpm dev` and
+  `pnpm build` sync them after the oneshots (`pnpm sync:games` alone) into
+  gitignored `src/generated/games/` and `public/games/`; fixture builds read
+  `tests/fixtures/games/`.
+- A game repository has a oneshots-style `run.toml`, `brief.md` and
+  `preview/` at its root. Its demo is collected exactly like a oneshot's and
+  served at `/games/<slug>/files/` in the same sandbox, so the server needs
+  the same sandbox CSP for that path. `preview/clip.mp4`, if present, is the
+  card's muted loop: an MP4 under 4 MiB, played only while on screen and never
+  with reduced motion.
+- **Bumping a game** follows the oneshots lock bump: change the `sha`, read the
+  game's changes since the old one, then `pnpm build` and
+  `node scripts/check-demos.mjs`, which plays games too.
+- A game that began as a oneshot keeps its run in the oneshots stats and the
+  autonomy plot, whose point links to the game. It leaves the oneshots cards,
+  Home, the Workshop mosaic and the oneshots part of `llms.txt`, and its old
+  `/oneshots/<slug>/` and `/play/` URLs redirect to `/games/<slug>/`.
+
 ## Workshop
 
 - `src/data/parts.ts` lists public repositories only, plus products the owner

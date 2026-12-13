@@ -94,14 +94,14 @@ jobs:
       - name: Install pinned patched Chrome for Testing
         run: bash scripts/install-browser-ci.sh
 
-      # The real site: oneshots at the pinned commit, then every demo played
+      # The real site: oneshots and games at their pinned commits, then every demo played
       # in its sandbox, failing on any request to another host.
       - name: Production build
         run: pnpm build
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      - name: Play every oneshot demo
+      - name: Play every oneshot and game demo
         run: node scripts/check-demos.mjs
 
   # Required check. Branch protection names this job, so keep its id; it fails

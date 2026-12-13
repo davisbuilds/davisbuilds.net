@@ -1,0 +1,47 @@
+---
+import '@fontsource-variable/jetbrains-mono/index.css';
+import '../styles/tokens.css';
+import SocialMeta from './SocialMeta.astro';
+import { DEMO_SANDBOX, EMBED_CSP } from '../lib/oneshots/vendor-map';
+import type { SocialImage } from '../lib/oneshots/social';
+import type { SyncedRun } from '../lib/oneshots/types';
+
+interface Props { run: SyncedRun; section: string; base: string; social: SocialImage | null }
+const { run, section, base, social } = Astro.props;
+const title = `${run.title} · ${section} · Davis Gee`;
+const canonical = new URL(base, Astro.site).href;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content={EMBED_CSP} />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={run.summary} />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={canonical} />
+    <!-- WHY: Preview clients fetch a shared play URL directly, so it carries the run’s metadata. -->
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={run.summary} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="website" />
+    <SocialMeta image={social} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); }
+      body { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+      .bar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--ink); font-family: var(--f-mono); font-size: 12px; }
+      .bar a { color: var(--ink); text-decoration: none; padding: 6px 0; margin: -6px 0; }
+      /* WHY: The run page states the sandbox under its poster; a phone keeps the row for the demo. */
+      @media (max-width: 560px) { .bar span { display: none; } }
+      .bar a:hover { color: var(--signal); }
+      .bar span { color: var(--muted); }
+      iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+    </style>
+  </head>
+  <body>
+    <div class="bar"><a href={base}>← {run.title}</a><span>Sandboxed: no access to this site, no network</span></div>
+    <iframe src={run.demo!.src} sandbox={DEMO_SANDBOX} title={`${run.title}, running`}></iframe>
+  </body>
+</html>

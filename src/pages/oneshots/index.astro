@@ -5,12 +5,17 @@ import RunCard from '../../components/RunCard.astro';
 import AutonomyPlot from '../../components/AutonomyPlot.astro';
 import { loadOneshots } from '../../lib/oneshots/data';
 import { computeStats, duration, ordered, wideCards } from '../../lib/oneshots/stats';
+import { loadGames, movedSlugs } from '../../lib/games/data';
+import { listedRuns } from '../../lib/games/routes';
 
 const data = loadOneshots();
 const stats = computeStats(data.runs);
-const { long, single } = ordered(data.runs);
+const moved = movedSlugs();
+const listed = listedRuns(data.runs, moved);
+const games = loadGames().games.filter((g) => moved.has(g.run.slug) && data.runs.some((r) => r.slug === g.run.slug));
+const { long, single } = ordered(listed);
 const wide = wideCards(long.length);
-const labs = new Set(data.runs.map((r) => r.lab));
+const labs = new Set(listed.map((r) => r.lab));
 const source = `${data.source.repo.replace('https://', '')} @ ${data.source.sha.slice(0, 7)}`;
 ---
 <Sheet title="Oneshots" description="Agent oneshots: one brief handed to a coding agent, and whatever came back. Most of them run right here." current="oneshots">
@@ -37,12 +42,12 @@ const source = `${data.source.repo.replace('https://', '')} @ ${data.source.sha.
     <FolderBar path="~/oneshots/autonomy-plot" meta="Wall clock vs. human turns" />
     <h2 id="h-plot" class="sr-only">Autonomy plot</h2>
     <div class="pane">
-      <AutonomyPlot runs={data.runs} />
+      <AutonomyPlot runs={data.runs} moved={moved} />
     </div>
   </section>
 
   <section class="mod folder" aria-labelledby="h-runs">
-    <FolderBar path="~/oneshots" meta={`${stats.runs} runs`} />
+    <FolderBar path="~/oneshots" meta={`${listed.length} runs`} />
     <h2 id="h-runs" class="sr-only">Recorded runs</h2>
     <div class="pane">
       <div class="filters" role="group" aria-label="Filter runs" hidden data-run-filters>
@@ -61,6 +66,7 @@ const source = `${data.source.repo.replace('https://', '')} @ ${data.source.sha.
         <div class="sub-head" id="h-single" role="heading" aria-level="2"><span class="label">Single-file runs · one HTML file each</span></div>
         <div class="runs four" id="runs-single">{single.map((r, i) => <RunCard run={r} fig={long.length + i + 1} />)}</div>
       </>}
+      {games.length > 0 && <p class="runs-note">{games.map((g) => g.run.title).join(', ')} {games.length === 1 ? 'grew into a game, so it lives' : 'grew into games, so they live'} in <a href="/games/">Games</a> now. {games.length === 1 ? 'Its run still counts' : 'Their runs still count'} above and on the plot.</p>}
       <p class="runs-note">Runs before late September predate the run standard, so human turns show as "not recorded" rather than a guess.</p>
     </div>
   </section>

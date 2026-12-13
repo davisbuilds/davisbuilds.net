@@ -1,0 +1,31 @@
+---
+import Sheet from '../../layouts/Sheet.astro';
+import FolderBar from '../../components/FolderBar.astro';
+import GameCard from '../../components/GameCard.astro';
+import { loadGames } from '../../lib/games/data';
+
+const { games } = loadGames();
+const wide = games.length === 1 || games.length % 3 === 1;
+---
+<Sheet title="Games" description="Small games Davis Gee had coding agents build, playable in the browser." current="games">
+  <header class="mod page-hero single">
+    <div>
+      <h1 class="page-title">Games</h1>
+      <p class="page-intro">Small games a coding agent built from one brief, then kept going as their own projects. They play right here, sandboxed, with touch or a keyboard.</p>
+    </div>
+  </header>
+
+  <section class="mod folder" aria-labelledby="h-games">
+    <FolderBar path="~/games" meta={`${games.length} ${games.length === 1 ? 'game' : 'games'}`} />
+    <h2 id="h-games" class="sr-only">Games</h2>
+    <div class="pane">
+      {games.length > 0
+        ? <div class="runs games">{games.map((g, i) => <GameCard game={g} fig={i + 1} wide={wide && i === 0} />)}</div>
+        : <p class="label">No games yet.</p>}
+    </div>
+  </section>
+
+  <script>
+    import '../../scripts/clips';
+  </script>
+</Sheet>
