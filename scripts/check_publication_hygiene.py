@@ -17,8 +17,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SEP = r"(?:\\?/|\\{1,2})"
-HOME_RE = re.compile(SEP + r"(?:[Uu]sers|home)" + SEP + r"([A-Za-z0-9._-]+)")
+HOME_RE = re.compile(
+    r"(?:\\?/(?:Users|home)\\?/|\\{1,2}(?:[Uu]sers|home)\\{1,2})([A-Za-z0-9._-]+)"
+)
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 ALLOWED_HOME = {
     "agent",
@@ -203,6 +204,8 @@ def verify_detector() -> None:
             "literal home path"
         ], form
     assert not findings("C:\\Users\\example\\project", homes, emails)
+    assert not findings("https://api.github.com/users/octocat/repos", homes, emails)
+    assert findings("c:\\users\\" + person + "\\x", homes, emails)
     with tempfile.TemporaryDirectory() as directory:
         scratch = Path(directory)
         subprocess.run(

@@ -40,6 +40,21 @@ describe('checkServedFiles (public verification)', () => {
     expect(await run({ 'oneshots/run/files/index.html': "default-src 'none'", 'games/game/files/index.html': SANDBOX })).toHaveLength(1);
   });
 
+  it('reads the first sandbox in a policy, as browsers do, and needs scripts allowed', async () => {
+    const ignored = 'sandbox allow-scripts allow-same-origin; sandbox allow-scripts';
+    expect(await run({ 'oneshots/run/files/index.html': SANDBOX, 'games/game/files/index.html': ignored })).toHaveLength(1);
+    expect(await run({ 'oneshots/run/files/index.html': SANDBOX, 'games/game/files/index.html': 'sandbox' })).toEqual([`${urlFor('games/game/files/index.html')}: its sandbox blocks scripts, so the demo can't run`]);
+    const two = 'sandbox allow-scripts allow-same-origin, sandbox allow-scripts allow-forms';
+    expect(await run({ 'oneshots/run/files/index.html': SANDBOX, 'games/game/files/index.html': two })).toEqual([]);
+  });
+
+  it('checks a demo page whatever the case of its extension', async () => {
+    const upper = { 'games/game/files/Demo.HTML': page('<p>upper</p>') };
+    const entries = Object.entries(upper).map(([file, [, hash]]) => [file, hash]);
+    const fetchStub = async () => new Response(upper['games/game/files/Demo.HTML'][0]);
+    expect(await checkServedFiles(entries, { fetch: fetchStub as unknown as typeof fetch, log: () => {} })).toEqual([`${urlFor('games/game/files/Demo.HTML')}: no sandbox in its Content-Security-Policy header`]);
+  });
+
   it('fails a sandbox that allows more than scripts', async () => {
     const loose = 'sandbox allow-scripts allow-same-origin';
     expect(await run({ 'oneshots/run/files/index.html': SANDBOX, 'games/game/files/index.html': loose })).toEqual([`${urlFor('games/game/files/index.html')}: its sandbox allows allow-scripts allow-same-origin, not only scripts`]);

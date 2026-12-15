@@ -123,16 +123,19 @@ export async function verifyRelease(id, { served = true, publicCheck = false, lo
   return problems;
 }
 
-const DEMO_PAGE = /^(oneshots|games)\/[^/]+\/files\/.+\.html?$/;
+const DEMO_PAGE = /^(oneshots|games)\/[^/]+\/files\/.+\.html?$/i;
 
 // WHY: Only the server's header can sandbox a demo opened directly: a <meta>
 // policy can't carry the sandbox directive. Repeated headers arrive joined by
-// commas, and every policy among them is enforced.
+// commas and every policy is enforced, so the flags each allows intersect;
+// within one policy a browser reads only the first sandbox directive.
 function sandboxProblem(header) {
-  const sandboxes = (header ?? '').split(/[;,]/).map((d) => d.trim().split(/\s+/)).filter((d) => d[0]?.toLowerCase() === 'sandbox');
-  if (!sandboxes.length) return 'no sandbox in its Content-Security-Policy header';
-  if (sandboxes.some((d) => d.slice(1).every((t) => t === 'allow-scripts'))) return null;
-  return `its sandbox allows ${sandboxes[0].slice(1).join(' ')}, not only scripts`;
+  const policies = (header ?? '').split(',').map((policy) => policy.split(';').map((d) => d.trim().split(/\s+/)).find((d) => d[0]?.toLowerCase() === 'sandbox')).filter(Boolean);
+  if (!policies.length) return 'no sandbox in its Content-Security-Policy header';
+  const allowed = policies.map((d) => new Set(d.slice(1).map((t) => t.toLowerCase()))).reduce((a, b) => new Set([...a].filter((t) => b.has(t))));
+  if (!allowed.has('allow-scripts')) return "its sandbox blocks scripts, so the demo can't run";
+  if (allowed.size > 1) return `its sandbox allows ${[...allowed].join(' ')}, not only scripts`;
+  return null;
 }
 
 /**
