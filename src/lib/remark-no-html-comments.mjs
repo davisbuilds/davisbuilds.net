@@ -7,6 +7,7 @@ function walk(node, fn) {
   for (const child of node.children ?? []) walk(child, fn);
 }
 
+// WHY: Scripting off, as the site's rehype-raw parses, so a comment inside <noscript> is still a comment.
 export function htmlCommentLines(html) {
   const lines = [];
   const visit = (node) => {
@@ -14,7 +15,7 @@ export function htmlCommentLines(html) {
     for (const child of node.childNodes ?? []) visit(child);
     if (node.content) visit(node.content);
   };
-  visit(parseFragment(html, { sourceCodeLocationInfo: true }));
+  visit(parseFragment(html, { sourceCodeLocationInfo: true, scriptingEnabled: false }));
   return lines;
 }
 

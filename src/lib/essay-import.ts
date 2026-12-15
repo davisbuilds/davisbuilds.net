@@ -19,6 +19,7 @@ const OBSIDIAN_ONLY: [RegExp, string][] = [
   [/(?<!\\)\^\[/, 'inline footnote'],
 ];
 const CALLOUT = /^\[![^\]]+\]/;
+const PHRASING_BLOCKS = new Set(['paragraph', 'heading', 'tableCell']);
 const BLOCK_ID = /(?:^|[ \t])\^[A-Za-z0-9-]+[ \t]*$/;
 const isNoteLink = (url: string) => !/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^[/#?]/.test(url) && /\.md$/i.test(url.replace(/[?#].*$/, ''));
 
@@ -86,19 +87,41 @@ async function bodyProblems(body: string, bodyStartLine: number): Promise<string
     const raw = node.position ? body.slice(node.position.start.offset, node.position.end.offset) : '';
     const lineOf = (index: number) => bodyStartLine - 1 + node.position!.start.line + (raw.slice(0, index).match(/\n/g)?.length ?? 0);
     if (node.type === 'html' && node.position) {
-      for (const offset of htmlCommentLines(raw)) {
+      for (const offset of htmlCommentLines(node.value ?? raw)) {
         const line = bodyStartLine - 1 + node.position.start.line + offset;
         out.push(`line ${line}: HTML comment (${raw.split('\n')[offset].trim().slice(0, 60)}) is hidden in Obsidian but would be published in the page source and its Markdown copy; delete it`);
+      }
+    }
+    if (PHRASING_BLOCKS.has(node.type)) {
+      // WHY: GFM splits prose into several inline nodes (an autolink inside [[www.x.com]]),
+      // so match across the block's text runs while code spans stay out.
+      const runs: { start: number; raw: string }[] = [];
+      let last = node.position?.start.offset ?? 0;
+      const collect = (n: MdNode) => {
+        if (n.type === 'text' && n.position) {
+          runs.push({ start: n.position.start.offset!, raw: body.slice(n.position.start.offset, n.position.end.offset) });
+          last = n.position.end.offset!;
+        } else if (n.type === 'text') {
+          runs.push({ start: last, raw: n.value ?? '' });
+        }
+        for (const c of n.children ?? []) collect(c);
+      };
+      collect(node);
+      const prose = runs.map((r) => r.raw).join('');
+      for (const [re, kind] of OBSIDIAN_ONLY) {
+        const m = new RegExp(re.source, 'g').exec(prose);
+        if (!m) continue;
+        let at = m.index;
+        const run = runs.find((r) => (at < r.raw.length ? true : ((at -= r.raw.length), false)))!;
+        const offset = run.start + at;
+        const line = bodyStartLine - 1 + 1 + (body.slice(0, offset).match(/\n/g)?.length ?? 0);
+        out.push(`line ${line}: Obsidian ${kind} (${m[0].slice(0, 60)}) won't render on the site`);
       }
     }
     if (node.type === 'text' && node.position) {
       const report = (index: number, kind: string, match: string) => {
         out.push(`line ${lineOf(index)}: Obsidian ${kind} (${match.slice(0, 60)}) won't render on the site`);
       };
-      for (const [re, kind] of OBSIDIAN_ONLY) {
-        const m = new RegExp(re.source, 'g').exec(raw);
-        if (m) report(m.index, kind, m[0]);
-      }
       if (inQuote && CALLOUT.test(raw)) report(0, 'callout', raw.split('\n')[0]);
       // WHY: Obsidian reads a block identifier only at the end of a block and after a space,
       // so a caret inside a footnote reference or in 2^10 stays prose.

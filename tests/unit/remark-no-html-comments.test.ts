@@ -16,6 +16,10 @@ describe('remarkNoHtmlComments', () => {
     expect(check('<p title="x"><!-- real --></p>\n')).toThrow(/line 1\b/);
   });
 
+  it('finds a comment inside noscript, which the page parses with scripting off', () => {
+    expect(check('<noscript>\n<!-- fallback aside -->\n</noscript>\n')).toThrow(/line 2\b/);
+  });
+
   it('allows a comment shown as code, and other raw HTML', () => {
     expect(check('Show `<!-- x -->` or \\<!-- escaped -->.\n\n```html\n<!-- fenced -->\n```\n\n<abbr title="x">X</abbr>\n')).not.toThrow();
   });

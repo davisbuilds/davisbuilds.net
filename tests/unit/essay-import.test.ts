@@ -194,6 +194,21 @@ describe('convertNote', () => {
     expect(msg).toContain(`line ${start + 4}:`);
   });
 
+  it('sees Obsidian syntax that GFM splits across inline nodes', async () => {
+    const start = note({}, '').split('\n').length;
+    for (const [line, kind] of [['See [[www.example.com]] now.', 'wikilink'], ['A ==www.example.com== mark.', 'highlight'], ['A %% hidden ~~struck~~ %% aside.', 'comment']]) {
+      const msg = await problems(note({}, `First.\n\n${line}\n`));
+      expect(msg, line).toContain(kind);
+      expect(msg, line).toContain(`line ${start + 2}:`);
+    }
+  });
+
+  it('reads raw HTML inside a quote without its quote markers', async () => {
+    const body = '> <abbr\n> title="opens with <!-- in a quote">HTML</abbr> said.\n';
+    expect((await convertNote(note({}, body), 'x.md')).markdown.endsWith(body)).toBe(true);
+    expect(await problems(note({}, '> <p\n> title="x"><!-- real --></p>\n'))).toContain('HTML comment');
+  });
+
   it('refuses only real HTML comments, not the characters inside an attribute', async () => {
     const body = 'Say <abbr title="opens with <!--">HTML</abbr> aloud.\n\n<p title="<!-- not a comment -->">Kept.</p>\n';
     expect((await convertNote(note({}, body), 'x.md')).markdown.endsWith(body)).toBe(true);

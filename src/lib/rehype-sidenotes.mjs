@@ -34,33 +34,42 @@ export default function rehypeSidenotes() {
       }
     });
 
+    const refName = (n) => {
+      const a = isEl(n, 'sup') ? n.children.find((c) => isEl(c, 'a') && c.properties?.dataFootnoteRef !== undefined) : null;
+      return a ? { a, name: String(a.properties.href).replace(/^#user-content-fn-/, '') } : null;
+    };
+    const inProse = new Set();
+    for (const block of tree.children) walk(block, (n) => { const r = refName(n); if (r) inProse.add(r.name); });
+
+    // WHY: A note cited in the essay's own text sits beside that text; a note cited
+    // only from another note follows the note that cites it.
     const placed = new Set();
-    const cite = (root, notes) =>
+    const marked = new Set();
+    const cite = (root, notes, fromNote) =>
       walk(root, (n, parent) => {
-        if (!isEl(n, 'sup') || !parent) return;
-        const a = n.children.find((c) => isEl(c, 'a') && c.properties?.dataFootnoteRef !== undefined);
-        if (!a) return;
-        const name = String(a.properties.href).replace(/^#user-content-fn-/, '');
+        const r = parent && refName(n);
+        if (!r) return;
+        const { a, name } = r;
         const num = a.children.map((c) => c.value ?? '').join('');
-        const first = !placed.has(name);
         const marker = {
           type: 'element',
           tagName: 'a',
-          properties: { className: ['ref'], href: `#sn-${name}`, dataNote: `sn-${name}`, ...(first ? { id: `ref-${name}` } : {}) },
+          properties: { className: ['ref'], href: `#sn-${name}`, dataNote: `sn-${name}`, ...(marked.has(name) ? {} : { id: `ref-${name}` }) },
           children: [{ type: 'text', value: num }],
         };
+        marked.add(name);
         parent.children = parent.children.map((c) => (c === n ? marker : c));
-        if (first && defs.has(name)) {
+        if (!placed.has(name) && defs.has(name) && !(fromNote && inProse.has(name))) {
           placed.add(name);
           const body = noteBody(defs.get(name));
           notes.push({ name, num, body });
-          for (const b of body) cite(b, notes);
+          for (const b of body) cite(b, notes, true);
         }
       });
     const out = [];
     for (const block of tree.children) {
       const notes = [];
-      cite(block, notes);
+      cite(block, notes, false);
       out.push(block);
       for (const { name, num, body } of notes) {
         const label = { type: 'element', tagName: 'b', properties: {}, children: [{ type: 'text', value: `${num}.` }] };

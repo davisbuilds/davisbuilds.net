@@ -64,6 +64,20 @@ describe('rehypeSidenotes', () => {
     expect(JSON.stringify(out)).not.toContain('user-content-fn');
   });
 
+  it('keeps a note beside its prose citation even when another note cites it first', () => {
+    const out = run([
+      el('p', {}, [t('Claim'), ref('a', '1')]),
+      el('p', {}, [t('Later'), ref('b', '2', '-2')]),
+      footnotes(
+        def('a', [el('p', {}, [t('A cites'), ref('b', '2'), t(' '), backref('a')])]),
+        def('b', [el('p', {}, [t('Note B '), backref('b')])]),
+      ),
+    ]);
+    expect(out.map((n) => n.properties?.id ?? n.tagName)).toEqual(['p', 'sn-a', 'p', 'sn-b']);
+    const ids = JSON.stringify(out).match(/"id":"ref-b"/g);
+    expect(ids).toHaveLength(1);
+  });
+
   it('places notes that cite each other once each', () => {
     const out = run([
       el('p', {}, [t('Claim'), ref('a', '1')]),
