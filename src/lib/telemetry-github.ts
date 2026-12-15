@@ -1,3 +1,5 @@
+import { firstWeekDays, weekStarts, type WeeklySeries } from './telemetry-schema.ts';
+
 // WHY: Contribution totals omit private repository detail and search may be incomplete, so count the viewer’s merged pull requests directly.
 
 export type MergedPullRequestPage = {
@@ -37,4 +39,26 @@ export async function countMergedPullRequests(
     cursors.add(pageInfo.endCursor);
     cursor = pageInfo.endCursor;
   }
+}
+
+export type CalendarWeek = { firstDay: string; contributionDays: Array<{ contributionCount: number }> };
+
+/**
+ * GitHub's contribution calendar as the published weekly series, after
+ * checking it has the shape the series promises: its first day, then the
+ * Sunday-to-Saturday weeks after it, each whole but the first and last.
+ */
+export function weeklySeries(weeks: CalendarWeek[]): WeeklySeries {
+  if (weeks.length === 0) throw new Error('weekly calendar: no weeks');
+  const start = weeks[0].firstDay;
+  const starts = weekStarts(start, weeks.length);
+  weeks.forEach((w, i) => {
+    if (w.firstDay !== starts[i]) throw new Error(`weekly calendar: week ${i} starts ${w.firstDay}, expected ${starts[i]}`);
+    const days = w.contributionDays.length;
+    const full = i === 0 ? firstWeekDays(start) : 7;
+    if (i === weeks.length - 1 ? days < 1 || days > full : days !== full) {
+      throw new Error(`weekly calendar: week ${i} has ${days} days, expected ${i === weeks.length - 1 ? `1 to ${full}` : full}`);
+    }
+  });
+  return { bucket: 'week', start, counts: weeks.map((w) => w.contributionDays.reduce((n, d) => n + d.contributionCount, 0)) };
 }

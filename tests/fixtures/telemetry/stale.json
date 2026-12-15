@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "generated_at": "2026-10-07T21:00:00Z",
   "producer": "snapshot",
   "sources": {
@@ -25,7 +25,7 @@
       "pull_requests_30d": 414,
       "weekly_contributions": {
         "bucket": "week",
-        "start": "2025-10-05",
+        "start": "2025-10-07",
         "counts": [
           0,
           0,
@@ -94,6 +94,11 @@
           "since": "2026-02-04",
           "sessions_30d": 287,
           "tokens_30d": 4606685151,
+          "window_30d": {
+            "from": "2026-09-06",
+            "to": "2026-10-05",
+            "time_zone": "UTC"
+          },
           "harness": [
             {
               "name": "Codex",
@@ -106,6 +111,20 @@
             {
               "name": "Antigravity",
               "sessions": 62
+            }
+          ],
+          "harness_30d": [
+            {
+              "name": "Codex",
+              "sessions": 201
+            },
+            {
+              "name": "Claude Code",
+              "sessions": 70
+            },
+            {
+              "name": "Antigravity",
+              "sessions": 16
             }
           ]
         }

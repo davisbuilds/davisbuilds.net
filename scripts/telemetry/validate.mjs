@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { checkDocument } from '../../src/lib/telemetry-schema.ts';
+import { checkDocument, upgradeDocument } from '../../src/lib/telemetry-schema.ts';
 import { checkAgainstPrevious } from '../../src/lib/telemetry-rules.ts';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { previous: { type: 'string' } } });
@@ -15,7 +15,7 @@ const doc = read(positionals[0]);
 const checked = checkDocument(doc);
 let errors = checked.ok ? [] : checked.errors;
 if (checked.ok && values.previous) {
-  const previous = checkDocument(read(values.previous));
+  const previous = checkDocument(upgradeDocument(read(values.previous)));
   errors = previous.ok ? checkAgainstPrevious(checked.value, previous.value) : previous.errors.map((e) => `previous: ${e}`);
 }
 

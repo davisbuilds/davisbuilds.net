@@ -52,7 +52,7 @@ const turnsText = (n: number | null) => (n === null ? 'turns not recorded' : `${
         <div class="oled-pane" data-oled-pane="github">
           <div class="oled-stack" data-readout="contributions-ytd">
             <div class="oled-head">
-              <span>GitHub · <span data-year>2026</span></span>
+              <span>GitHub<span data-year></span></span>
               <span class="oled-meta" data-read>no reading yet</span>
             </div>
             <div class="oled-metric">
@@ -73,15 +73,16 @@ const turnsText = (n: number | null) => (n === null ? 'turns not recorded' : `${
               <div class="oled-head"><span>Sessions · 30d</span></div>
               <div class="oled-big unavailable" data-value>unavailable</div>
               <div class="oled-sub" data-read>no reading yet</div>
-              <div class="oled-warn" data-hosts hidden></div>
             </div>
             <div class="oled-stat-col" data-readout="tokens-30d">
               <div class="oled-head"><span>Tokens · 30d</span></div>
               <div class="oled-big unavailable" data-value>unavailable</div>
               <div class="oled-sub" data-read>no reading yet</div>
             </div>
+            <div class="oled-warn" data-hosts hidden></div>
           </div>
           <div data-readout="harness-bars">
+            <div class="oled-sub oled-period" data-period>by harness · 30d</div>
             <div class="years" data-bars>
               <div class="oled-sub unavailable" data-value>unavailable</div>
             </div>
@@ -90,7 +91,7 @@ const turnsText = (n: number | null) => (n === null ? 'turns not recorded' : `${
 
         <div class="oled-pane" data-oled-pane="weekly" data-readout="weekly-contributions" hidden>
           <div class="oled-head">
-            <span>Weekly · 53 wks</span>
+            <span>Weekly<span data-weeks></span></span>
             <span class="oled-meta" data-read>no reading yet</span>
           </div>
           <div class="oled-body oled-weekly-body">

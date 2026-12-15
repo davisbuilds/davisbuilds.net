@@ -193,7 +193,23 @@ everything here builds and tests without them; only a deploy needs `private/`.
 - `node scripts/telemetry/snapshot.mjs --dry-run` reads GitHub (the `gh`
   login) and this host's agentmonitor and prints a validated document;
   `scripts/telemetry/validate.mjs` checks any document (`--previous` applies
-  the year-to-date rule).
+  the year-to-date rule). A year-to-date drop needs
+  `--accept-decrease "<reason>"`; the document records only the previous total
+  and when, and the reason stays in the snapshot's local state directory. A
+  dry run never records the reason, so `scripts/telemetry/upload.mjs` refuses
+  a newly accepted decrease that has no matching local entry.
+- The page applies the snapshot's own age rules (`asOf`, thresholds in the
+  schema module) to the document it is served: a reading dims after 3 hours,
+  a host is named as quiet after 48, and anything over 7 days old shows
+  "unavailable" with its last reading, even if no newer document arrives.
+- A schema change bumps `SCHEMA_VERSION`; `upgradeDocument` keeps the previous
+  version readable by the page and usable as the snapshot's baseline. Deploy
+  the new reader before uploading a new-version document. An older reader
+  can't read a newer document, so a site rollback past a bump shows every
+  readout as unavailable. The first upload of a new version keeps the last
+  older-version document locally, and `upload.mjs --restore-schema <n>`
+  re-uploads it (without its decrease record) for the rolled-back reader; a
+  normal upload refuses an older-version document.
 - Fixtures never ship: the build has no `telemetry.json`, e2e tests serve
   `tests/fixtures/telemetry/` through a route, and a site deploy never writes
   the document.

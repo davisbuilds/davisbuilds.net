@@ -1,10 +1,9 @@
 // WHY: Use text and DOM collection methods for telemetry. An unreadable source stays unavailable so it cannot look like a measured zero.
-import { ageLabel, agentTotals, isStale, readDocument, type AgentsSource, type GithubSource } from '../lib/telemetry-schema';
+import { ageLabel, agentTotals, asOf, isStale, readDocument, type AgentsSource, type GithubSource, type Sources } from '../lib/telemetry-schema';
 import { odometer } from './odometer';
 import { weeklyChart } from './crosshair';
 
 type Source = { status: GithubSource['status']; read_at: string | null };
-type Sources = { github: GithubSource | null; agents: AgentsSource | null };
 type Render = (el: HTMLElement, sources: Sources, now: number) => void;
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -35,11 +34,13 @@ function readText(state: string | undefined, readAt: string | null, now: number,
   return state === 'unavailable' ? `last read ${stamp}` : stamp;
 }
 
+let firstRender = true;
+
 function value(el: HTMLElement, text: string, roll: boolean): void {
   const v = $(el, '[data-value]');
   if (!v) return;
   v.classList.remove('unavailable');
-  if (roll) odometer(v, text);
+  if (roll && firstRender) odometer(v, text);
   else v.textContent = text;
 }
 
@@ -48,7 +49,7 @@ const RENDER: Record<string, Render> = {
     if (!state(el, github, now)) return;
     value(el, fmt(github!.contributions_ytd!), true);
     const year = $(el, '[data-year]');
-    if (year) year.textContent = String(github!.year);
+    if (year) year.textContent = ` · ${github!.year}`;
     const years = $(el, '[data-years]');
     if (!years) return;
     const rows = github!.contributions_by_year!;
@@ -77,16 +78,16 @@ const RENDER: Record<string, Render> = {
   },
   'weekly-contributions'(el, { github }, now) {
     if (!state(el, github, now)) return;
-    const chart = $(el, '[data-chart]'), cross = $(el, '[data-cross]');
-    if (chart && cross) weeklyChart(chart, cross, github!.weekly_contributions!);
+    const chart = $(el, '[data-chart]'), cross = $(el, '[data-cross]'), weeks = $(el, '[data-weeks]');
+    const series = github!.weekly_contributions!;
+    if (weeks) weeks.textContent = ` · ${series.counts.length} wks`;
+    if (chart && cross) weeklyChart(chart, cross, series);
   },
   'agent-sessions-30d'(el, { agents }, now) {
     if (state(el, agents, now)) value(el, fmt(agentTotals(agents!).sessions_30d), true);
-    hosts(el, agents, now);
   },
   'tokens-30d'(el, { agents }, now) {
     if (state(el, agents, now)) value(el, compact.format(agentTotals(agents!).tokens_30d), true);
-    hosts(el, agents, now);
   },
   'harness-sessions'(el, { agents }, now) {
     if (!state(el, agents, now)) return;
@@ -108,7 +109,11 @@ const RENDER: Record<string, Render> = {
     if (!state(el, agents, now)) return;
     const list = $(el, '[data-bars]');
     if (!list) return;
-    const rows = agentTotals(agents!).harness.slice(0, 3);
+    const t = agentTotals(agents!);
+    const period = $(el, '[data-period]');
+    if (period && t.window_30d) period.textContent = `by harness · ${t.window_30d.from} to ${t.window_30d.to} ${t.window_30d.time_zone}`;
+    else if (period && t.window_ends.length) period.textContent = `by harness · 30 days per host, to ${t.window_ends.join(' and ')} UTC`;
+    const rows = t.harness_30d.slice(0, 3);
     const sum = Math.max(1, rows.reduce((n, r) => n + r.sessions, 0));
     list.replaceChildren(...rows.map(({ name, sessions }) => {
       const row = document.createElement('div');
@@ -165,33 +170,62 @@ const RENDER: Record<string, Render> = {
       x += w;
       return out;
     }));
-    if (total) total.textContent = `${fmt(sum)} sessions · `;
+    if (total) total.textContent = `${fmt(sum)} all-time · `;
   },
 };
 
-// WHY: Show which hosts have gone quiet while their last readings still contribute to the total.
-function hosts(el: HTMLElement, agents: AgentsSource | null, now: number): void {
-  const note = $(el, '[data-hosts]');
-  if (!note || !agents) return;
-  const quiet = agentTotals(agents).stale_hosts;
-  note.textContent = quiet.map((h) => `${h.host} last reported ${ageLabel(h.read_at, now)}`).join(' · ');
-  note.hidden = quiet.length === 0;
+// WHY: Show which hosts have gone quiet while their last readings still
+// contribute to the total, and which no longer count, while another host does.
+function hosts(agents: AgentsSource | null, now: number): void {
+  const note = document.querySelector<HTMLElement>('[data-hosts]');
+  if (!note) return;
+  if (!agents) {
+    note.hidden = true;
+    return;
+  }
+  const t = agentTotals(agents);
+  const gone = agents.status === 'unavailable' ? [] : t.unavailable_hosts;
+  const lines = [
+    ...t.stale_hosts.map((h) => `${h.host} last reported ${ageLabel(h.read_at, now)}`),
+    ...gone.map((h) => (h.read_at ? `${h.host} unavailable, last reported ${ageLabel(h.read_at, now)}` : `${h.host} unavailable`)),
+  ];
+  note.textContent = lines.join(' · ');
+  note.hidden = lines.length === 0;
 }
 
-function render(sources: Sources): void {
-  const now = Date.now();
-  for (const el of document.querySelectorAll<HTMLElement>('[data-readout]')) RENDER[el.dataset.readout!]?.(el, sources, now);
+const placeholders = new Map<HTMLElement, Node[]>();
+
+function render(view: Sources, now: number): void {
+  for (const el of document.querySelectorAll<HTMLElement>('[data-readout]')) {
+    const original = placeholders.get(el);
+    if (original) el.replaceChildren(...original.map((n) => n.cloneNode(true)));
+    else placeholders.set(el, [...el.childNodes].map((n) => n.cloneNode(true)));
+    RENDER[el.dataset.readout!]?.(el, view, now);
+  }
+  hosts(view.agents, now);
+  firstRender = false;
 }
 
-// WHY: Refresh age labels without replacing the values or replaying their animations.
+const gone = (s: { status: string } | null | undefined) => s?.status === 'unavailable';
+const shown = (view: Sources) => JSON.stringify([gone(view.github), gone(view.agents), view.agents?.hosts.map(gone)]);
+
+// WHY: Refresh age labels without replacing the values or replaying their
+// animations, unless a reading has aged out of being shown: then the page
+// redraws from its unavailable placeholders.
 const GITHUB_READOUTS = ['contributions-ytd', 'pull-requests-30d', 'weekly-contributions'];
-function tick(sources: Sources): void {
+function tick(sources: Sources, last: string): string {
   const now = Date.now();
+  const view = asOf(sources, now);
+  if (shown(view) !== last) {
+    render(view, now);
+    return shown(view);
+  }
   for (const el of document.querySelectorAll<HTMLElement>('[data-readout]')) {
     const github = GITHUB_READOUTS.includes(el.dataset.readout!);
-    state(el, github ? sources.github : sources.agents, now);
-    if (!github) hosts(el, sources.agents, now);
+    state(el, github ? view.github : view.agents, now);
   }
+  hosts(view.agents, now);
+  return last;
 }
 
 async function load(): Promise<void> {
@@ -210,8 +244,11 @@ async function load(): Promise<void> {
     body = null;
   }
   const sources = readDocument(body);
-  render(sources);
-  setInterval(() => tick(sources), 60_000);
+  const now = Date.now();
+  const view = asOf(sources, now);
+  render(view, now);
+  let last = shown(view);
+  setInterval(() => (last = tick(sources, last)), 60_000);
 }
 
 void load();

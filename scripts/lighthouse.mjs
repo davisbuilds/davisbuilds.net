@@ -83,7 +83,7 @@ async function startChrome(scheme) {
       if (i > 100) throw new Error('Chrome did not open its debugging port');
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    return () => browser.close();
+    return { browser, stop: () => browser.close() };
   } catch (error) {
     await browser.close();
     throw error;
@@ -112,9 +112,32 @@ async function audit(pathname, form, scheme) {
   };
 }
 
+// WHY: Lighthouse reports nothing about what the page drew, so a telemetry
+// document that aged out would be audited as unavailable placeholders.
+async function homeReadouts(browser, scheme) {
+  const page = await browser.newPage();
+  try {
+    await page.goto(`${ORIGIN}/`);
+    await page.locator('[data-readout="contributions-ytd"][data-state]').waitFor({ state: 'attached', timeout: 10_000 });
+    const states = await page.$$eval('[data-readout]', (els) => els.map((e) => [e.dataset.readout, e.dataset.state ?? 'unrendered']));
+    console.log(`Home readouts (${scheme}): ${states.map(([k, v]) => `${k} ${v}`).join(', ')}`);
+    return states.filter(([, v]) => v !== 'ok').map(([k, v]) => `Home (${scheme}): readout ${k} is ${v}, not ok, so the audit would measure a placeholder`);
+  } finally {
+    await page.close();
+  }
+}
+
 const problems = [];
 mkdirSync(OUT, { recursive: true });
-const telemetry = ['application/json', readFileSync('tests/fixtures/telemetry/ok.json')];
+const telemetry = ['application/json', rebased(JSON.parse(readFileSync('tests/fixtures/telemetry/ok.json', 'utf8')))];
+
+// WHY: The fixture's readings are dated and the audit runs on the real clock,
+// so every timestamp moves by the same amount to end at the audit's start.
+function rebased(doc) {
+  const shift = Date.now() - Date.parse(doc.generated_at);
+  const move = (v) => new Date(Date.parse(v) + shift).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  return JSON.stringify(doc, (k, v) => (k.endsWith('_at') && typeof v === 'string' ? move(v) : v));
+}
 
 const phases = [
   { script: 'build:fixtures', pages: ['/writing/published-essay/', '/oneshots/fixture-demo/', '/games/fixture-game/'] },
@@ -134,8 +157,9 @@ for (const [i, { script, pages }] of phases.entries()) {
   });
   try {
     for (const scheme of SCHEMES) {
-      const stopChrome = await startChrome(scheme);
+      const { browser, stop: stopChrome } = await startChrome(scheme);
       try {
+        if (pages.includes('/')) problems.push(...await homeReadouts(browser, scheme));
         if (i === 0) {
           const s = await audit(`${SCHEME_CONTROL}${scheme}/`, 'mobile', scheme);
           if (!s.failing.includes('color-contrast')) problems.push(`control: the ${scheme} run did not emulate the ${scheme} color scheme`);

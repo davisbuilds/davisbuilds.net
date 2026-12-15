@@ -1,4 +1,4 @@
-import { ageMs, HOST_STALE_AFTER_MS, UNAVAILABLE_AFTER_MS, type AgentHost, type AgentsSource, type GithubSource, type Status, type TelemetryDocument } from './telemetry-schema.ts';
+import { aged, HOST_STALE_AFTER_MS, summarizeHosts, worse, type AgentHost, type AgentsSource, type GithubSource, type TelemetryDocument } from './telemetry-schema.ts';
 
 export type RuleOptions = {
   now: number;
@@ -7,8 +7,6 @@ export type RuleOptions = {
 };
 
 const fmt = (n: number) => n.toLocaleString('en-US');
-const aged = (readAt: string | null, now: number, staleAfter: number): Status =>
-  readAt === null || ageMs(readAt, now) > UNAVAILABLE_AFTER_MS ? 'unavailable' : ageMs(readAt, now) > staleAfter ? 'stale' : 'ok';
 
 /** A source whose read failed: its last values, stale, or unavailable after 7 days. */
 export function carryForward<S extends GithubSource | AgentsSource>(previous: S | undefined, now: number): S {
@@ -18,17 +16,13 @@ export function carryForward<S extends GithubSource | AgentsSource>(previous: S 
 
 /**
  * This run's hosts plus every earlier host, which stays listed: stale
- * after 48 hours without a report, unavailable after 7 days. The source is as
- * old as its oldest counted host.
+ * after 48 hours without a report, unavailable after 7 days, and never more
+ * usable than it was stored. The source is as old as its oldest counted host.
  */
 export function mergeHosts(fresh: AgentHost[], previous: AgentHost[], now: number): AgentsSource {
   const seen = new Set(fresh.map((h) => h.host));
-  const carried = previous.filter((h) => !seen.has(h.host)).map((h) => ({ ...h, status: aged(h.read_at, now, HOST_STALE_AFTER_MS) }));
-  const hosts = [...fresh, ...carried];
-  const counted = hosts.filter((h) => h.status !== 'unavailable');
-  const status: Status = counted.length === 0 ? 'unavailable' : counted.some((h) => h.status === 'stale') ? 'stale' : 'ok';
-  const oldest = counted.map((h) => h.read_at).sort()[0] ?? hosts.map((h) => h.read_at).sort().at(-1) ?? null;
-  return { status, read_at: oldest, hosts };
+  const carried = previous.filter((h) => !seen.has(h.host)).map((h) => ({ ...h, status: worse(h.status, aged(h.read_at, now, HOST_STALE_AFTER_MS)) }));
+  return summarizeHosts([...fresh, ...carried]);
 }
 
 const allTime = (h: AgentHost) => h.harness.reduce((n, x) => n + x.sessions, 0);
@@ -49,8 +43,8 @@ function githubRules(next: GithubSource, prev: GithubSource | undefined, opts: R
   const refuse = (why: string) => (notes.push(`github: ${why}; published unavailable with the previous reading`), { ...prev, status: 'unavailable' as const });
   if (next.year === prev.year && next.contributions_ytd! < prev.contributions_ytd!) {
     if (!opts.acceptDecrease) return refuse(`year-to-date fell from ${fmt(prev.contributions_ytd!)} to ${fmt(next.contributions_ytd!)} (a decrease needs --accept-decrease)`);
-    notes.push(`github: accepted a year-to-date decrease from ${fmt(prev.contributions_ytd!)}: ${opts.acceptDecrease}`);
-    return { ...next, accepted_decrease: { reason: opts.acceptDecrease, previous: prev.contributions_ytd!, at: new Date(opts.now).toISOString().replace('.000Z', 'Z') } };
+    notes.push(`github: accepted a year-to-date decrease from ${fmt(prev.contributions_ytd!)} to ${fmt(next.contributions_ytd!)}`);
+    return { ...next, accepted_decrease: { previous: prev.contributions_ytd!, at: new Date(opts.now).toISOString().replace(/\.\d{3}Z$/, 'Z') } };
   }
   const zeros = zeroed(next, prev, GITHUB_COUNTS);
   if (zeros.length && !opts.githubControlOk) return refuse(`${zeros.join(', ')} turned zero and the ${GITHUB_CONTROL.year} control failed`);

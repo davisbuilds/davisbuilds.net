@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkDocument, HOSTS, SCHEMA_VERSION } from '../../src/lib/telemetry-schema.ts';
-import { CANDIDATE, PUBLISHED } from './state.mjs';
+import { checkDocument, HOSTS, SCHEMA_VERSION, upgradeDocument, WINDOW_DAYS, worse } from '../../src/lib/telemetry-schema.ts';
+import { CANDIDATE, DECREASES, PUBLISHED } from './state.mjs';
 import { applyRules, carryForward, checkAgainstPrevious, GITHUB_CONTROL, githubControlPasses, mergeHosts } from '../../src/lib/telemetry-rules.ts';
-import { countMergedPullRequests } from '../../src/lib/telemetry-github.ts';
+import { countMergedPullRequests, weeklySeries } from '../../src/lib/telemetry-github.ts';
 
 const { values } = parseArgs({
   options: {
@@ -28,13 +28,14 @@ const failures = [];
 
 function loadPrevious() {
   if (!existsSync(previousPath)) return null;
-  const checked = checkDocument(JSON.parse(readFileSync(previousPath, 'utf8')));
+  const checked = checkDocument(upgradeDocument(JSON.parse(readFileSync(previousPath, 'utf8'))));
   if (!checked.ok) throw new Error(`${previousPath} is not a valid published document:\n  ${checked.errors.join('\n  ')}`);
   return checked.value;
 }
 
 // WHY: the weekly series is GitHub's own trailing-year calendar (the profile
-// graph), which stays inside the API's one-year limit on any weekday.
+// graph), which stays inside the API's one-year limit on any weekday. It
+// starts a year back, usually mid-week, so its first week is partial.
 // The control year (GITHUB_CONTROL, shared with the validator) must be in
 // the per-year totals, so the published document carries its own proof.
 const FIRST_YEAR = GITHUB_CONTROL.year;
@@ -77,7 +78,6 @@ async function readGithub() {
   );
   const byYear = years.map((y) => ({ year: y, total: v[`y${y}`].contributionCalendar.totalContributions }));
   const control = byYear.find((y) => y.year === GITHUB_CONTROL.year).total;
-  const weeks = v.weekly.contributionCalendar.weeks;
   return {
     control,
     source: {
@@ -87,11 +87,7 @@ async function readGithub() {
       contributions_ytd: byYear.at(-1).total,
       contributions_by_year: byYear,
       pull_requests_30d: mergedPrs,
-      weekly_contributions: {
-        bucket: 'week',
-        start: weeks[0].firstDay,
-        counts: weeks.map((w) => w.contributionDays.reduce((n, d) => n + d.contributionCount, 0)),
-      },
+      weekly_contributions: weeklySeries(v.weekly.contributionCalendar.weeks),
     },
   };
 }
@@ -99,31 +95,43 @@ async function readGithub() {
 // WHY: agentmonitor's own read contracts (`amon … --json`), so the numbers match its app:
 // sessions from Analytics, tokens (every bucket, as its Monitor counts them)
 // from Usage. Harness names map onto the allowlist; anything new is "Other".
+// The 30-day sessions are the 30-day by-agent rows summed, so the split by
+// harness always adds up to the total it breaks down.
 const HARNESS = { codex: 'Codex', claude: 'Claude Code', claude_code: 'Claude Code', antigravity: 'Antigravity', opencode: 'OpenCode', pi: 'Pi', cursor: 'Cursor', gemini: 'Gemini CLI' };
 
 const host = execFileSync('hostname', ['-s'], { encoding: 'utf8' }).trim();
 
 function readAgents() {
   if (!HOSTS.includes(host)) throw new Error(`host "${host}" is not a reporting host (${HOSTS.join(', ')})`);
-  const amon = (...args) => JSON.parse(execFileSync('amon', [...args, '--json'], { encoding: 'utf8', timeout: 60_000 }));
-  const range = ['--date-from', day(now - 29 * DAY), '--date-to', day(now)];
-  const sessions = amon('analytics', 'summary', ...range).total_sessions;
+  // WHY: agentmonitor reads a bare day in its reporting zone, the machine's by
+  // default; pinning it to UTC makes the days asked for the days counted.
+  const env = { ...process.env, AGENTMONITOR_TIMEZONE: 'UTC' };
+  const amon = (...args) => JSON.parse(execFileSync('amon', [...args, '--json'], { encoding: 'utf8', timeout: 60_000, env }));
+  const window = { from: day(now - (WINDOW_DAYS - 1) * DAY), to: day(now), time_zone: 'UTC' };
+  const range = ['--date-from', window.from, '--date-to', window.to];
   const usage = amon('usage', 'summary', ...range);
   const agents = amon('analytics', 'agents').data;
-  const harness = new Map();
-  for (const a of agents) {
-    const name = HARNESS[a.agent] ?? 'Other';
-    harness.set(name, (harness.get(name) ?? 0) + a.session_count);
-  }
+  const recent = byHarness(amon('analytics', 'agents', ...range).data);
   return {
     host,
     status: 'ok',
     read_at: iso(now),
     since: agents.map((a) => a.first_started_at.slice(0, 10)).sort()[0] ?? day(now),
-    sessions_30d: sessions,
+    sessions_30d: recent.reduce((n, h) => n + h.sessions, 0),
     tokens_30d: usage.total_input_tokens + usage.total_output_tokens + usage.total_cache_read_tokens + usage.total_cache_write_tokens,
-    harness: [...harness].map(([name, n]) => ({ name, sessions: n })).sort((a, b) => b.sessions - a.sessions),
+    window_30d: window,
+    harness: byHarness(agents),
+    harness_30d: recent,
   };
+}
+
+function byHarness(rows) {
+  const harness = new Map();
+  for (const a of rows) {
+    const name = HARNESS[a.agent] ?? 'Other';
+    harness.set(name, (harness.get(name) ?? 0) + a.session_count);
+  }
+  return [...harness].map(([name, sessions]) => ({ name, sessions })).sort((a, b) => b.sessions - a.sessions);
 }
 
 const previous = loadPrevious();
@@ -149,7 +157,7 @@ try {
   // hosts keep their own 48-hour clock.
   const hosts = prev?.agents.hosts ?? [];
   const own = hosts.find((h) => h.host === host);
-  const carried = own ? [{ ...own, status: carryForward(own, now).status }] : [];
+  const carried = own ? [{ ...own, status: worse(own.status, carryForward(own, now).status) }] : [];
   agents = mergeHosts(carried, hosts, now);
 }
 
@@ -173,6 +181,16 @@ const json = `${JSON.stringify(document, null, 2)}\n`;
 if (values['dry-run']) {
   process.stdout.write(json);
 } else {
+  const accepted = g.accepted_decrease;
+  if (accepted && accepted.at === iso(now) && values['accept-decrease']) {
+    // WHY: The reason is the owner's own note and may name a private repository,
+    // so it stays on this machine, readable by its owner only, and is kept
+    // before the candidate that records only the total and time can be uploaded.
+    mkdirSync(path.dirname(DECREASES), { recursive: true, mode: 0o700 });
+    appendFileSync(DECREASES, `${JSON.stringify({ at: accepted.at, year: g.year, previous: accepted.previous, next: g.contributions_ytd, reason: values['accept-decrease'] })}\n`, { mode: 0o600 });
+    chmodSync(DECREASES, 0o600);
+    console.error(`kept the reason in ${DECREASES}`);
+  }
   mkdirSync(path.dirname(outPath), { recursive: true });
   writeFileSync(`${outPath}.tmp`, json);
   renameSync(`${outPath}.tmp`, outPath);
