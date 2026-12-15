@@ -30,7 +30,7 @@ test.describe('telemetry reader', () => {
     await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('2026-10-07 · 10m ago');
     await expect(readout(page, 'agent-sessions-30d').locator('[data-hosts]')).toBeHidden();
     await expect(readout(page, 'harness-bars').locator('[data-bars] .yr')).toHaveText(['Codex201', 'Claude70', 'Antigravity16']);
-    await expect(readout(page, 'harness-bars').locator('[data-period]')).toHaveText('by harness · 30d');
+    await expect(readout(page, 'harness-bars').locator('[data-period]')).toHaveText('by harness · 2026-09-08 to 2026-10-07 UTC');
     await expect(readout(page, 'harness-sessions').locator('.harness > div')).toHaveText(['Codex985', 'Claude Code239', 'Antigravity62']);
     await expect(readout(page, 'harness-sessions').locator('[data-since]')).toHaveText('sessions since 2026-02-04');
     for (const key of ['contributions-ytd', 'tokens-30d', 'weekly-contributions']) {
@@ -96,6 +96,17 @@ test.describe('telemetry reader', () => {
     const box = (await chart.locator('svg').boundingBox())!;
     await chart.locator('svg').click({ position: { x: box.width - 3, y: box.height / 2 } });
     await expect(chart.locator('[data-cross]')).toHaveText('Week of 2026-10-04 · 63 contributions · in progress');
+  });
+
+  test('ok: at 390 px the Fleet pane shows its whole 30-day window', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await serve(page, fixture('ok'));
+    await page.goto('/');
+    await page.locator('[data-oled-tab="fleet"]').click();
+    const period = readout(page, 'harness-bars').locator('[data-period]');
+    await expect(period).toHaveText('by harness · 2026-09-08 to 2026-10-07 UTC');
+    const fit = await period.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(fit.scroll).toBeLessThanOrEqual(fit.client);
   });
 
   for (const [name, peak, top] of [['the published 460-contribution peak', 460, 600], ['just above the old boundary', 401, 500], ['larger weeks', 500, 600], ['all-zero weeks', 0, 4], ['large counts', 10_000, 12_000]] as const) {

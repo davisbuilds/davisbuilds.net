@@ -195,6 +195,7 @@ img { display: block; max-width: 100%; }
 .oled-pr-val { color: var(--oled-fg); font-weight: 500; font-variant-numeric: tabular-nums; }
 .oled-stat-col { display: grid; align-content: start; gap: 4px; min-width: 0; }
 .oled-stat-col .oled-sub { font-size: 10px; margin-top: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oled-sub.oled-period { font-size: 10px; margin: 0 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oled-head {
   display: flex;
   justify-content: space-between;

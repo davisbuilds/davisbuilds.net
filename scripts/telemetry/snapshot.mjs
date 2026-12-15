@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkDocument, HOSTS, SCHEMA_VERSION, upgradeDocument, worse } from '../../src/lib/telemetry-schema.ts';
+import { checkDocument, HOSTS, SCHEMA_VERSION, upgradeDocument, WINDOW_DAYS, worse } from '../../src/lib/telemetry-schema.ts';
 import { CANDIDATE, DECREASES, PUBLISHED } from './state.mjs';
 import { applyRules, carryForward, checkAgainstPrevious, GITHUB_CONTROL, githubControlPasses, mergeHosts } from '../../src/lib/telemetry-rules.ts';
 import { countMergedPullRequests, weeklySeries } from '../../src/lib/telemetry-github.ts';
@@ -103,8 +103,12 @@ const host = execFileSync('hostname', ['-s'], { encoding: 'utf8' }).trim();
 
 function readAgents() {
   if (!HOSTS.includes(host)) throw new Error(`host "${host}" is not a reporting host (${HOSTS.join(', ')})`);
-  const amon = (...args) => JSON.parse(execFileSync('amon', [...args, '--json'], { encoding: 'utf8', timeout: 60_000 }));
-  const range = ['--date-from', day(now - 29 * DAY), '--date-to', day(now)];
+  // WHY: agentmonitor reads a bare day in its reporting zone, the machine's by
+  // default; pinning it to UTC makes the days asked for the days counted.
+  const env = { ...process.env, AGENTMONITOR_TIMEZONE: 'UTC' };
+  const amon = (...args) => JSON.parse(execFileSync('amon', [...args, '--json'], { encoding: 'utf8', timeout: 60_000, env }));
+  const window = { from: day(now - (WINDOW_DAYS - 1) * DAY), to: day(now), time_zone: 'UTC' };
+  const range = ['--date-from', window.from, '--date-to', window.to];
   const usage = amon('usage', 'summary', ...range);
   const agents = amon('analytics', 'agents').data;
   const recent = byHarness(amon('analytics', 'agents', ...range).data);
@@ -115,6 +119,7 @@ function readAgents() {
     since: agents.map((a) => a.first_started_at.slice(0, 10)).sort()[0] ?? day(now),
     sessions_30d: recent.reduce((n, h) => n + h.sessions, 0),
     tokens_30d: usage.total_input_tokens + usage.total_output_tokens + usage.total_cache_read_tokens + usage.total_cache_write_tokens,
+    window_30d: window,
     harness: byHarness(agents),
     harness_30d: recent,
   };

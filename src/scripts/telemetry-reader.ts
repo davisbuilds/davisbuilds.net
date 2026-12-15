@@ -110,7 +110,10 @@ const RENDER: Record<string, Render> = {
     if (!state(el, agents, now)) return;
     const list = $(el, '[data-bars]');
     if (!list) return;
-    const rows = agentTotals(agents!).harness_30d.slice(0, 3);
+    const t = agentTotals(agents!);
+    const period = $(el, '[data-period]');
+    if (period && t.window_30d) period.textContent = `by harness · ${t.window_30d.from} to ${t.window_30d.to} ${t.window_30d.time_zone}`;
+    const rows = t.harness_30d.slice(0, 3);
     const sum = Math.max(1, rows.reduce((n, r) => n + r.sessions, 0));
     list.replaceChildren(...rows.map(({ name, sessions }) => {
       const row = document.createElement('div');

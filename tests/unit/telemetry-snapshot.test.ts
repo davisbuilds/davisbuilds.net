@@ -130,6 +130,18 @@ describe('the snapshot, against stubbed GitHub and agentmonitor', () => {
     expect(new Set(ranged.map((c) => c.args.slice(2, 6).join(' '))).size).toBe(1);
   });
 
+  it('counts 30 whole UTC days, and says so, even when run in a US evening', () => {
+    const r = snapshot(spec({ now: '2026-12-16T01:30:00Z' }), []);
+    expect(r.status).toBe(0);
+    const ranged = r.calls.filter((c) => c.args.includes('--date-from'));
+    expect(ranged).toHaveLength(2);
+    for (const c of ranged) {
+      expect(c.args.slice(2, 6)).toEqual(['--date-from', '2026-11-17', '--date-to', '2026-12-16']);
+    }
+    expect(r.calls.every((c) => c.tz === 'UTC')).toBe(true);
+    expect(r.doc.sources.agents.hosts[0].window_30d).toEqual({ from: '2026-11-17', to: '2026-12-16', time_zone: 'UTC' });
+  });
+
   it('keeps a host carried from schema 1 unavailable when its own read fails', () => {
     const stub = spec();
     delete (stub.amon as Record<string, unknown>)['analytics agents'];

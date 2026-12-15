@@ -94,6 +94,11 @@
           "since": "2026-02-04",
           "sessions_30d": 287,
           "tokens_30d": 4606685151,
+          "window_30d": {
+            "from": "2026-09-08",
+            "to": "2026-10-07",
+            "time_zone": "UTC"
+          },
           "harness": [
             {
               "name": "<img src=x onerror=\"document.title='pwned'\">",

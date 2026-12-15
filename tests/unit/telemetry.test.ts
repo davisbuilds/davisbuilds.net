@@ -53,6 +53,10 @@ describe('checkDocument (the validator gate)', () => {
     ['a top-level extra', (d: any) => (d.note = 'hi')],
     ['30-day harness counts that do not add up to the 30-day sessions', (d: any) => (d.sources.agents.hosts[0].harness_30d[0].sessions = 200)],
     ['a counted host without its 30-day harness counts', (d: any) => delete d.sources.agents.hosts[0].harness_30d],
+    ['a counted host without its 30-day window', (d: any) => delete d.sources.agents.hosts[0].window_30d],
+    ['a 30-day window of 31 days', (d: any) => (d.sources.agents.hosts[0].window_30d.from = '2026-09-07')],
+    ['a 30-day window that ends before it starts', (d: any) => Object.assign(d.sources.agents.hosts[0].window_30d, { from: '2026-10-07', to: '2026-09-08' })],
+    ['a 30-day window in a zone other than UTC', (d: any) => (d.sources.agents.hosts[0].window_30d.time_zone = 'America/New_York')],
   ])('rejects %s', (_, mutate) => {
     const d = ok();
     mutate(d);
@@ -119,7 +123,8 @@ describe('age and staleness', () => {
 
 const host = (over: Partial<AgentHost>): AgentHost => ({
   host: 'macbook', status: 'ok', read_at: '2026-10-07T20:50:00Z', since: '2026-02-04',
-  sessions_30d: 10, tokens_30d: 1000, harness: [{ name: 'Codex', sessions: 5 }], harness_30d: [{ name: 'Codex', sessions: 10 }], ...over,
+  sessions_30d: 10, tokens_30d: 1000, window_30d: { from: '2026-09-08', to: '2026-10-07', time_zone: 'UTC' },
+  harness: [{ name: 'Codex', sessions: 5 }], harness_30d: [{ name: 'Codex', sessions: 10 }], ...over,
 });
 
 describe('agentTotals', () => {
@@ -128,11 +133,11 @@ describe('agentTotals', () => {
       status: 'stale', read_at: '2026-10-05T08:00:00Z',
       hosts: [
         host({}),
-        host({ host: 'mac-mini', status: 'stale', read_at: '2026-10-05T08:00:00Z', since: '2026-01-10', sessions_30d: 4, tokens_30d: 50, harness: [{ name: 'Codex', sessions: 2 }, { name: 'Pi', sessions: 1 }], harness_30d: [{ name: 'Codex', sessions: 3 }, { name: 'Pi', sessions: 1 }] }),
+        host({ host: 'mac-mini', status: 'stale', read_at: '2026-10-05T08:00:00Z', since: '2026-01-10', sessions_30d: 4, tokens_30d: 50, window_30d: { from: '2026-09-06', to: '2026-10-05', time_zone: 'UTC' }, harness: [{ name: 'Codex', sessions: 2 }, { name: 'Pi', sessions: 1 }], harness_30d: [{ name: 'Codex', sessions: 3 }, { name: 'Pi', sessions: 1 }] }),
       ],
     });
     expect(t).toEqual({
-      sessions_30d: 14, tokens_30d: 1050, since: '2026-01-10',
+      sessions_30d: 14, tokens_30d: 1050, since: '2026-01-10', window_30d: { from: '2026-09-06', to: '2026-10-07', time_zone: 'UTC' },
       harness: [{ name: 'Codex', sessions: 7 }, { name: 'Pi', sessions: 1 }],
       harness_30d: [{ name: 'Codex', sessions: 13 }, { name: 'Pi', sessions: 1 }],
       stale_hosts: [{ host: 'mac-mini', read_at: '2026-10-05T08:00:00Z' }],
@@ -141,7 +146,7 @@ describe('agentTotals', () => {
 
   it('accepts an unavailable host carried from schema 1, without 30-day harness counts', () => {
     const d = ok();
-    const { harness_30d, ...old } = d.sources.agents.hosts[0];
+    const { harness_30d, window_30d: _, ...old } = d.sources.agents.hosts[0];
     d.sources.agents.hosts = [{ ...host({}), host: 'mac-mini' }, { ...old, status: 'unavailable' }];
     expect(errorsOf(d)).toEqual([]);
     expect(harness_30d).toHaveLength(3);

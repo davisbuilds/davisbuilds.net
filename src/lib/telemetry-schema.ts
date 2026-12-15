@@ -3,6 +3,7 @@
 export const SCHEMA_VERSION = 2;
 
 const HOUR = 3_600_000;
+const DAY_MS = 24 * HOUR;
 export const STALE_AFTER_MS = 3 * HOUR;
 export const HOST_STALE_AFTER_MS = 48 * HOUR;
 export const UNAVAILABLE_AFTER_MS = 7 * 24 * HOUR;
@@ -32,6 +33,9 @@ export type GithubSource = {
   accepted_decrease?: { previous: number; at: string };
 };
 
+export const WINDOW_TIME_ZONES = ['UTC'] as const;
+export const WINDOW_DAYS = 30;
+
 export type AgentHost = {
   host: Host;
   status: Status;
@@ -39,6 +43,7 @@ export type AgentHost = {
   since: string;
   sessions_30d: number;
   tokens_30d: number;
+  window_30d?: { from: string; to: string; time_zone: (typeof WINDOW_TIME_ZONES)[number] };
   harness: Array<{ name: Harness; sessions: number }>;
   harness_30d?: Array<{ name: Harness; sessions: number }>;
 };
@@ -140,9 +145,21 @@ function harnessList(x: unknown, path: string, e: Errors): void {
 
 // WHY: harness is all-time (the rules' proof that a host's store is intact);
 // harness_30d splits sessions_30d over the same days, so it must add up to it.
-// A host carried unavailable from schema 1 has no 30-day split.
+// window_30d names those days, inclusive, in one stated zone. A host carried
+// unavailable from schema 1 has neither.
 const HOST_FIELDS = ['host', 'status', 'read_at', 'since', 'sessions_30d', 'tokens_30d', 'harness'];
-const COUNTED_HOST_FIELDS = ['harness_30d'];
+const COUNTED_HOST_FIELDS = ['window_30d', 'harness_30d'];
+
+function window30d(x: unknown, path: string, e: Errors): void {
+  if (!isObject(x)) return void e.push(`${path}: not an object`);
+  if (!keys(x, path, ['from', 'to', 'time_zone'], [], e)) return;
+  date(x.from, `${path}.from`, e);
+  date(x.to, `${path}.to`, e);
+  oneOf(x.time_zone, WINDOW_TIME_ZONES, `${path}.time_zone`, e);
+  if (!calendarDate(x.from) || !calendarDate(x.to)) return;
+  const days = (Date.parse(x.to as string) - Date.parse(x.from as string)) / DAY_MS + 1;
+  if (days !== WINDOW_DAYS) e.push(`${path}: covers ${days} days, not ${WINDOW_DAYS}`);
+}
 
 function agentHost(x: unknown, path: string, e: Errors): void {
   if (!isObject(x)) return void e.push(`${path}: not an object`);
@@ -155,6 +172,7 @@ function agentHost(x: unknown, path: string, e: Errors): void {
   count(x.sessions_30d, `${path}.sessions_30d`, e);
   count(x.tokens_30d, `${path}.tokens_30d`, e);
   harnessList(x.harness, `${path}.harness`, e);
+  if ('window_30d' in x) window30d(x.window_30d, `${path}.window_30d`, e);
   if (!('harness_30d' in x)) return;
   const before = e.length;
   harnessList(x.harness_30d, `${path}.harness_30d`, e);
@@ -221,8 +239,6 @@ export function readDocument(raw: unknown): { github: GithubSource | null; agent
   return { github: valid<GithubSource>(github, x.sources.github), agents: valid<AgentsSource>(agents, x.sources.agents) };
 }
 
-const DAY_MS = 86_400_000;
-
 /**
  * The first day of each weekly bucket. Buckets are GitHub's calendar weeks,
  * Sunday to Saturday; the series' `start` is its first day, so a first
@@ -265,11 +281,13 @@ export function agentTotals(agents: AgentsSource): {
   sessions_30d: number;
   tokens_30d: number;
   since: string | null;
+  window_30d: NonNullable<AgentHost['window_30d']> | null;
   harness: Array<{ name: Harness; sessions: number }>;
   harness_30d: Array<{ name: Harness; sessions: number }>;
   stale_hosts: Array<{ host: Host; read_at: string }>;
 } {
   const live = agents.hosts.filter((h) => h.status !== 'unavailable');
+  const windows = live.flatMap((h) => (h.window_30d ? [h.window_30d] : []));
   const merge = (lists: Array<Array<{ name: Harness; sessions: number }>>) => {
     const by = new Map<Harness, number>();
     for (const l of lists) for (const { name, sessions } of l) by.set(name, (by.get(name) ?? 0) + sessions);
@@ -279,6 +297,7 @@ export function agentTotals(agents: AgentsSource): {
     sessions_30d: live.reduce((n, h) => n + h.sessions_30d, 0),
     tokens_30d: live.reduce((n, h) => n + h.tokens_30d, 0),
     since: live.map((h) => h.since).sort()[0] ?? null,
+    window_30d: windows.length ? { from: windows.map((w) => w.from).sort()[0], to: windows.map((w) => w.to).sort().at(-1)!, time_zone: windows[0].time_zone } : null,
     harness: merge(live.map((h) => h.harness)),
     harness_30d: merge(live.map((h) => h.harness_30d ?? [])),
     stale_hosts: live.filter((h) => h.status === 'stale').map(({ host, read_at }) => ({ host, read_at })),
