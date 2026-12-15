@@ -3,6 +3,7 @@ type Item = { label: string; kind: string; href: string };
 const scrim = document.getElementById('palette') as HTMLElement | null;
 const q = document.getElementById('pal-q') as HTMLInputElement | null;
 const list = document.getElementById('pal-list');
+const status = document.getElementById('pal-status');
 let items: Item[] = [];
 try {
   items = JSON.parse(document.getElementById('palette-items')?.textContent ?? '[]');
@@ -21,6 +22,7 @@ function render() {
     ...(shown.length
       ? shown.map((it, k) => {
           const li = document.createElement('li');
+          li.id = `pal-opt-${items.indexOf(it)}`;
           li.setAttribute('role', 'option');
           li.setAttribute('aria-selected', String(k === sel));
           li.dataset.k = String(k);
@@ -31,8 +33,13 @@ function render() {
           li.append(a, b);
           return li;
         })
-      : [Object.assign(document.createElement('li'), { textContent: 'No matches' })]),
+      : [Object.assign(document.createElement('li'), { textContent: 'No matches', ariaHidden: 'true' })]),
   );
+  const active = shown.length ? `pal-opt-${items.indexOf(shown[sel])}` : null;
+  if (active) q.setAttribute('aria-activedescendant', active);
+  else q.removeAttribute('aria-activedescendant');
+  q.setAttribute('aria-expanded', String(shown.length > 0));
+  if (status) status.textContent = shown.length ? '' : 'No matches';
 }
 
 function open() {
@@ -48,6 +55,8 @@ function open() {
 function close() {
   if (!scrim) return;
   scrim.hidden = true;
+  q?.setAttribute('aria-expanded', 'false');
+  q?.removeAttribute('aria-activedescendant');
   if (opener instanceof HTMLElement) opener.focus();
 }
 

@@ -129,6 +129,49 @@ test('command palette filters and navigates', async ({ page }) => {
   await expect(page.locator('#palette')).toBeHidden();
 });
 
+test('the command palette tells assistive technology which result is selected', async ({ page }) => {
+  await page.goto('/404');
+  const opener = page.locator('[data-open-palette]');
+  await opener.click();
+  await expect(page.getByRole('combobox', { name: 'Search pages, essays, and projects' })).toBeFocused();
+  const input = page.locator('#pal-q');
+  await expect(input).toHaveAttribute('aria-controls', 'pal-list');
+  await expect(input).toHaveAttribute('aria-autocomplete', 'list');
+  await expect(input).toHaveAttribute('aria-expanded', 'true');
+  const active = async () => {
+    const id = await input.getAttribute('aria-activedescendant');
+    expect(id).toBeTruthy();
+    const option = page.locator(`#pal-list > [role="option"][id="${id}"]`);
+    await expect(option).toHaveCount(1);
+    await expect(option).toHaveAttribute('aria-selected', 'true');
+    return [id, await option.locator('span').first().textContent()];
+  };
+  const options = page.locator('#pal-list > [role="option"]');
+  const ids = await options.evaluateAll((els) => els.map((el) => el.id));
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(await active()).toEqual([ids[0], await options.nth(0).locator('span').first().textContent()]);
+  await page.keyboard.press('ArrowDown');
+  expect((await active())[0]).toBe(ids[1]);
+  await page.keyboard.press('ArrowDown');
+  expect((await active())[0]).toBe(ids[2]);
+  await page.keyboard.press('ArrowUp');
+  expect((await active())[0]).toBe(ids[1]);
+  await input.fill('writ');
+  const [, label] = await active();
+  expect(label?.toLowerCase()).toContain('writ');
+  await input.fill('zzzz-no-such-result');
+  await expect(input).not.toHaveAttribute('aria-activedescendant');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#palette [role="status"]')).toHaveText('No matches');
+  await expect(page.locator('#pal-list')).toContainText('No matches');
+  await input.fill('');
+  await active();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#palette')).toBeHidden();
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(opener).toBeFocused();
+});
+
 test('the console says hello', async ({ page }) => {
   const logs: string[] = [];
   page.on('console', (m) => logs.push(m.text()));
