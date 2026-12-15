@@ -116,6 +116,17 @@ test('the footer puts copyright left and revision and theme right, under the ico
   expect(rev.x).toBeGreaterThan(rights.x + rights.width);
 });
 
+test('the command palette button\'s accessible name starts with its visible label', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const opener = page.locator('[data-open-palette]');
+  await expect(opener).toBeVisible();
+  const visible = (await opener.evaluate((el) => (el as HTMLElement).innerText)).trim();
+  expect(visible).toBe('⌘K');
+  await expect(opener).toHaveAccessibleName('⌘K, open command palette');
+  await expect(page.getByRole('button', { name: 'command palette' })).toHaveCount(1);
+});
+
 test('command palette filters and navigates', async ({ page }) => {
   await page.goto('/404');
   await page.keyboard.press('ControlOrMeta+k');
