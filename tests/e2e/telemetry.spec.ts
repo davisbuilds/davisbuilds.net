@@ -18,7 +18,7 @@ test.describe('telemetry reader', () => {
     await serve(page, fixture('ok'));
     await page.goto('/');
     await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
-    await expect(readout(page, 'contributions-ytd').locator('[data-year]')).toHaveText('2026');
+    await expect(readout(page, 'contributions-ytd').locator('.oled-head > span').first()).toHaveText('GitHub · 2026');
     await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 5m ago');
     await expect(readout(page, 'contributions-ytd').locator('.oled-head')).toHaveText('GitHub · 20262026-10-07 · 5m ago');
     await expect(readout(page, 'contributions-ytd').locator('.live')).toHaveCount(0);
@@ -222,6 +222,7 @@ test.describe('telemetry reader', () => {
     await page.goto('/');
     await expect(value(page, 'contributions-ytd')).toHaveText('unavailable');
     await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('last read 2026-09-28 · 9d ago');
+    await expect(readout(page, 'contributions-ytd').locator('.oled-head > span').first()).toHaveText('GitHub');
     await expect(value(page, 'agent-sessions-30d')).toHaveText('unavailable');
     await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('no reading yet');
     await expect(readout(page, 'weekly-contributions').locator('.oled-head > span').first()).toHaveText('Weekly');
@@ -260,6 +261,7 @@ test.describe('telemetry reader', () => {
       await page.goto('/');
       await expect(readout(page, 'contributions-ytd')).toHaveAttribute('data-state', 'unavailable');
       await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('no valid reading');
+      await expect(readout(page, 'contributions-ytd').locator('.oled-head > span').first()).toHaveText('GitHub');
       for (const v of await page.locator('[data-readout] [data-value]').all()) await expect(v).toHaveText('unavailable');
     });
   }

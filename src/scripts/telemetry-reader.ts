@@ -49,7 +49,7 @@ const RENDER: Record<string, Render> = {
     if (!state(el, github, now)) return;
     value(el, fmt(github!.contributions_ytd!), true);
     const year = $(el, '[data-year]');
-    if (year) year.textContent = String(github!.year);
+    if (year) year.textContent = ` · ${github!.year}`;
     const years = $(el, '[data-years]');
     if (!years) return;
     const rows = github!.contributions_by_year!;
