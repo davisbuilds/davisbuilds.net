@@ -6,8 +6,9 @@ const { items } = Astro.props;
 <div class="palette-scrim" id="palette" hidden>
   <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
     <label for="pal-q" class="label" style="position:absolute;left:-9999px">Search pages, essays, and projects</label>
-    <input id="pal-q" type="text" placeholder="Jump to a page, essay, or part…" autocomplete="off" />
-    <ul id="pal-list" role="listbox"></ul>
+    <input id="pal-q" type="text" role="combobox" aria-controls="pal-list" aria-expanded="false" aria-autocomplete="list" placeholder="Jump to a page, essay, or part…" autocomplete="off" />
+    <ul id="pal-list" role="listbox" aria-label="Results"></ul>
+    <p id="pal-status" role="status" style="position:absolute;left:-9999px"></p>
     <div class="hint">↑↓ to move · enter to open · esc to close</div>
   </div>
 </div>

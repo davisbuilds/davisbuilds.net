@@ -8,10 +8,10 @@ test('home renders the hero without horizontal scroll at 390 px', async ({ page 
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
   await expect(page.locator('h1')).toHaveText("Hi, I'm Davis");
-  await expect(page.locator('h1 em')).toHaveCSS('color', 'rgb(201, 60, 17)');
+  await expect(page.locator('h1 em')).toHaveCSS('color', 'rgb(173, 51, 15)');
   await expect(page.locator('.hero .sub')).toHaveText('Agent-native builder.');
   await expect(page.locator('.hero .sub em')).toHaveText('builder');
-  await expect(page.locator('.hero .sub em')).toHaveCSS('color', 'rgb(201, 60, 17)');
+  await expect(page.locator('.hero .sub em')).toHaveCSS('color', 'rgb(173, 51, 15)');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
@@ -127,6 +127,92 @@ test('command palette filters and navigates', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('#palette')).toBeHidden();
+});
+
+test('the command palette tells assistive technology which result is selected', async ({ page }) => {
+  await page.goto('/404');
+  const opener = page.locator('[data-open-palette]');
+  await opener.click();
+  await expect(page.getByRole('combobox', { name: 'Search pages, essays, and projects' })).toBeFocused();
+  const input = page.locator('#pal-q');
+  await expect(input).toHaveAttribute('aria-controls', 'pal-list');
+  await expect(input).toHaveAttribute('aria-autocomplete', 'list');
+  await expect(input).toHaveAttribute('aria-expanded', 'true');
+  const active = async () => {
+    const id = await input.getAttribute('aria-activedescendant');
+    expect(id).toBeTruthy();
+    const option = page.locator(`#pal-list > [role="option"][id="${id}"]`);
+    await expect(option).toHaveCount(1);
+    await expect(option).toHaveAttribute('aria-selected', 'true');
+    return [id, await option.locator('span').first().textContent()];
+  };
+  const options = page.locator('#pal-list > [role="option"]');
+  const ids = await options.evaluateAll((els) => els.map((el) => el.id));
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(await active()).toEqual([ids[0], await options.nth(0).locator('span').first().textContent()]);
+  await page.keyboard.press('ArrowDown');
+  expect((await active())[0]).toBe(ids[1]);
+  await page.keyboard.press('ArrowDown');
+  expect((await active())[0]).toBe(ids[2]);
+  await page.keyboard.press('ArrowUp');
+  expect((await active())[0]).toBe(ids[1]);
+  await input.fill('writ');
+  const [, label] = await active();
+  expect(label?.toLowerCase()).toContain('writ');
+  await input.fill('zzzz-no-such-result');
+  await expect(input).not.toHaveAttribute('aria-activedescendant');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#palette [role="status"]')).toHaveText('No matches');
+  await expect(page.locator('#pal-list')).toContainText('No matches');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await input.fill('');
+  await active();
+  await expect(page.getByRole('listbox')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#palette')).toBeHidden();
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(opener).toBeFocused();
+});
+
+test('at 390 px the arrow keys keep the selected palette result in view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto('/404');
+  await page.keyboard.press('ControlOrMeta+k');
+  const list = page.locator('#pal-list');
+  const count = await list.locator('[role="option"]').count();
+  const overflows = await list.evaluate((el) => el.scrollHeight > el.clientHeight);
+  expect(overflows, 'the fixture has enough results to overflow the list at this size').toBe(true);
+  for (let i = 0; i < count; i++) {
+    if (i) await page.keyboard.press('ArrowDown');
+    const id = await page.locator('#pal-q').getAttribute('aria-activedescendant');
+    const shown = await page.locator(`#${id}`).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const box = el.parentElement!.getBoundingClientRect();
+      return r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5;
+    });
+    expect(shown, `result ${i + 1} of ${count} is inside the list's visible box`).toBe(true);
+  }
+});
+
+test('the palette announces "No matches" once while the query stays unmatched', async ({ page }) => {
+  await page.goto('/404');
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.locator('#pal-status').evaluate((el) => {
+    const w = window as unknown as { statusChanges: number };
+    w.statusChanges = 0;
+    new MutationObserver((records) => { w.statusChanges += records.length; }).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  await page.keyboard.type('zzzz');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#pal-status')).toHaveText('No matches');
+  expect(await page.evaluate(() => (window as unknown as { statusChanges: number }).statusChanges)).toBe(1);
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('#pal-status')).toHaveText('');
+  expect(await page.evaluate(() => (window as unknown as { statusChanges: number }).statusChanges)).toBe(2);
 });
 
 test('the console says hello', async ({ page }) => {

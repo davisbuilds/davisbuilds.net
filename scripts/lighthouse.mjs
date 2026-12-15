@@ -117,9 +117,9 @@ mkdirSync(OUT, { recursive: true });
 const telemetry = ['application/json', readFileSync('tests/fixtures/telemetry/ok.json')];
 
 const phases = [
-  { script: 'build:fixtures', pages: ['/writing/published-essay/'] },
+  { script: 'build:fixtures', pages: ['/writing/published-essay/', '/oneshots/fixture-demo/', '/games/fixture-game/'] },
   // WHY: Production last, so dist/ is left as production for check-demos.
-  { script: 'build', pages: ['/', '/oneshots/', '/systems/', '/writing/', '/now/'] },
+  { script: 'build', pages: ['/', '/oneshots/', '/games/', '/workshop/', '/writing/', '/now/'] },
 ];
 
 const results = [];
