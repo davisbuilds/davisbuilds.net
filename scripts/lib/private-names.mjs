@@ -59,9 +59,9 @@ const words = (name) => name.split(/[-_\s]+/).filter(Boolean);
 // "FooBar"). Only names of 8 or more letters joined get those forms, so a
 // short pair of common words ("to-do") can't match ordinary prose.
 const LOOSE_MIN = 8;
-const isLoose = (name) => words(name).length > 1 && words(name).join('').length >= LOOSE_MIN;
+const isLoose = (name) => words(name).length > 1 && words(name).join('').replace(/[^a-z]/gi, '').length >= LOOSE_MIN;
 export const tokenRe = (name) => {
-  const body = isLoose(name) ? `(?:${escape(name)}|${words(name).map(escape).join('[-_\\s]?')})` : escape(name);
+  const body = isLoose(name) ? `(?:${escape(name)}|${words(name).map(escape).join('(?:[-_]|\\s+)?')})` : escape(name);
   return new RegExp(`(?<![a-z0-9_-])${body}(?![a-z0-9_-])`, 'i');
 };
 const key = (name) => words(name.toLowerCase()).join('');
@@ -92,6 +92,15 @@ export function findNames(texts, names) {
   return hits;
 }
 
+const destinationsIn = (text) => [
+  // WHY: HTML tag boundaries keep a standalone approved name from being interpreted as a path.
+  ...(text.match(/(?:[a-z0-9._~@%:+-]*[\/\\])+[a-z0-9._~@%:+/\\-]+/gi) ?? []),
+  ...(text.match(/(?:[a-z0-9_~@%+-]+\.)+[a-z0-9_~@%+-]+/gi) ?? []),
+  ...(text.match(/(?:https?:\/\/|\/\/|\b(?:[a-z0-9-]+\.)+[a-z]{2,}[/:])[^\s<>"'`\)\]]+/gi) ?? []),
+  ...Array.from(text.matchAll(/\b(?:href|src|action)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi), (m) => m[1] ?? m[2] ?? m[3]),
+  ...Array.from(text.matchAll(/\]\(([^)\s]+)/g), (m) => m[1]),
+].join('\n');
+
 // WHY: Application brands may be deliberately published without publishing source.
 // Scope and canary validation still happen in privateNames before this scan.
 export function findPrivateNames(texts, names, apps = APPS) {
@@ -103,7 +112,12 @@ export function findPrivateNames(texts, names, apps = APPS) {
     // WHY: Only the approved display text itself is exempt; the slug or any other
     // form of the name in the same text is still a mention.
     const display = named.get(key(name));
-    hits.push(...findNames(texts.map(([file, content]) => [file, file === BUILT_PATHS ? content : content.replaceAll(display, ' ')]), [name]));
+    const guarded = texts.map(([file, content]) => {
+      if (file === BUILT_PATHS) return [file, content];
+      const destinations = destinationsIn(content.replace(/\\\//g, '/'));
+      return [file, [content.replaceAll(display, ' '), destinations].join('\n')];
+    });
+    hits.push(...findNames(guarded, [name]));
   }
   for (const name of names.filter((name) => approved.has(name.toLowerCase()))) {
     // WHY: An approved display name is not permission to expose a source URL,
@@ -116,15 +130,7 @@ export function findPrivateNames(texts, names, apps = APPS) {
         const boundary = (c) => c === undefined || /[\s<>"'`()[\]]/.test(c);
         return boundary(full[offset - 1]) && boundary(full[offset + url.length]) ? '' : url;
       });
-      const destinations = [
-        // WHY: HTML tag boundaries keep a standalone approved name from being interpreted as a path.
-        ...(normalized.match(/(?:[a-z0-9._~@%:+-]*[\/\\])+[a-z0-9._~@%:+/\\-]+/gi) ?? []),
-        ...(normalized.match(/(?:[a-z0-9_~@%+-]+\.)+[a-z0-9_~@%+-]+/gi) ?? []),
-        ...(normalized.match(/(?:https?:\/\/|\/\/|\b(?:[a-z0-9-]+\.)+[a-z]{2,}[/:])[^\s<>"'`\)\]]+/gi) ?? []),
-        ...Array.from(normalized.matchAll(/\b(?:href|src|action)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi), (m) => m[1] ?? m[2] ?? m[3]),
-        ...Array.from(normalized.matchAll(/\]\(([^)\s]+)/g), (m) => m[1]),
-      ];
-      return [file, file === BUILT_PATHS ? content : destinations.join('\n')];
+      return [file, file === BUILT_PATHS ? content : destinationsIn(normalized)];
     });
     hits.push(...findNames(protectedTexts, [name]));
   }

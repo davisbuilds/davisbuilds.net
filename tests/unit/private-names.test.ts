@@ -34,6 +34,15 @@ describe('display forms of a multi-word name', () => {
     expect(findNames([['x.html', 'Widget Forger, widgets forge, my-widget-forge-kit']], ['widget-forge'])).toEqual([]);
   });
 
+  it('finds a display name whose words are separated by a run of whitespace', () => {
+    expect(findNames([['x.html', '<h3>Widget  Forge</h3>'], ['y.html', 'Widget\n    Forge']], ['widget-forge'])).toEqual(['x.html: widget-forge', 'y.html: widget-forge']);
+  });
+
+  it('counts only letters toward the length that enables display forms', () => {
+    expect(findNames([['x.md', 'the release 2026 updates']], ['release-2026'])).toEqual([]);
+    expect(findNames([['x.md', 'see release-2026']], ['release-2026'])).toEqual(['x.md: release-2026']);
+  });
+
   it('still finds the name exactly as written, whatever its separators', () => {
     expect(findNames([['x.md', 'see widget--forge'], ['y.md', 'widget-_-forge']], ['widget--forge', 'widget-_-forge'])).toEqual(['x.md: widget--forge', 'y.md: widget-_-forge']);
   });
@@ -188,6 +197,11 @@ describe('a product named without a link', () => {
       ['plain.txt', 'Source: example/widgetai'],
       ['built paths', 'images/widget_ai.png'],
     ], ['widget-ai'], named)).toEqual(['index.html: widget-ai', 'plain.txt: widget-ai', 'built paths: widget-ai']);
+  });
+
+  it('does not exempt the display text inside a link destination', () => {
+    const spaced = [{ name: 'Widget Forge', kind: 'web', description: 'A synthetic app.', publishedName: true }];
+    expect(findPrivateNames([['index.html', '<a href="/source/Widget Forge/">Widget Forge</a>']], ['widget-forge'], spaced)).toEqual(['index.html: widget-forge']);
   });
 
   it('needs the explicit flag', () => {
