@@ -86,9 +86,9 @@ img { display: block; max-width: 100%; }
   transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease;
 }
 .keycap:active { transform: translateY(1.5px); box-shadow: var(--key-active); }
-.keycap.on, .keycap[aria-pressed="true"] { background: var(--signal); color: #fff; border-color: var(--signal); box-shadow: 0 2px 0 var(--agent-dark); }
-.keycap.subtle { color: var(--muted); }
-.keycap.subtle:hover { color: var(--ink); border-color: var(--line-hi); }
+.keycap.on, .keycap[aria-pressed="true"] { background: var(--signal); color: var(--on-signal); border-color: var(--signal); box-shadow: 0 2px 0 var(--agent-dark); }
+.keycap.subtle:not([aria-pressed="true"]) { color: var(--muted); }
+.keycap.subtle:not([aria-pressed="true"]):hover { color: var(--ink); border-color: var(--line-hi); }
 
 .masthead {
   display: flex;
@@ -648,7 +648,7 @@ img { display: block; max-width: 100%; }
   font-size: 13px;
   text-decoration: none;
   background: var(--signal);
-  color: #fff;
+  color: var(--on-signal);
   border: 1px solid var(--signal);
   border-radius: 10px;
   padding: 12px 20px;
