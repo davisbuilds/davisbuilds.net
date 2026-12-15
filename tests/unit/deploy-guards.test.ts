@@ -13,15 +13,26 @@ const WORKFLOWS = [
   { file: 'pr-only.yml', text: 'on:\n  pull_request:\njobs:\n  lint:\n    runs-on: x\n' },
 ];
 
-type Run = { id: number; name: string; status: string; conclusion: string | null; app: { slug: string } };
-const run = (id: number, name: string, status = 'completed', conclusion: string | null = 'success', app = 'github-actions'): Run => ({ id, name, status, conclusion, app: { slug: app } });
+type Run = { id: number; name: string; status: string; conclusion: string | null; app: { slug: string }; check_suite: { id: number } };
+const PUSH = 1;
+const run = (id: number, name: string, status = 'completed', conclusion: string | null = 'success', app = 'github-actions', suite = PUSH): Run => ({ id, name, status, conclusion, app: { slug: app }, check_suite: { id: suite } });
+
+const SUITES: Record<number, { event: string; head_sha: string }> = {
+  [PUSH]: { event: 'push', head_sha: SHA },
+  2: { event: 'pull_request', head_sha: SHA },
+  3: { event: 'push', head_sha: 'b'.repeat(40) },
+};
 
 function client(runs: Run[]) {
   const calls: string[] = [];
   const api = (p: string) => {
     calls.push(p);
-    const name = new URL(p, 'https://x/').searchParams.get('check_name');
-    const matching = runs.filter((r) => r.name === name);
+    const q = new URL(p, 'https://x/').searchParams;
+    if (q.has('check_suite_id')) {
+      const suite = SUITES[Number(q.get('check_suite_id'))];
+      return { total_count: suite ? 1 : 0, workflow_runs: suite ? [suite] : [] };
+    }
+    const matching = runs.filter((r) => r.name === q.get('check_name'));
     return { total_count: matching.length, check_runs: matching };
   };
   return { api, calls };
@@ -58,7 +69,7 @@ describe('the CI gate before a deploy builds', () => {
   it('passes when every required check succeeded on exactly this commit', () => {
     const { c, go } = gate([run(1, 'test'), run(2, 'check'), run(3, 'Dependabot', 'completed', 'failure')]);
     expect(go()).toMatch(/test, check passed on aaaaaaa/);
-    expect(c.calls.every((p) => p.includes(`commits/${SHA}/check-runs`))).toBe(true);
+    expect(c.calls.filter((p) => p.includes('/check-runs')).every((p) => p.includes(`commits/${SHA}/check-runs`))).toBe(true);
   });
 
   it('names a missing check', () => {
@@ -80,6 +91,22 @@ describe('the CI gate before a deploy builds', () => {
 
   it('ignores a check of the same name from another app', () => {
     expect(gate([run(1, 'test', 'completed', 'success', 'someone-else'), run(2, 'check')]).go).toThrow(/test: missing/);
+  });
+
+  it('accepts only runs from a push of exactly this commit', () => {
+    expect(gate([run(1, 'test', 'completed', 'success', 'github-actions', 2), run(2, 'check')]).go).toThrow(/test: missing \(no run from a push of aaaaaaa\)/);
+    expect(gate([run(1, 'test', 'completed', 'success', 'github-actions', 3), run(2, 'check')]).go).toThrow(/test: missing/);
+    expect(gate([run(1, 'test'), run(5, 'test', 'completed', 'failure', 'github-actions', 2), run(2, 'check')]).go()).toMatch(/passed/);
+    const { c, go } = gate([run(1, 'test'), run(2, 'check')]);
+    go();
+    expect(c.calls.filter((p) => p.includes('check_suite_id'))).toEqual([`repos/{owner}/{repo}/actions/runs?check_suite_id=${PUSH}`]);
+  });
+
+  it('refuses --allow-branch without --allow-untested, since a branch has no push run to confirm', () => {
+    const c = client([run(1, 'test'), run(2, 'check')]);
+    expect(() => ciGate({ sha: SHA, workflows: () => WORKFLOWS, api: c.api, allowUntested: false, allowBranch: true })).toThrow(/--allow-branch needs --allow-untested/);
+    expect(c.calls).toEqual([]);
+    expect(ciGate({ sha: SHA, workflows: () => WORKFLOWS, api: c.api, allowUntested: true, allowBranch: true })).toMatch(/not confirmed/);
   });
 
   it('fails closed when GitHub cannot be read', () => {

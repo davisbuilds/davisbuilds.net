@@ -49,8 +49,10 @@ everything here builds and tests without them; only a deploy needs `private/`.
   `origin/main`, `scripts/rollback.mjs` restores the previous release; the
   private runbook has the procedure). Merging to `main` doesn't deploy. A
   deploy first confirms that the required checks (the final job of each
-  workflow that runs on a push to `main`) succeeded on exactly the commit it
-  ships; `--allow-untested` skips that.
+  workflow that runs on a push to `main`) succeeded in a push run of exactly
+  the commit it ships; `--allow-untested` skips that. A branch has no such
+  run (its pull-request runs test its merge into `main`), so
+  `--allow-branch` needs `--allow-untested` too.
 
 ## Implementation Guardrails
 
