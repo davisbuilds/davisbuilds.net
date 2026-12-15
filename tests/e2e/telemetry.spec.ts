@@ -188,6 +188,15 @@ test.describe('telemetry reader', () => {
     for (const v of await page.locator('[data-readout] [data-value]').all()) await expect(v).not.toHaveText(/\d/);
   });
 
+  test('a document published before schema 2 still shows its readings', async ({ page }) => {
+    await serve(page, fixture('v1'));
+    await page.goto('/');
+    await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
+    await expect(readout(page, 'contributions-ytd')).toHaveAttribute('data-state', 'ok');
+    await page.locator('[data-oled-tab="weekly"]').click();
+    await expect(readout(page, 'weekly-contributions').locator('[data-cross]')).toHaveText('Peak 348 · week of 2026-09-27 · hover to read any week');
+  });
+
   for (const [name, body] of [['an older schema', fixture('old-schema')], ['a body that is not JSON', '<html>oops</html>']] as const) {
     test(`${name}: every readout is unavailable`, async ({ page }) => {
       await serve(page, body);

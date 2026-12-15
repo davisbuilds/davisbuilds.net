@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkDocument, HOSTS, SCHEMA_VERSION } from '../../src/lib/telemetry-schema.ts';
-import { CANDIDATE, PUBLISHED } from './state.mjs';
+import { checkDocument, HOSTS, SCHEMA_VERSION, upgradeDocument } from '../../src/lib/telemetry-schema.ts';
+import { CANDIDATE, DECREASES, PUBLISHED } from './state.mjs';
 import { applyRules, carryForward, checkAgainstPrevious, GITHUB_CONTROL, githubControlPasses, mergeHosts } from '../../src/lib/telemetry-rules.ts';
 import { countMergedPullRequests, weeklySeries } from '../../src/lib/telemetry-github.ts';
 
@@ -28,7 +28,7 @@ const failures = [];
 
 function loadPrevious() {
   if (!existsSync(previousPath)) return null;
-  const checked = checkDocument(JSON.parse(readFileSync(previousPath, 'utf8')));
+  const checked = checkDocument(upgradeDocument(JSON.parse(readFileSync(previousPath, 'utf8'))));
   if (!checked.ok) throw new Error(`${previousPath} is not a valid published document:\n  ${checked.errors.join('\n  ')}`);
   return checked.value;
 }
@@ -173,6 +173,14 @@ if (values['dry-run']) {
   writeFileSync(`${outPath}.tmp`, json);
   renameSync(`${outPath}.tmp`, outPath);
   console.error(`wrote ${outPath}`);
+  const accepted = g.accepted_decrease;
+  if (accepted && accepted.at === iso(now) && values['accept-decrease']) {
+    // WHY: The reason is the owner's own note and may name a private repository,
+    // so it stays on this machine; the document records only the total and time.
+    mkdirSync(path.dirname(DECREASES), { recursive: true });
+    appendFileSync(DECREASES, `${JSON.stringify({ at: accepted.at, year: g.year, previous: accepted.previous, next: g.contributions_ytd, reason: values['accept-decrease'] })}\n`);
+    console.error(`kept the reason in ${DECREASES}`);
+  }
   console.error('publish it with: node scripts/telemetry/upload.mjs');
 }
 process.exit(failures.length ? 3 : 0);

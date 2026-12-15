@@ -2,7 +2,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkDocument } from '../../src/lib/telemetry-schema.ts';
+import { checkDocument, upgradeDocument } from '../../src/lib/telemetry-schema.ts';
 import { checkAgainstPrevious } from '../../src/lib/telemetry-rules.ts';
 import { sshVerb } from '../lib/release.mjs';
 import { CANDIDATE, PUBLISHED } from './state.mjs';
@@ -16,7 +16,7 @@ const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const checked = checkDocument(read(file));
 let errors = checked.ok ? [] : checked.errors;
 if (checked.ok && existsSync(previousPath)) {
-  const previous = checkDocument(read(previousPath));
+  const previous = checkDocument(upgradeDocument(read(previousPath)));
   errors = previous.ok ? checkAgainstPrevious(checked.value, previous.value) : previous.errors.map((e) => `previous: ${e}`);
 }
 if (errors.length) {

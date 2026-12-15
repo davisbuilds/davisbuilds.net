@@ -1,6 +1,6 @@
 // WHY: Allowlist the public document’s fields so telemetry can expose aggregate data only.
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 const HOUR = 3_600_000;
 export const STALE_AFTER_MS = 3 * HOUR;
@@ -29,7 +29,7 @@ export type GithubSource = {
   contributions_by_year?: Array<{ year: number; total: number }>;
   pull_requests_30d?: number;
   weekly_contributions?: WeeklySeries;
-  accepted_decrease?: { reason: string; previous: number; at: string };
+  accepted_decrease?: { previous: number; at: string };
 };
 
 export type AgentHost = {
@@ -57,9 +57,6 @@ type Errors = string[];
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-// WHY: Free text the operator types (an accepted decrease's reason): words and
-// punctuation only, so it can't carry markup even if a renderer slipped.
-const REASON = /^[A-Za-z0-9 .,;:'()\-]{1,200}$/;
 
 function keys(x: Record<string, unknown>, path: string, required: string[], optional: string[], e: Errors): boolean {
   const before = e.length;
@@ -124,8 +121,7 @@ function github(x: unknown, path: string, e: Errors): void {
   if ('accepted_decrease' in x) {
     const a = x.accepted_decrease, ap = `${path}.accepted_decrease`;
     if (!isObject(a)) e.push(`${ap}: not an object`);
-    else if (keys(a, ap, ['reason', 'previous', 'at'], [], e)) {
-      if (typeof a.reason !== 'string' || !REASON.test(a.reason)) e.push(`${ap}.reason: only words and plain punctuation, up to 200 characters`);
+    else if (keys(a, ap, ['previous', 'at'], [], e)) {
       count(a.previous, `${ap}.previous`, e);
       timestamp(a.at, `${ap}.at`, e);
     }
@@ -177,10 +173,23 @@ export function checkDocument(x: unknown): Check<TelemetryDocument> {
 }
 
 /**
+ * A schema 1 document in the schema 2 shape, so the page and the rules can
+ * still read one published before it: an accepted decrease's free-text reason
+ * is left out. Any other input is returned as it is.
+ */
+export function upgradeDocument(x: unknown): unknown {
+  if (!isObject(x) || x.schema !== 1 || !isObject(x.sources) || !isObject(x.sources.github)) return x;
+  const { accepted_decrease, ...github } = x.sources.github;
+  const decrease = isObject(accepted_decrease) ? { previous: accepted_decrease.previous, at: accepted_decrease.at } : accepted_decrease;
+  return { ...x, schema: SCHEMA_VERSION, sources: { ...x.sources, github: accepted_decrease === undefined ? github : { ...github, accepted_decrease: decrease } } };
+}
+
+/**
  * The page's read: an unknown schema makes every source unavailable, and a
  * source that fails its own check is unavailable while the other still renders.
  */
-export function readDocument(x: unknown): { github: GithubSource | null; agents: AgentsSource | null } {
+export function readDocument(raw: unknown): { github: GithubSource | null; agents: AgentsSource | null } {
+  const x = upgradeDocument(raw);
   if (!envelope(x, [])) return { github: null, agents: null };
   const valid = <T>(check: (v: unknown, p: string, e: Errors) => void, v: unknown): T | null => {
     const e: Errors = [];

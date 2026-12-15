@@ -50,7 +50,7 @@ function githubRules(next: GithubSource, prev: GithubSource | undefined, opts: R
   if (next.year === prev.year && next.contributions_ytd! < prev.contributions_ytd!) {
     if (!opts.acceptDecrease) return refuse(`year-to-date fell from ${fmt(prev.contributions_ytd!)} to ${fmt(next.contributions_ytd!)} (a decrease needs --accept-decrease)`);
     notes.push(`github: accepted a year-to-date decrease from ${fmt(prev.contributions_ytd!)}: ${opts.acceptDecrease}`);
-    return { ...next, accepted_decrease: { reason: opts.acceptDecrease, previous: prev.contributions_ytd!, at: new Date(opts.now).toISOString().replace('.000Z', 'Z') } };
+    return { ...next, accepted_decrease: { previous: prev.contributions_ytd!, at: new Date(opts.now).toISOString().replace('.000Z', 'Z') } };
   }
   const zeros = zeroed(next, prev, GITHUB_COUNTS);
   if (zeros.length && !opts.githubControlOk) return refuse(`${zeros.join(', ')} turned zero and the ${GITHUB_CONTROL.year} control failed`);

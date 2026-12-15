@@ -57,12 +57,12 @@ describe('checkDocument (the validator gate)', () => {
     expect(errorsOf(d)).not.toEqual([]);
   });
 
-  it('accepts an operator reason made of plain words, and rejects one with markup', () => {
+  it('records an accepted decrease as its previous total and time, never the operator\'s reason', () => {
     const d = ok();
-    d.sources.github.accepted_decrease = { reason: 'Deleted the 2026 scratch repos (cleanup).', previous: 5800, at: '2026-10-07T20:55:00Z' };
+    d.sources.github.accepted_decrease = { previous: 5800, at: '2026-10-07T20:55:00Z' };
     expect(errorsOf(d)).toEqual([]);
-    d.sources.github.accepted_decrease.reason = '<b>cleanup</b>';
-    expect(errorsOf(d)).not.toEqual([]);
+    (d.sources.github.accepted_decrease as Record<string, unknown>).reason = 'Deleted the scratch repos';
+    expect(errorsOf(d).join('\n')).toMatch(/accepted_decrease\.reason: not an allowed field/);
   });
 });
 
@@ -77,6 +77,12 @@ describe('readDocument (the page reader)', () => {
     expect(readDocument(fixture('old-schema'))).toEqual({ github: null, agents: null });
     expect(readDocument(null)).toEqual({ github: null, agents: null });
     expect(readDocument('<html>')).toEqual({ github: null, agents: null });
+  });
+
+  it('reads a document published before schema 2, leaving out an accepted decrease\'s reason', () => {
+    const r = readDocument(fixture('v1'));
+    expect(r.github?.contributions_ytd).toBe(5755);
+    expect(r.github?.accepted_decrease).toEqual({ previous: 5800, at: '2026-10-05T12:00:00Z' });
   });
 
   it('drops only the source that fails its check', () => {
@@ -170,10 +176,12 @@ describe('applyRules, with the zero control', () => {
     expect(document.sources.agents).toEqual(fixture('ytd-decrease').sources.agents);
   });
 
-  it('publishes a drop the operator accepted, recording the reason', () => {
-    const { document } = applyRules(fixture('ytd-decrease'), ok(), { now, githubControlOk: true, acceptDecrease: 'Deleted scratch repos' });
+  it('publishes a drop the operator accepted, recording when but not why', () => {
+    const { document, notes } = applyRules(fixture('ytd-decrease'), ok(), { now, githubControlOk: true, acceptDecrease: 'Deleted scratch repos' });
     expect(document.sources.github.contributions_ytd).toBe(5600);
-    expect(document.sources.github.accepted_decrease).toEqual({ reason: 'Deleted scratch repos', previous: 5755, at: '2026-10-07T22:00:00Z' });
+    expect(document.sources.github.accepted_decrease).toEqual({ previous: 5755, at: '2026-10-07T22:00:00Z' });
+    expect(JSON.stringify(document)).not.toContain('scratch');
+    expect(notes.join('\n')).toMatch(/Deleted scratch repos/);
   });
 
   it('resets the year-to-date rule in a new year', () => {
@@ -224,7 +232,7 @@ describe('checkAgainstPrevious (the validator re-check)', () => {
   it('rejects a published drop without an acceptance, and allows it with one', () => {
     const d = fixture('ytd-decrease');
     expect(checkAgainstPrevious(d, ok())).not.toEqual([]);
-    d.sources.github.accepted_decrease = { reason: 'Deleted scratch repos', previous: 5755, at: '2026-10-07T22:00:00Z' };
+    d.sources.github.accepted_decrease = { previous: 5755, at: '2026-10-07T22:00:00Z' };
     expect(checkAgainstPrevious(d, ok())).toEqual([]);
     expect(checkAgainstPrevious(d, null)).toEqual([]);
   });
