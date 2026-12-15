@@ -316,11 +316,33 @@ test.describe('telemetry reader', () => {
 
 test.describe('ages keep counting on an open page', () => {
   test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
-  const open = async (page: Page, name: string) => {
+  const open = async (page: Page, name: string, body = fixture(name)) => {
     await page.clock.install({ time: new Date('2026-10-07T21:00:00Z') });
-    await page.route('**/telemetry.json', (route) => route.fulfill({ contentType: 'application/json', body: fixture(name) }));
+    await page.route('**/telemetry.json', (route) => route.fulfill({ contentType: 'application/json', body }));
     await page.goto('/');
   };
+
+  test('a host that ages out leaves the totals but stays named as unavailable', async ({ page }) => {
+    const d = JSON.parse(fixture('ok'));
+    const [macbook] = d.sources.agents.hosts;
+    d.sources.agents = {
+      status: 'stale', read_at: '2026-10-03T21:00:00Z',
+      hosts: [macbook, {
+        ...macbook, host: 'mac-mini', status: 'stale', read_at: '2026-10-03T21:00:00Z', sessions_30d: 13, tokens_30d: 1000,
+        window_30d: { from: '2026-09-04', to: '2026-10-03', time_zone: 'UTC' }, harness_30d: [{ name: 'Codex', sessions: 13 }],
+      }],
+    };
+    await open(page, 'two-hosts', JSON.stringify(d));
+    await page.locator('[data-oled-tab="fleet"]').click();
+    const note = readout(page, 'agent-sessions-30d').locator('[data-hosts]');
+    await expect(value(page, 'agent-sessions-30d')).toHaveText('300');
+    await expect(note).toHaveText('mac-mini last reported 4d ago');
+    await page.clock.fastForward(73 * 3_600_000);
+    await expect(value(page, 'agent-sessions-30d')).toHaveText('287');
+    await expect(note).toHaveText('macbook last reported 3d ago · mac-mini unavailable, last reported 7d ago');
+    await expect(note).toBeVisible();
+    await expect(value(page, 'tokens-30d')).toHaveText('4.6B');
+  });
 
   test('an unavailable source\'s last reading', async ({ page }) => {
     await open(page, 'unavailable');

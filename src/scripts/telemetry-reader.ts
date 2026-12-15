@@ -176,13 +176,19 @@ const RENDER: Record<string, Render> = {
   },
 };
 
-// WHY: Show which hosts have gone quiet while their last readings still contribute to the total.
+// WHY: Show which hosts have gone quiet while their last readings still
+// contribute to the total, and which no longer count, while another host does.
 function hosts(el: HTMLElement, agents: AgentsSource | null, now: number): void {
   const note = $(el, '[data-hosts]');
   if (!note || !agents) return;
-  const quiet = agentTotals(agents).stale_hosts;
-  note.textContent = quiet.map((h) => `${h.host} last reported ${ageLabel(h.read_at, now)}`).join(' · ');
-  note.hidden = quiet.length === 0;
+  const t = agentTotals(agents);
+  const gone = agents.status === 'unavailable' ? [] : t.unavailable_hosts;
+  const lines = [
+    ...t.stale_hosts.map((h) => `${h.host} last reported ${ageLabel(h.read_at, now)}`),
+    ...gone.map((h) => (h.read_at ? `${h.host} unavailable, last reported ${ageLabel(h.read_at, now)}` : `${h.host} unavailable`)),
+  ];
+  note.textContent = lines.join(' · ');
+  note.hidden = lines.length === 0;
 }
 
 const placeholders = new Map<HTMLElement, Node[]>();

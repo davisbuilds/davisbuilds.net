@@ -210,7 +210,18 @@ describe('agentTotals', () => {
       harness: [{ name: 'Codex', sessions: 7 }, { name: 'Pi', sessions: 1 }],
       harness_30d: [{ name: 'Codex', sessions: 13 }, { name: 'Pi', sessions: 1 }],
       stale_hosts: [{ host: 'mac-mini', read_at: '2026-10-05T08:00:00Z' }],
+      unavailable_hosts: [],
     });
+  });
+
+  it('leaves an unavailable host out of the totals but lists it with its last report', () => {
+    const t = agentTotals({
+      status: 'ok', read_at: '2026-10-07T20:50:00Z',
+      hosts: [host({}), host({ host: 'mac-mini', status: 'unavailable', read_at: '2026-09-29T00:00:00Z', sessions_30d: 40, tokens_30d: 9 })],
+    });
+    expect(t.sessions_30d).toBe(10);
+    expect(t.stale_hosts).toEqual([]);
+    expect(t.unavailable_hosts).toEqual([{ host: 'mac-mini', read_at: '2026-09-29T00:00:00Z' }]);
   });
 
   it('accepts an unavailable host carried from schema 1, without 30-day harness counts', () => {

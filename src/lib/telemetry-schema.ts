@@ -299,6 +299,7 @@ export function agentTotals(agents: AgentsSource): {
   harness: Array<{ name: Harness; sessions: number }>;
   harness_30d: Array<{ name: Harness; sessions: number }>;
   stale_hosts: Array<{ host: Host; read_at: string }>;
+  unavailable_hosts: Array<{ host: Host; read_at: string | null }>;
 } {
   const live = agents.hosts.filter((h) => h.status !== 'unavailable');
   const windows = live.flatMap((h) => (h.window_30d ? [h.window_30d] : []));
@@ -316,6 +317,7 @@ export function agentTotals(agents: AgentsSource): {
     harness: merge(live.map((h) => h.harness)),
     harness_30d: merge(live.map((h) => h.harness_30d ?? [])),
     stale_hosts: live.filter((h) => h.status === 'stale').map(({ host, read_at }) => ({ host, read_at })),
+    unavailable_hosts: agents.hosts.filter((h) => h.status === 'unavailable').map(({ host, read_at }) => ({ host, read_at })),
   };
 }
 
