@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { ciGate, readWorkflows } from './lib/deploy-guards.mjs';
 import { findNames, findPrivateNames, privateNames, publicNames, scanTargets } from './lib/private-names.mjs';
 import { DEPLOY_HOST, files, ID_RE, MANIFEST, manifestOf, remote, requireServeCheck, rsyncBinary, RSYNC_SHELL, SNAPSHOTS, verifyRelease } from './lib/release.mjs';
 
@@ -12,6 +13,7 @@ const { values } = parseArgs({
     'no-http': { type: 'boolean', default: false },
     public: { type: 'boolean', default: false },
     'allow-branch': { type: 'boolean', default: false },
+    'allow-untested': { type: 'boolean', default: false },
   },
 });
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', ...opts });
@@ -22,6 +24,11 @@ const sha = run('git', ['rev-parse', 'HEAD']).trim();
 if (!values['allow-branch']) {
   run('git', ['fetch', '-q', 'origin', 'main']);
   if (sha !== run('git', ['rev-parse', 'origin/main']).trim()) die('HEAD is not origin/main (pass --allow-branch to deploy it anyway)');
+}
+try {
+  console.log(ciGate({ sha, workflows: readWorkflows('.github/workflows'), api: (p) => JSON.parse(run('gh', ['api', p])), allowUntested: values['allow-untested'] }));
+} catch (e) {
+  die(e.message);
 }
 const RSYNC = rsyncBinary();
 if (!values['no-http'] && !values['no-activate']) {

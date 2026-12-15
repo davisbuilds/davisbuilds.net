@@ -47,7 +47,10 @@ everything here builds and tests without them; only a deploy needs `private/`.
   `pnpm-workspace.yaml`; pnpm 11 ignores the `package.json` `pnpm` field.
 - **Deploys are manual and owner-only** (`scripts/deploy.mjs` deploys
   `origin/main`, `scripts/rollback.mjs` restores the previous release; the
-  private runbook has the procedure). Merging to `main` doesn't deploy.
+  private runbook has the procedure). Merging to `main` doesn't deploy. A
+  deploy first confirms that the required checks (the final job of each
+  workflow that runs on a push to `main`) succeeded on exactly the commit it
+  ships; `--allow-untested` skips that.
 
 ## Implementation Guardrails
 

@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { ciGate, readWorkflows, requiredChecks } from '../../scripts/lib/deploy-guards.mjs';
+
+const SHA = 'a'.repeat(40);
+const WORKFLOWS = [
+  {
+    file: 'site.yml',
+    text: 'on:\n  push:\n    branches: [main]\n  pull_request:\njobs:\n  gate:\n    name: Gate\n    runs-on: x\n  demos:\n    runs-on: x\n  test:\n    needs: [gate, demos]\n    runs-on: x\n',
+  },
+  { file: 'hygiene.yml', text: 'on:\n  pull_request:\n  push:\n    branches: [main]\njobs:\n  check:\n    runs-on: x\n' },
+  { file: 'pr-only.yml', text: 'on:\n  pull_request:\njobs:\n  lint:\n    runs-on: x\n' },
+];
+
+type Run = { id: number; name: string; status: string; conclusion: string | null; app: { slug: string } };
+const run = (id: number, name: string, status = 'completed', conclusion: string | null = 'success', app = 'github-actions'): Run => ({ id, name, status, conclusion, app: { slug: app } });
+
+function client(runs: Run[]) {
+  const calls: string[] = [];
+  const api = (p: string) => {
+    calls.push(p);
+    const name = new URL(p, 'https://x/').searchParams.get('check_name');
+    const matching = runs.filter((r) => r.name === name);
+    return { total_count: matching.length, check_runs: matching };
+  };
+  return { api, calls };
+}
+
+describe('the checks a deploy requires', () => {
+  it('are the final jobs of every workflow that runs on a push to main', () => {
+    expect(requiredChecks(WORKFLOWS)).toEqual(['test', 'check']);
+  });
+
+  it("are, for this repository's workflows, the two jobs branch protection requires", () => {
+    expect(requiredChecks(readWorkflows('.github/workflows'))).toEqual(['test', 'check']);
+  });
+
+  it('refuse to guess when no workflow runs on a push to main, or a job name is computed', () => {
+    expect(() => requiredChecks([WORKFLOWS[2]])).toThrow(/no workflow/);
+    expect(() => requiredChecks([{ file: 'x.yml', text: 'on: { push: { branches: [main] } }\njobs:\n  a:\n    name: ${{ matrix.os }}\n' }])).toThrow(/x\.yml/);
+  });
+});
+
+describe('the CI gate before a deploy builds', () => {
+  const gate = (runs: Run[], allowUntested = false) => {
+    const c = client(runs);
+    return { c, go: () => ciGate({ sha: SHA, workflows: WORKFLOWS, api: c.api, allowUntested }) };
+  };
+
+  it('passes when every required check succeeded on exactly this commit', () => {
+    const { c, go } = gate([run(1, 'test'), run(2, 'check'), run(3, 'Dependabot', 'completed', 'failure')]);
+    expect(go()).toMatch(/test, check passed on aaaaaaa/);
+    expect(c.calls.every((p) => p.includes(`commits/${SHA}/check-runs`))).toBe(true);
+  });
+
+  it('names a missing check', () => {
+    expect(gate([run(1, 'test')]).go).toThrow(/check: missing/);
+  });
+
+  it('names a pending check', () => {
+    expect(gate([run(1, 'test', 'in_progress', null), run(2, 'check')]).go).toThrow(/test: pending \(in_progress\)/);
+  });
+
+  it('names a failed check, and says how to override', () => {
+    expect(gate([run(1, 'test', 'completed', 'failure'), run(2, 'check')]).go).toThrow(/test: failure.*--allow-untested/s);
+  });
+
+  it('reads the newest run of a re-run check', () => {
+    expect(gate([run(5, 'test'), run(1, 'test', 'completed', 'failure'), run(2, 'check')]).go()).toMatch(/passed/);
+    expect(gate([run(1, 'test'), run(5, 'test', 'completed', 'cancelled'), run(2, 'check')]).go).toThrow(/test: cancelled/);
+  });
+
+  it('ignores a check of the same name from another app', () => {
+    expect(gate([run(1, 'test', 'completed', 'success', 'someone-else'), run(2, 'check')]).go).toThrow(/test: missing/);
+  });
+
+  it('fails closed when GitHub cannot be read', () => {
+    const api = () => {
+      throw new Error('gh: could not resolve host');
+    };
+    expect(() => ciGate({ sha: SHA, workflows: WORKFLOWS, api, allowUntested: false })).toThrow(/couldn't read.*could not resolve host.*--allow-untested/s);
+  });
+
+  it('with --allow-untested, deploys without asking GitHub and says so', () => {
+    const { c, go } = gate([], true);
+    expect(go()).toMatch(/not confirmed/);
+    expect(c.calls).toEqual([]);
+  });
+});
