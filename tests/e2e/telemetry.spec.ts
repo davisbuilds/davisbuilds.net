@@ -30,7 +30,7 @@ test.describe('telemetry reader', () => {
     await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('2026-10-07 · 1h ago');
     await expect(page.locator('[data-hosts]')).toBeHidden();
     await expect(readout(page, 'harness-bars').locator('[data-bars] .yr')).toHaveText(['Codex201', 'Claude70', 'Antigravity16']);
-    await expect(readout(page, 'harness-bars').locator('[data-period]')).toHaveText('by harness · 2026-09-08 to 2026-10-07 UTC');
+    await expect(readout(page, 'harness-bars').locator('[data-period]')).toHaveText('share of all 287 sessions, by harness · 2026-09-08 to 2026-10-07 UTC');
     await expect(readout(page, 'harness-sessions').locator('.harness > div')).toHaveText(['Codex985', 'Claude Code239', 'Antigravity62']);
     await expect(readout(page, 'harness-sessions').locator('[data-since]')).toHaveText('sessions since 2026-02-04');
     for (const key of ['contributions-ytd', 'tokens-30d', 'weekly-contributions']) {
@@ -107,10 +107,24 @@ test.describe('telemetry reader', () => {
     await page.goto('/');
     await page.locator('[data-oled-tab="fleet"]').click();
     const period = readout(page, 'harness-bars').locator('[data-period]');
-    await expect(period).toHaveText('by harness · 30 days per host, to 2026-10-06 and 2026-10-07 UTC');
+    await expect(period).toHaveText('share of all 574 sessions, by harness · 30 days per host, to 2026-10-06 and 2026-10-07 UTC');
     await page.setViewportSize({ width: 390, height: 844 });
     const fit = await period.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+  });
+
+  test('ok: with more harnesses than bars, each bar is its share of every session, not of the bars shown', async ({ page }) => {
+    const body = JSON.parse(fixture('ok'));
+    const [macbook] = body.sources.agents.hosts;
+    macbook.sessions_30d = 200;
+    macbook.harness_30d = [{ name: 'Codex', sessions: 100 }, { name: 'Claude Code', sessions: 50 }, { name: 'Antigravity', sessions: 30 }, { name: 'Pi', sessions: 20 }];
+    await serve(page, JSON.stringify(body));
+    await page.goto('/');
+    await page.locator('[data-oled-tab="fleet"]').click();
+    const bars = readout(page, 'harness-bars');
+    await expect(bars.locator('[data-bars] .yr')).toHaveText(['Codex100', 'Claude50', 'Antigravity30']);
+    expect(await bars.locator('[data-bars] .fill').evaluateAll((els) => els.map((e) => (e as HTMLElement).style.width))).toEqual(['50%', '25%', '15%']);
+    await expect(bars.locator('[data-period]')).toHaveText('share of all 200 sessions, by harness · 2026-09-08 to 2026-10-07 UTC');
   });
 
   test('ok: a peak in the partial first week is captioned by its days, not as a whole week', async ({ page }) => {
@@ -130,9 +144,12 @@ test.describe('telemetry reader', () => {
     await page.goto('/');
     await page.locator('[data-oled-tab="fleet"]').click();
     const period = readout(page, 'harness-bars').locator('[data-period]');
-    await expect(period).toHaveText('by harness · 2026-09-08 to 2026-10-07 UTC');
+    await expect(period).toHaveText('share of all 287 sessions, by harness · 2026-09-08 to 2026-10-07 UTC');
     const fit = await period.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+    const dates = period.locator('.date');
+    await expect(dates).toHaveText(['2026-09-08', '2026-10-07']);
+    for (const d of await dates.all()) expect(await d.evaluate((el) => el.getClientRects().length), 'a date never breaks across lines').toBe(1);
   });
 
   for (const [name, peak, top] of [['the published 460-contribution peak', 460, 600], ['just above the old boundary', 401, 500], ['larger weeks', 500, 600], ['all-zero weeks', 0, 4], ['large counts', 10_000, 12_000]] as const) {

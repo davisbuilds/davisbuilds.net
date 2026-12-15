@@ -34,6 +34,16 @@ function readText(state: string | undefined, readAt: string | null, now: number,
   return state === 'unavailable' ? `last read ${stamp}` : stamp;
 }
 
+function unbrokenDates(text: string): Node[] {
+  return text.split(/(\d{4}-\d{2}-\d{2})/).map((part, i) => {
+    if (i % 2 === 0) return document.createTextNode(part);
+    const date = document.createElement('span');
+    date.className = 'date';
+    date.textContent = part;
+    return date;
+  });
+}
+
 let firstRender = true;
 
 function value(el: HTMLElement, text: string, roll: boolean): void {
@@ -110,11 +120,13 @@ const RENDER: Record<string, Render> = {
     const list = $(el, '[data-bars]');
     if (!list) return;
     const t = agentTotals(agents!);
+    const total = t.harness_30d.reduce((n, r) => n + r.sessions, 0);
     const period = $(el, '[data-period]');
-    if (period && t.window_30d) period.textContent = `by harness · ${t.window_30d.from} to ${t.window_30d.to} ${t.window_30d.time_zone}`;
-    else if (period && t.window_ends.length) period.textContent = `by harness · 30 days per host, to ${t.window_ends.join(' and ')} UTC`;
+    const share = `share of all ${fmt(total)} sessions, by harness`;
+    if (period && t.window_30d) period.replaceChildren(...unbrokenDates(`${share} · ${t.window_30d.from} to ${t.window_30d.to} ${t.window_30d.time_zone}`));
+    else if (period && t.window_ends.length) period.replaceChildren(...unbrokenDates(`${share} · 30 days per host, to ${t.window_ends.join(' and ')} UTC`));
     const rows = t.harness_30d.slice(0, 3);
-    const sum = Math.max(1, rows.reduce((n, r) => n + r.sessions, 0));
+    const sum = Math.max(1, total);
     list.replaceChildren(...rows.map(({ name, sessions }) => {
       const row = document.createElement('div');
       row.className = 'yr';
