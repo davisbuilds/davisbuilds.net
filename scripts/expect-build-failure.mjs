@@ -21,7 +21,7 @@ const leaked = (outDir, marker) =>
 let failed = false;
 for (const c of CASES) {
   const outDir = mkdtempSync(join(tmpdir(), 'dbs-bad-build-'));
-  const run = spawnSync('pnpm', ['exec', 'astro', 'build', '--outDir', outDir], {
+  const run = spawnSync('pnpm', ['exec', 'astro', 'build', '--force', '--outDir', outDir], {
     env: { ...process.env, DAVISBUILDS_CONTENT: c.dir },
     encoding: 'utf8',
   });

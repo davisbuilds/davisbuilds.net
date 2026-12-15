@@ -5,11 +5,11 @@
   "packageManager": "pnpm@11.29.1",
   "scripts": {
     "dev": "node scripts/sync-oneshots.mjs && node scripts/sync-games.mjs && astro dev",
-    "build": "node scripts/sync-oneshots.mjs && node scripts/sync-games.mjs && astro build",
+    "build": "node scripts/sync-oneshots.mjs && node scripts/sync-games.mjs && astro build --force",
     "preview": "astro preview",
     "typecheck": "astro check",
     "check": "python3 scripts/check_comments.py && pnpm typecheck && pnpm test",
-    "build:fixtures": "DAVISBUILDS_ONESHOTS=tests/fixtures/oneshots node scripts/sync-oneshots.mjs && DAVISBUILDS_GAMES=tests/fixtures/games node scripts/sync-games.mjs && DAVISBUILDS_FIXTURES=1 DAVISBUILDS_CONTENT=./tests/fixtures/writing astro build",
+    "build:fixtures": "DAVISBUILDS_ONESHOTS=tests/fixtures/oneshots node scripts/sync-oneshots.mjs && DAVISBUILDS_GAMES=tests/fixtures/games node scripts/sync-games.mjs && DAVISBUILDS_FIXTURES=1 DAVISBUILDS_CONTENT=./tests/fixtures/writing astro build --force",
     "test:unit": "vitest run",
     "test:build-failure": "node scripts/expect-build-failure.mjs",
     "test:e2e": "playwright test",
