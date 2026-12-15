@@ -195,6 +195,39 @@ test.describe('runnable demos', () => {
     await expect.poll(async () => (await frameFor(page, 'fixture-plain')?.locator('#hello').textContent()) ?? '').toBe('Plain fixture');
   });
 
+  test('the full-screen page has a main landmark holding the demo under a level-one heading', async ({ page }) => {
+    await page.goto('/oneshots/fixture-plain/play/');
+    await expect(page.getByRole('main')).toHaveCount(1);
+    await expect(page.getByRole('main').locator('iframe')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fixture Plain');
+    await expect(page.getByRole('banner').getByRole('link', { name: /Fixture Plain/ })).toHaveAttribute('href', '/oneshots/fixture-plain/');
+  });
+
+  for (const [system, chosen] of [['light', 'dark'], ['dark', 'light']] as const) {
+    test(`the full-screen page follows a ${chosen} theme chosen on the site over a ${system} system scheme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: system });
+      await page.goto('/oneshots/fixture-plain/');
+      const siteBg = async () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      const systemBg = await siteBg();
+      await page.locator('#theme-btn').click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', chosen);
+      const chosenBg = await siteBg();
+      expect(chosenBg).not.toBe(systemBg);
+      await page.goto('/oneshots/fixture-plain/play/');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', chosen);
+      expect(await siteBg()).toBe(chosenBg);
+    });
+  }
+
+  test('the sandbox note claims only what the page\'s policy enforces', async ({ page }) => {
+    await page.goto('/oneshots/fixture-plain/');
+    await expect(page.locator('.stage-bar .label')).toHaveText('Runs in a sandbox: it can\'t touch this page, and its content policy blocks web requests to other sites.');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/oneshots/fixture-plain/play/');
+    await expect(page.getByRole('banner')).toContainText('Sandboxed: no access to this page; web requests to other sites blocked');
+    await expect(page.locator('body')).not.toContainText(/no network/i);
+  });
+
   test('pipeline runs link published assets to the release and mark the rest unpublished', async ({ page }) => {
     await page.goto('/oneshots/fixture-film/');
     await expect(page.getByRole('link', { name: 'fixture_film.mp4' })).toHaveAttribute('href', 'https://example.com/oneshots/releases/download/run-fixture-film/fixture_film.mp4');

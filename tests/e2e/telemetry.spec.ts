@@ -19,18 +19,18 @@ test.describe('telemetry reader', () => {
     await page.goto('/');
     await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
     await expect(readout(page, 'contributions-ytd').locator('.oled-head > span').first()).toHaveText('GitHub · 2026');
-    await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 5m ago');
-    await expect(readout(page, 'contributions-ytd').locator('.oled-head')).toHaveText('GitHub · 20262026-10-07 · 5m ago');
+    await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 1h ago');
+    await expect(readout(page, 'contributions-ytd').locator('.oled-head')).toHaveText('GitHub · 20262026-10-07 · 1h ago');
     await expect(readout(page, 'contributions-ytd').locator('.live')).toHaveCount(0);
     await expect(readout(page, 'contributions-ytd').locator('.yr .n')).toHaveText(['21', '248', '5,755']);
     await expect(value(page, 'pull-requests-30d')).toHaveText('414');
     await page.locator('[data-oled-tab="fleet"]').click();
     await expect(value(page, 'agent-sessions-30d')).toHaveText('287');
     await expect(value(page, 'tokens-30d')).toHaveText('4.6B');
-    await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('2026-10-07 · 10m ago');
+    await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('2026-10-07 · 1h ago');
     await expect(page.locator('[data-hosts]')).toBeHidden();
     await expect(readout(page, 'harness-bars').locator('[data-bars] .yr')).toHaveText(['Codex201', 'Claude70', 'Antigravity16']);
-    await expect(readout(page, 'harness-bars').locator('[data-period]')).toHaveText('by harness · 2026-09-08 to 2026-10-07 UTC');
+    await expect(readout(page, 'harness-bars').locator('[data-period]')).toHaveText('share of all 287 sessions, by harness · 2026-09-08 to 2026-10-07 UTC');
     await expect(readout(page, 'harness-sessions').locator('.harness > div')).toHaveText(['Codex985', 'Claude Code239', 'Antigravity62']);
     await expect(readout(page, 'harness-sessions').locator('[data-since]')).toHaveText('sessions since 2026-02-04');
     for (const key of ['contributions-ytd', 'tokens-30d', 'weekly-contributions']) {
@@ -95,22 +95,63 @@ test.describe('telemetry reader', () => {
     for (let i = 1; i < months.length; i++) expect(months[i].left, `${months[i].text} clears ${months[i - 1].text}`).toBeGreaterThan(months[i - 1].right + 2);
     const box = (await chart.locator('svg').boundingBox())!;
     await chart.locator('svg').click({ position: { x: box.width - 3, y: box.height / 2 } });
-    await expect(chart.locator('[data-cross]')).toHaveText('Week of 2026-10-04 · 63 contributions · in progress');
+    const cross = chart.locator('[data-cross]');
+    await expect(cross).toHaveText('Week of 2026-10-04 · 63 contributions · in progress');
+    const clip = await cross.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth, scrollH: el.scrollHeight, clientH: el.clientHeight }));
+    expect(clip.scroll, 'the readout is not cut off at the side').toBeLessThanOrEqual(clip.client);
+    expect(clip.scrollH, 'the readout is not cut off below').toBeLessThanOrEqual(clip.clientH);
+    const range = await cross.evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const text = r.getBoundingClientRect(), pane = el.closest('.oled-pane')!.getBoundingClientRect();
+      return { right: text.right, paneRight: pane.right };
+    });
+    expect(range.right).toBeLessThanOrEqual(range.paneRight);
+  });
+
+  test('ok: at 1280 px the weekly readout stays on one line', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await serve(page, fixture('ok'));
+    await page.goto('/');
+    await page.locator('[data-oled-tab="weekly"]').click();
+    const chart = readout(page, 'weekly-contributions');
+    await expect(chart.locator('svg rect.bar')).toHaveCount(53);
+    const box = (await chart.locator('svg').boundingBox())!;
+    const cross = chart.locator('[data-cross]');
+    const idle = (await cross.boundingBox())!.height;
+    await chart.locator('svg').hover({ position: { x: box.width - 3, y: box.height / 2 } });
+    await expect(cross).toHaveText('Week of 2026-10-04 · 63 contributions · in progress');
+    expect((await cross.boundingBox())!.height).toBe(idle);
+    expect(await cross.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 
   test('ok: hosts whose 30-day windows end on different days are captioned as separate windows', async ({ page }) => {
     const body = JSON.parse(fixture('ok'));
     const [macbook] = body.sources.agents.hosts;
-    body.sources.agents.hosts.push({ ...macbook, host: 'mac-mini', read_at: '2026-10-06T20:50:00Z', window_30d: { from: '2026-09-07', to: '2026-10-06', time_zone: 'UTC' } });
-    body.sources.agents.read_at = '2026-10-06T20:50:00Z';
+    body.sources.agents.hosts.push({ ...macbook, host: 'mac-mini', read_at: '2026-10-06T20:00:00Z', window_30d: { from: '2026-09-07', to: '2026-10-06', time_zone: 'UTC' } });
+    body.sources.agents.read_at = '2026-10-06T20:00:00Z';
     await serve(page, JSON.stringify(body));
     await page.goto('/');
     await page.locator('[data-oled-tab="fleet"]').click();
     const period = readout(page, 'harness-bars').locator('[data-period]');
-    await expect(period).toHaveText('by harness · 30 days per host, to 2026-10-06 and 2026-10-07 UTC');
+    await expect(period).toHaveText('share of all 574 sessions, by harness · 30 days per host, to 2026-10-06 and 2026-10-07 UTC');
     await page.setViewportSize({ width: 390, height: 844 });
     const fit = await period.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+  });
+
+  test('ok: with more harnesses than bars, each bar is its share of every session, not of the bars shown', async ({ page }) => {
+    const body = JSON.parse(fixture('ok'));
+    const [macbook] = body.sources.agents.hosts;
+    macbook.sessions_30d = 200;
+    macbook.harness_30d = [{ name: 'Codex', sessions: 100 }, { name: 'Claude Code', sessions: 50 }, { name: 'Antigravity', sessions: 30 }, { name: 'Pi', sessions: 20 }];
+    await serve(page, JSON.stringify(body));
+    await page.goto('/');
+    await page.locator('[data-oled-tab="fleet"]').click();
+    const bars = readout(page, 'harness-bars');
+    await expect(bars.locator('[data-bars] .yr')).toHaveText(['Codex100', 'Claude50', 'Antigravity30']);
+    expect(await bars.locator('[data-bars] .fill').evaluateAll((els) => els.map((e) => (e as HTMLElement).style.width))).toEqual(['50%', '25%', '15%']);
+    await expect(bars.locator('[data-period]')).toHaveText('share of all 200 sessions, by harness · 2026-09-08 to 2026-10-07 UTC');
   });
 
   test('ok: a peak in the partial first week is captioned by its days, not as a whole week', async ({ page }) => {
@@ -130,9 +171,12 @@ test.describe('telemetry reader', () => {
     await page.goto('/');
     await page.locator('[data-oled-tab="fleet"]').click();
     const period = readout(page, 'harness-bars').locator('[data-period]');
-    await expect(period).toHaveText('by harness · 2026-09-08 to 2026-10-07 UTC');
+    await expect(period).toHaveText('share of all 287 sessions, by harness · 2026-09-08 to 2026-10-07 UTC');
     const fit = await period.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+    const dates = period.locator('.date');
+    await expect(dates).toHaveText(['2026-09-08', '2026-10-07']);
+    for (const d of await dates.all()) expect(await d.evaluate((el) => el.getClientRects().length), 'a date never breaks across lines').toBe(1);
   });
 
   for (const [name, peak, top] of [['the published 460-contribution peak', 460, 600], ['just above the old boundary', 401, 500], ['larger weeks', 500, 600], ['all-zero weeks', 0, 4], ['large counts', 10_000, 12_000]] as const) {
@@ -167,7 +211,7 @@ test.describe('telemetry reader', () => {
     const mix = readout(page, 'harness-mix');
     await expect(mix.locator('[data-empty]')).toHaveText('');
     await expect(mix.locator('[data-total]')).toHaveText('1,286 all-time · ');
-    await expect(mix.locator('[data-read]')).toHaveText('2026-10-07 · 10m ago');
+    await expect(mix.locator('[data-read]')).toHaveText('2026-10-07 · 1h ago');
     await expect(mix.locator('[data-bar] rect')).toHaveCount(3);
     await expect(mix.locator('[data-bar] text')).toHaveText(['Codex 77%', 'Claude Code 19%']);
   });
@@ -177,7 +221,7 @@ test.describe('telemetry reader', () => {
     await page.goto('/');
     const ytd = readout(page, 'contributions-ytd');
     await expect(ytd).toHaveClass(/is-stale/);
-    await expect(ytd.locator('[data-read]')).toHaveText('2026-10-07 · 5h ago');
+    await expect(ytd.locator('[data-read]')).toHaveText('2026-10-07 · 6h ago');
     await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
     await page.locator('[data-oled-tab="fleet"]').click();
     const sessions = readout(page, 'agent-sessions-30d');
@@ -205,7 +249,7 @@ test.describe('telemetry reader', () => {
   });
 
   test('stale: an ok reading turns stale once it is over 3 hours old', async ({ page }) => {
-    await serve(page, fixture('ok'), '2026-10-08T00:30:00Z');
+    await serve(page, fixture('ok'), '2026-10-07T23:30:00Z');
     await page.goto('/');
     await expect(readout(page, 'contributions-ytd')).toHaveClass(/is-stale/);
     await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 3h ago');
@@ -237,10 +281,10 @@ test.describe('telemetry reader', () => {
     await expect(page.locator('[data-hosts]')).toHaveText('macbook last reported 2d ago');
   });
 
-  test('a reading from the future (a slow visitor clock) says just now', async ({ page }) => {
-    await serve(page, fixture('ok'), '2026-10-07T20:00:00Z');
+  test('a reading from the future (a slow visitor clock) says under an hour ago', async ({ page }) => {
+    await serve(page, fixture('ok'), '2026-10-07T19:30:00Z');
     await page.goto('/');
-    await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · just now');
+    await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · <1h ago');
   });
 
   test('unavailable: the word, with the last reading, never a number', async ({ page }) => {
@@ -264,7 +308,7 @@ test.describe('telemetry reader', () => {
       await expect(value(page, key)).toHaveText('unavailable');
       await expect(readout(page, key)).toHaveAttribute('data-state', 'unavailable');
     }
-    await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('last read 2026-10-07 · 10m ago');
+    await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('last read 2026-10-07 · 1h ago');
     await page.locator('[data-oled-tab="weekly"]').click();
     await expect(readout(page, 'weekly-contributions').locator('[data-cross]')).toHaveText('Peak 348 · week of 2026-09-27 · hover to read any week');
   });
@@ -376,9 +420,9 @@ test.describe('ages keep counting on an open page', () => {
   test('control: an ok reading\'s age advances', async ({ page }) => {
     await open(page, 'ok');
     const read = readout(page, 'contributions-ytd').locator('[data-read]');
-    await expect(read).toHaveText('2026-10-07 · 5m ago');
-    await page.clock.fastForward('01:00:00');
     await expect(read).toHaveText('2026-10-07 · 1h ago');
+    await page.clock.fastForward('01:00:00');
+    await expect(read).toHaveText('2026-10-07 · 2h ago');
   });
 });
 

@@ -2,6 +2,7 @@
 import '@fontsource-variable/jetbrains-mono/index.css';
 import '../styles/tokens.css';
 import SocialMeta from './SocialMeta.astro';
+import ThemeScript from './ThemeScript.astro';
 import { DEMO_SANDBOX, EMBED_CSP } from '../lib/oneshots/vendor-map';
 import type { SocialImage } from '../lib/oneshots/social';
 import type { SyncedRun } from '../lib/oneshots/types';
@@ -28,6 +29,7 @@ const canonical = new URL(base, Astro.site).href;
     <meta property="og:type" content="website" />
     <SocialMeta image={social} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <ThemeScript />
     <style>
       html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); }
       body { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
@@ -37,11 +39,16 @@ const canonical = new URL(base, Astro.site).href;
       @media (max-width: 560px) { .bar span { display: none; } }
       .bar a:hover { color: var(--signal); }
       .bar span { color: var(--muted); }
+      main { min-height: 0; }
+      h1 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
     </style>
   </head>
   <body>
-    <div class="bar"><a href={base}>← {run.title}</a><span>Sandboxed: no access to this site, no network</span></div>
-    <iframe src={run.demo!.src} sandbox={DEMO_SANDBOX} title={`${run.title}, running`}></iframe>
+    <header class="bar"><a href={base}>← {run.title}</a><span>Sandboxed: no access to this page; web requests to other sites blocked</span></header>
+    <main>
+      <h1>{run.title}</h1>
+      <iframe src={run.demo!.src} sandbox={DEMO_SANDBOX} title={`${run.title}, running`}></iframe>
+    </main>
   </body>
 </html>

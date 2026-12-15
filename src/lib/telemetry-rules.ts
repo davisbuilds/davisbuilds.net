@@ -1,4 +1,4 @@
-import { aged, HOST_STALE_AFTER_MS, summarizeHosts, worse, type AgentHost, type AgentsSource, type GithubSource, type TelemetryDocument } from './telemetry-schema.ts';
+import { aged, HOST_STALE_AFTER_MS, summarizeHosts, toHour, worse, type AgentHost, type AgentsSource, type GithubSource, type TelemetryDocument } from './telemetry-schema.ts';
 
 export type RuleOptions = {
   now: number;
@@ -74,6 +74,26 @@ export function applyRules(
   const changed = hosts.some((h, i) => h !== candidate.sources.agents.hosts[i]);
   const agents = changed ? mergeHosts(hosts, [], opts.now) : candidate.sources.agents;
   return { document: { ...candidate, sources: { github, agents } }, notes };
+}
+
+const hourOf = (iso: string | null) => (iso === null ? null : toHour(iso));
+
+/**
+ * The document as published: every timestamp rounded down to its hour, so it
+ * never records when within the hour the snapshot was run. Carried readings
+ * and an earlier acceptance are rounded too; rounding only ever makes a reading older.
+ */
+export function toPublished(doc: TelemetryDocument): TelemetryDocument {
+  const { github, agents } = doc.sources;
+  const accepted = github.accepted_decrease && { ...github.accepted_decrease, at: toHour(github.accepted_decrease.at) };
+  return {
+    ...doc,
+    generated_at: toHour(doc.generated_at),
+    sources: {
+      github: { ...github, read_at: hourOf(github.read_at), ...(accepted ? { accepted_decrease: accepted } : {}) },
+      agents: { ...agents, read_at: hourOf(agents.read_at), hosts: agents.hosts.map((h) => ({ ...h, read_at: toHour(h.read_at) })) },
+    },
+  };
 }
 
 /**

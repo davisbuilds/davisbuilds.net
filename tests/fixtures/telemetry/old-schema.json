@@ -5,7 +5,7 @@
   "sources": {
     "github": {
       "status": "ok",
-      "read_at": "2026-10-07T20:55:00Z",
+      "read_at": "2026-10-07T20:00:00Z",
       "year": 2026,
       "contributions_ytd": 5755,
       "contributions_by_year": [
@@ -85,12 +85,12 @@
     },
     "agents": {
       "status": "ok",
-      "read_at": "2026-10-07T20:50:00Z",
+      "read_at": "2026-10-07T20:00:00Z",
       "hosts": [
         {
           "host": "macbook",
           "status": "ok",
-          "read_at": "2026-10-07T20:50:00Z",
+          "read_at": "2026-10-07T20:00:00Z",
           "since": "2026-02-04",
           "sessions_30d": 287,
           "tokens_30d": 4606685151,

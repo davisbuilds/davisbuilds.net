@@ -276,12 +276,17 @@ export function ageMs(readAt: string, now: number): number {
   return Math.max(0, now - Date.parse(readAt));
 }
 
+/** Whole hours or days: a published reading is only known to the hour it fell in. */
 export function ageLabel(readAt: string, now: number): string {
-  const m = Math.floor(ageMs(readAt, now) / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m}m ago`;
-  if (m < 48 * 60) return `${Math.floor(m / 60)}h ago`;
-  return `${Math.floor(m / 1440)}d ago`;
+  const h = Math.floor(ageMs(readAt, now) / HOUR);
+  if (h < 1) return '<1h ago';
+  if (h < 48) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
+}
+
+/** A timestamp as published: rounded down to its hour. */
+export function toHour(iso: string): string {
+  return new Date(Math.floor(Date.parse(iso) / HOUR) * HOUR).toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
 /** Stale when the producer said so or the reading is over 3 hours old. */

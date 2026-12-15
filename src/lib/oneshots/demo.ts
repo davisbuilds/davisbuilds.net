@@ -363,7 +363,7 @@ export async function collectDemo(runDir: string, slug: string, entry: string, o
     const { anchorAt, anchorEnd } = locateHead(original, parsed, rel, slug);
     const anchor = original.slice(anchorAt, anchorEnd);
     let inserted = `${anchor}\n<meta http-equiv="Content-Security-Policy" content="${DEMO_CSP}">`;
-    const headEdits: Substitution[] = [{ file: rel, from: anchor, to: inserted, label: 'a content security policy that keeps the demo offline' }];
+    const headEdits: Substitution[] = [{ file: rel, from: anchor, to: inserted, label: 'a content security policy that blocks web requests to other sites' }];
     if (usesStorage) {
       const prev = inserted;
       inserted = `${inserted}\n<script>${STORAGE_SHIM}</script>`;

@@ -1,0 +1,7 @@
+<script is:inline>
+  // WHY: Apply an explicit theme choice before first paint to avoid a flash.
+  try {
+    const t = localStorage.getItem('dg-theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+</script>
