@@ -84,9 +84,13 @@ export async function stageRun(runsDir: string, dir: string, opts: StageOptions,
       .filter((f) => IMAGE_EXTENSIONS.includes(path.extname(f).slice(1).toLowerCase()) && !/^hero\./i.test(f))
       .sort()
       .slice(0, MAX_PREVIEWS);
+    const sources = new Map<string, string>();
     for (const f of names) {
       const abs = confinedFile(runDir, `preview/${f}`, dir, 'preview');
       const name = `preview-${f.toLowerCase().replace(/[^a-z0-9.]+/g, '-')}`;
+      const other = sources.get(name);
+      if (other) throw new RunError(dir, `previews "${other}" and "${f}" would both be written as ${name}; rename one`);
+      sources.set(name, f);
       images.push({ name, bytes: readImage(abs, dir, 'preview') });
       previews.push({ file: name, caption: caption(f) });
     }

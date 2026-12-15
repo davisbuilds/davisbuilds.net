@@ -520,6 +520,18 @@ describe('stats and layout', () => {
   });
 });
 
+describe('preview images', () => {
+  it('rejects two previews whose names become the same file, naming both', async () => {
+    await expectRejected(badRun(manifest('bad'), { 'bad/preview/Shot 1.webp': WEBP, 'bad/preview/shot_1.webp': WEBP }), /"Shot 1\.webp" and "shot_1\.webp" would both be written as preview-shot-1\.webp/);
+  });
+
+  it('control: distinct names keep one file each', async () => {
+    const { opts } = makeRuns({ 'good/preview/Shot 1.webp': WEBP, 'good/preview/shot 2.webp': WEBP });
+    const data = await syncOneshots(opts);
+    expect(data.runs[0].previews.map((p) => p.file)).toEqual(['preview-shot-1.webp', 'preview-shot-2.webp']);
+  });
+});
+
 describe('runs that moved to Games', () => {
   it('keep their run but publish no demo files, since their URLs redirect', async () => {
     const { opts } = makeRuns({ 'moved/run.toml': manifest('moved'), 'moved/index.html': PAGE, 'moved/preview/hero.webp': WEBP });
