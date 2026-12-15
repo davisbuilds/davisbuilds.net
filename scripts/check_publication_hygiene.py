@@ -17,7 +17,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-HOME_RE = re.compile(r"/(?:Users|home)/([A-Za-z0-9._-]+)")
+SEP = r"(?:\\?/|\\{1,2})"
+HOME_RE = re.compile(SEP + r"(?:[Uu]sers|home)" + SEP + r"([A-Za-z0-9._-]+)")
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 ALLOWED_HOME = {
     "agent",
@@ -99,6 +100,40 @@ def findings(text: str, homes: set[str], emails: set[str]) -> list[tuple[int, st
     return found
 
 
+def home_findings(text: str, homes: set[str]) -> list[tuple[int, str]]:
+    return [
+        item
+        for item in findings(text, homes, set())
+        if item[1] == "literal home path"
+    ]
+
+
+def looks_utf16(data: bytes) -> str | None:
+    head = data[:4096]
+    pairs = len(head) // 2
+    if pairs < 2:
+        return None
+    for codec, offset in (("utf-16-le", 1), ("utf-16-be", 0)):
+        if head[offset::2].count(0) >= pairs * 0.9:
+            return codec
+    return None
+
+
+def decoded(data: bytes) -> tuple[list[str], bool]:
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return [data.decode("utf-16", errors="replace")], False
+    if b"\0" not in data[:4096]:
+        return [data.decode("utf-8", errors="replace")], False
+    codec = looks_utf16(data)
+    if codec:
+        return [data.decode(codec, errors="replace")], False
+    return [
+        data.decode("latin-1"),
+        data.decode("utf-16-le", errors="replace"),
+        data[1:].decode("utf-16-le", errors="replace"),
+    ], True
+
+
 def tracked_files(root: Path) -> list[str]:
     output = subprocess.check_output(
         ["git", "ls-files", "-z", "--cached"], cwd=root, env=clean_git_env()
@@ -130,14 +165,17 @@ def scan(root: Path) -> tuple[list[str], int]:
                     f"{relative}: pinned historical file changed; review and repin"
                 )
             continue
-        if b"\0" in data[:4096]:
-            continue
-        try:
-            text = data.decode("utf-8")
-        except UnicodeDecodeError:
-            continue
+        texts, binary = decoded(data)
         checked += 1
-        matches = findings(text, homes, emails)
+        # WHY: Random bytes in images and video can spell an address; only a
+        # structural home path is meaningful there.
+        matches = [
+            item
+            for text in texts
+            for item in (
+                home_findings(text, homes) if binary else findings(text, homes, emails)
+            )
+        ]
         for line_number, kind in matches[:5]:
             problems.append(f"{relative}:{line_number}: {kind}")
         if len(matches) > 5:
@@ -154,6 +192,17 @@ def verify_detector() -> None:
         "unexpected email address",
     ]
     assert not findings(good, homes, emails)
+    person = "realperson"
+    for form in (
+        "\\/Users\\/" + person + "\\/project",
+        "C:\\Users\\" + person + "\\project",
+        "C:\\\\Users\\\\" + person + "\\\\project",
+        "/home/" + person + "/project",
+    ):
+        assert [kind for _, kind in findings(form, homes, emails)] == [
+            "literal home path"
+        ], form
+    assert not findings("C:\\Users\\example\\project", homes, emails)
     with tempfile.TemporaryDirectory() as directory:
         scratch = Path(directory)
         subprocess.run(
@@ -165,6 +214,33 @@ def verify_detector() -> None:
             ["git", "add", "sample.txt"], cwd=scratch, env=clean_git_env(), check=True
         )
         assert scan(scratch)[0] == []
+        encoded = {
+            "latin1.md": ("caf\u00e9\n" + bad).encode("latin-1"),
+            "utf16.txt": bad.encode("utf-16"),
+            "utf16le.txt": bad.encode("utf-16-le"),
+            "image.png": b"\x89PNG\r\n\x1a\n\0\0" + bad.encode() + b"\0",
+            "wide.bin": b"\0\0" + bad.encode("utf-16-le"),
+        }
+        for name, data in encoded.items():
+            (scratch / name).write_bytes(data)
+        subprocess.run(
+            ["git", "add", *encoded], cwd=scratch, env=clean_git_env(), check=True
+        )
+        found = scan(scratch)[0]
+        for name in encoded:
+            assert any(
+                item.startswith(name + ":") and "literal home path" in item
+                for item in found
+            ), (name, found)
+        assert not any(
+            "email" in item for item in found if item.startswith("image.png")
+        ), found
+        for name in encoded:
+            (scratch / name).write_bytes(b"\x89PNG\r\n\x1a\n\0\0" + bytes(range(256)) * 4)
+        subprocess.run(
+            ["git", "add", *encoded], cwd=scratch, env=clean_git_env(), check=True
+        )
+        assert scan(scratch)[0] == [], scan(scratch)[0]
         sample.write_text(bad)
         # The staged blob is the commit candidate, even if the working copy
         # has already been edited again.
@@ -205,4 +281,4 @@ if __name__ == "__main__":
     if problems:
         print("Publication hygiene failed:\n" + "\n".join(problems), file=sys.stderr)
         raise SystemExit(1)
-    print(f"Publication hygiene passed: {checked} tracked text files checked")
+    print(f"Publication hygiene passed: {checked} tracked files checked")
