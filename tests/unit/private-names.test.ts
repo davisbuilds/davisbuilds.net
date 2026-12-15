@@ -68,10 +68,10 @@ describe('scannable', () => {
 
 describe('scanTargets', () => {
   it('scans built paths as well as text, so a private name in a file name is caught', () => {
-    const built = ['index.html', 'images/secret-tool.png', 'oneshots/run/files/secret-tool.js', 'games/game/files/secret-tool.js'];
+    const built = ['index.html', 'images/secret-tool.png', 'oneshots/run/files/other-tool.js', 'games/game/files/third-tool.js'];
     const targets = scanTargets(built, () => 'nothing here');
     expect(targets.map(([label]: [string, string]) => label)).toEqual(['index.html', 'built paths']);
-    expect(findNames(targets, ['secret-tool'])).toEqual(['built paths: secret-tool']);
+    expect(findNames(targets, ['secret-tool', 'other-tool', 'third-tool'])).toEqual(['built paths: secret-tool', 'built paths: other-tool', 'built paths: third-tool']);
   });
 });
 
@@ -202,6 +202,17 @@ describe('a product named without a link', () => {
   it('does not exempt the display text inside a link destination', () => {
     const spaced = [{ name: 'Widget Forge', kind: 'web', description: 'A synthetic app.', publishedName: true }];
     expect(findPrivateNames([['index.html', '<a href="/source/Widget Forge/">Widget Forge</a>']], ['widget-forge'], spaced)).toEqual(['index.html: widget-forge']);
+  });
+
+  it('scans complete destination values, spaces included, before exempting the display text', () => {
+    const spaced = [{ name: 'Widget Forge', kind: 'web', description: 'A synthetic app.', publishedName: true }];
+    expect(findPrivateNames([
+      ['app.js', 'const u = "/assets/Widget Forge";'],
+      ['style.css', ".x { background: url('/img/Widget Forge.png') }"],
+      ['page.html', "<img src='/img/Widget Forge.png'>"],
+      ['ok.html', '<h3>Widget Forge</h3><a href="/workshop/">Workshop</a>'],
+      ['between.html', '<a class="card" href="/apps/"><h3>Widget Forge</h3><span class="kind">web / app</span></a>'],
+    ], ['widget-forge'], spaced)).toEqual(['app.js: widget-forge', 'style.css: widget-forge', 'page.html: widget-forge']);
   });
 
   it('needs the explicit flag', () => {

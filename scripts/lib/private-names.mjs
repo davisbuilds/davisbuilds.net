@@ -69,7 +69,7 @@ const key = (name) => words(name.toLowerCase()).join('');
 // WHY: Built files whose text is the site's own. Demo files are copied verbatim from
 // public repositories (oneshots, and each game's), whose changes the pin bump
 // review reads; an ordinary word or variable name there that happens to match
-// a project name is code, not a mention.
+// a project name is code, not a mention. Their paths are still scanned.
 const isDemoFile = (file) => /^(oneshots|games)\/[^/]+\/files\//.test(file);
 export const scannable = (file) => /\.(html|xml|txt|json|js|css|md|svg)$/.test(file) && !isDemoFile(file);
 
@@ -78,7 +78,7 @@ const BUILT_PATHS = 'built paths';
 // WHY: File paths also reach the public deployment and can disclose names independently of file contents.
 export const scanTargets = (built, read) => [
   ...built.filter(scannable).map((f) => [f, read(f)]),
-  [BUILT_PATHS, built.filter((f) => !isDemoFile(f)).join('\n')],
+  [BUILT_PATHS, built.join('\n')],
 ];
 
 export const contentControl = (texts, names) => findNames(texts.filter(([file]) => file !== BUILT_PATHS), names);
@@ -99,6 +99,10 @@ const destinationsIn = (text) => [
   ...(text.match(/(?:https?:\/\/|\/\/|\b(?:[a-z0-9-]+\.)+[a-z]{2,}[/:])[^\s<>"'`\)\]]+/gi) ?? []),
   ...Array.from(text.matchAll(/\b(?:href|src|action)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi), (m) => m[1] ?? m[2] ?? m[3]),
   ...Array.from(text.matchAll(/\]\(([^)\s]+)/g), (m) => m[1]),
+  // WHY: Complete quoted and url() values, so a destination with a space in it is read whole.
+  // No < or >: a quote closing one attribute and one opening the next enclose markup, not a value.
+  ...Array.from(text.matchAll(/(["'`])((?:(?!\1)[^\n<>])*[\/\\](?:(?!\1)[^\n<>])*)\1/g), (m) => m[2]),
+  ...Array.from(text.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi), (m) => m[2]),
 ].join('\n');
 
 // WHY: Application brands may be deliberately published without publishing source.
