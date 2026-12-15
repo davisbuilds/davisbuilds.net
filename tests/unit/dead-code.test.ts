@@ -16,7 +16,7 @@ const FRAMEWORK_EXPORTS = new Set(['GET', 'getStaticPaths', 'onRequest', 'collec
 
 const EXPORT_EXCEPTIONS = new Set<string>([]);
 // WHY: Owner-run commands that the private operations runbook documents.
-const FILE_EXCEPTIONS = new Set<string>(['scripts/lighthouse.mjs', 'scripts/telemetry/upload.mjs', 'scripts/verify-deploy.mjs']);
+const FILE_EXCEPTIONS = new Set<string>(['scripts/lighthouse.mjs', 'scripts/verify-deploy.mjs']);
 // WHY: statusSlug builds this from the status "in progress".
 const CLASS_EXCEPTIONS = new Set<string>(['in-progress']);
 // WHY: intro.ts reads these through v(name), which builds each `--` name at runtime.
