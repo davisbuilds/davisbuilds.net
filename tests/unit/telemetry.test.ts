@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ageLabel,
   agentTotals,
+  asOf,
   checkDocument,
   isStale,
   readDocument,
@@ -131,6 +132,45 @@ describe('age and staleness', () => {
     expect(isStale({ status: 'ok', read_at: '2026-10-07T18:30:00Z' }, now)).toBe(false);
     expect(isStale({ status: 'ok', read_at: '2026-10-07T17:59:00Z' }, now)).toBe(true);
     expect(isStale({ status: 'stale', read_at: '2026-10-07T20:59:00Z' }, now)).toBe(true);
+  });
+});
+
+describe('asOf (the page applies the producer\'s age rules to the document it was served)', () => {
+  const read = () => readDocument(ok());
+
+  it('leaves a fresh document as published', () => {
+    expect(asOf(read(), at('2026-10-07T21:00:00Z'))).toEqual(read());
+  });
+
+  it('makes each source unavailable once its reading is over 7 days old, keeping the reading', () => {
+    const view = asOf(read(), at('2026-10-15T00:00:00Z'));
+    expect(view.github?.status).toBe('unavailable');
+    expect(view.github?.read_at).toBe('2026-10-07T20:55:00Z');
+    expect(view.agents?.status).toBe('unavailable');
+    expect(view.agents?.hosts.map((h) => h.status)).toEqual(['unavailable']);
+  });
+
+  it('marks a host stale after 48 hours without a report, and the source with it', () => {
+    const view = asOf(read(), at('2026-10-10T00:00:00Z'));
+    expect(view.github?.status).toBe('stale');
+    expect(view.agents?.hosts.map((h) => h.status)).toEqual(['stale']);
+    expect(view.agents?.status).toBe('stale');
+    expect(agentTotals(view.agents!).stale_hosts).toEqual([{ host: 'macbook', read_at: '2026-10-07T20:50:00Z' }]);
+  });
+
+  it('drops a host over 7 days old from the totals while another still reports', () => {
+    const d = ok();
+    d.sources.agents.hosts.push({ ...d.sources.agents.hosts[0], host: 'mac-mini', read_at: '2026-09-29T00:00:00Z', sessions_30d: 0, harness_30d: [] });
+    const view = asOf(readDocument(d), at('2026-10-07T21:00:00Z'));
+    expect(view.agents?.hosts.map((h) => h.status)).toEqual(['ok', 'unavailable']);
+    expect(view.agents?.status).toBe('ok');
+    expect(view.agents?.read_at).toBe('2026-10-07T20:50:00Z');
+  });
+
+  it('never makes a source more usable than it was published', () => {
+    const d = ok();
+    d.sources.github.status = 'unavailable';
+    expect(asOf(readDocument(d), at('2026-10-07T21:00:00Z')).github?.status).toBe('unavailable');
   });
 });
 

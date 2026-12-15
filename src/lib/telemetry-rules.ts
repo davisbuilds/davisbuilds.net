@@ -1,4 +1,4 @@
-import { ageMs, HOST_STALE_AFTER_MS, UNAVAILABLE_AFTER_MS, worse, type AgentHost, type AgentsSource, type GithubSource, type Status, type TelemetryDocument } from './telemetry-schema.ts';
+import { aged, HOST_STALE_AFTER_MS, summarizeHosts, worse, type AgentHost, type AgentsSource, type GithubSource, type TelemetryDocument } from './telemetry-schema.ts';
 
 export type RuleOptions = {
   now: number;
@@ -7,8 +7,6 @@ export type RuleOptions = {
 };
 
 const fmt = (n: number) => n.toLocaleString('en-US');
-const aged = (readAt: string | null, now: number, staleAfter: number): Status =>
-  readAt === null || ageMs(readAt, now) > UNAVAILABLE_AFTER_MS ? 'unavailable' : ageMs(readAt, now) > staleAfter ? 'stale' : 'ok';
 
 /** A source whose read failed: its last values, stale, or unavailable after 7 days. */
 export function carryForward<S extends GithubSource | AgentsSource>(previous: S | undefined, now: number): S {
@@ -24,11 +22,7 @@ export function carryForward<S extends GithubSource | AgentsSource>(previous: S 
 export function mergeHosts(fresh: AgentHost[], previous: AgentHost[], now: number): AgentsSource {
   const seen = new Set(fresh.map((h) => h.host));
   const carried = previous.filter((h) => !seen.has(h.host)).map((h) => ({ ...h, status: worse(h.status, aged(h.read_at, now, HOST_STALE_AFTER_MS)) }));
-  const hosts = [...fresh, ...carried];
-  const counted = hosts.filter((h) => h.status !== 'unavailable');
-  const status: Status = counted.length === 0 ? 'unavailable' : counted.some((h) => h.status === 'stale') ? 'stale' : 'ok';
-  const oldest = counted.map((h) => h.read_at).sort()[0] ?? hosts.map((h) => h.read_at).sort().at(-1) ?? null;
-  return { status, read_at: oldest, hosts };
+  return summarizeHosts([...fresh, ...carried]);
 }
 
 const allTime = (h: AgentHost) => h.harness.reduce((n, x) => n + x.sessions, 0);

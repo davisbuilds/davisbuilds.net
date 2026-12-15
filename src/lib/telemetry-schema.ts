@@ -310,3 +310,31 @@ export function agentTotals(agents: AgentsSource): {
     stale_hosts: live.filter((h) => h.status === 'stale').map(({ host, read_at }) => ({ host, read_at })),
   };
 }
+
+/** A reading's status by age alone: stale after `staleAfter`, unavailable after 7 days. */
+export function aged(readAt: string | null, now: number, staleAfter: number): Status {
+  if (readAt === null || ageMs(readAt, now) > UNAVAILABLE_AFTER_MS) return 'unavailable';
+  return ageMs(readAt, now) > staleAfter ? 'stale' : 'ok';
+}
+
+/** An agents source from its hosts: as usable as its counted hosts, and as old as the oldest. */
+export function summarizeHosts(hosts: AgentHost[]): AgentsSource {
+  const counted = hosts.filter((h) => h.status !== 'unavailable');
+  const status: Status = counted.length === 0 ? 'unavailable' : counted.some((h) => h.status === 'stale') ? 'stale' : 'ok';
+  const oldest = counted.map((h) => h.read_at).sort()[0] ?? hosts.map((h) => h.read_at).sort().at(-1) ?? null;
+  return { status, read_at: oldest, hosts };
+}
+
+export type Sources = { github: GithubSource | null; agents: AgentsSource | null };
+
+/**
+ * The document as of `now`, under the producer's own age rules, so a document
+ * nobody refreshed still goes stale and then unavailable on the page.
+ */
+export function asOf({ github, agents }: Sources, now: number): Sources {
+  if (agents) {
+    const view = summarizeHosts(agents.hosts.map((h) => ({ ...h, status: worse(h.status, aged(h.read_at, now, HOST_STALE_AFTER_MS)) })));
+    agents = { ...view, status: worse(agents.status, view.status), read_at: view.read_at ?? agents.read_at };
+  }
+  return { github: github && { ...github, status: worse(github.status, aged(github.read_at, now, STALE_AFTER_MS)) }, agents };
+}

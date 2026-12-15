@@ -1,10 +1,9 @@
 // WHY: Use text and DOM collection methods for telemetry. An unreadable source stays unavailable so it cannot look like a measured zero.
-import { ageLabel, agentTotals, isStale, readDocument, type AgentsSource, type GithubSource } from '../lib/telemetry-schema';
+import { ageLabel, agentTotals, asOf, isStale, readDocument, type AgentsSource, type GithubSource, type Sources } from '../lib/telemetry-schema';
 import { odometer } from './odometer';
 import { weeklyChart } from './crosshair';
 
 type Source = { status: GithubSource['status']; read_at: string | null };
-type Sources = { github: GithubSource | null; agents: AgentsSource | null };
 type Render = (el: HTMLElement, sources: Sources, now: number) => void;
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -35,11 +34,13 @@ function readText(state: string | undefined, readAt: string | null, now: number,
   return state === 'unavailable' ? `last read ${stamp}` : stamp;
 }
 
+let firstRender = true;
+
 function value(el: HTMLElement, text: string, roll: boolean): void {
   const v = $(el, '[data-value]');
   if (!v) return;
   v.classList.remove('unavailable');
-  if (roll) odometer(v, text);
+  if (roll && firstRender) odometer(v, text);
   else v.textContent = text;
 }
 
@@ -183,20 +184,38 @@ function hosts(el: HTMLElement, agents: AgentsSource | null, now: number): void 
   note.hidden = quiet.length === 0;
 }
 
-function render(sources: Sources): void {
-  const now = Date.now();
-  for (const el of document.querySelectorAll<HTMLElement>('[data-readout]')) RENDER[el.dataset.readout!]?.(el, sources, now);
+const placeholders = new Map<HTMLElement, Node[]>();
+
+function render(view: Sources, now: number): void {
+  for (const el of document.querySelectorAll<HTMLElement>('[data-readout]')) {
+    const original = placeholders.get(el);
+    if (original) el.replaceChildren(...original.map((n) => n.cloneNode(true)));
+    else placeholders.set(el, [...el.childNodes].map((n) => n.cloneNode(true)));
+    RENDER[el.dataset.readout!]?.(el, view, now);
+  }
+  firstRender = false;
 }
 
-// WHY: Refresh age labels without replacing the values or replaying their animations.
+const gone = (s: { status: string } | null | undefined) => s?.status === 'unavailable';
+const shown = (view: Sources) => JSON.stringify([gone(view.github), gone(view.agents), view.agents?.hosts.map(gone)]);
+
+// WHY: Refresh age labels without replacing the values or replaying their
+// animations, unless a reading has aged out of being shown: then the page
+// redraws from its unavailable placeholders.
 const GITHUB_READOUTS = ['contributions-ytd', 'pull-requests-30d', 'weekly-contributions'];
-function tick(sources: Sources): void {
+function tick(sources: Sources, last: string): string {
   const now = Date.now();
+  const view = asOf(sources, now);
+  if (shown(view) !== last) {
+    render(view, now);
+    return shown(view);
+  }
   for (const el of document.querySelectorAll<HTMLElement>('[data-readout]')) {
     const github = GITHUB_READOUTS.includes(el.dataset.readout!);
-    state(el, github ? sources.github : sources.agents, now);
-    if (!github) hosts(el, sources.agents, now);
+    state(el, github ? view.github : view.agents, now);
+    if (!github) hosts(el, view.agents, now);
   }
+  return last;
 }
 
 async function load(): Promise<void> {
@@ -215,8 +234,11 @@ async function load(): Promise<void> {
     body = null;
   }
   const sources = readDocument(body);
-  render(sources);
-  setInterval(() => tick(sources), 60_000);
+  const now = Date.now();
+  const view = asOf(sources, now);
+  render(view, now);
+  let last = shown(view);
+  setInterval(() => (last = tick(sources, last)), 60_000);
 }
 
 void load();

@@ -173,6 +173,10 @@ everything here builds and tests without them; only a deploy needs `private/`.
   the year-to-date rule). A year-to-date drop needs
   `--accept-decrease "<reason>"`; the document records only the previous total
   and when, and the reason stays in the snapshot's local state directory.
+- The page applies the snapshot's own age rules (`asOf`, thresholds in the
+  schema module) to the document it is served: a reading dims after 3 hours,
+  a host is named as quiet after 48, and anything over 7 days old shows
+  "unavailable" with its last reading, even if no newer document arrives.
 - A schema change bumps `SCHEMA_VERSION`; `upgradeDocument` keeps the previous
   version readable by the page and usable as the snapshot's baseline.
 - Fixtures never ship: the build has no `telemetry.json`, e2e tests serve
