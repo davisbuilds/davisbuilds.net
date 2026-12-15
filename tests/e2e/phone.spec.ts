@@ -5,8 +5,12 @@ const telemetry = readFileSync('tests/fixtures/telemetry/ok.json', 'utf8');
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-const serveTelemetry = (page: Page) =>
-  page.route('**/telemetry.json', (route) => route.fulfill({ contentType: 'application/json', body: telemetry }));
+// WHY: The fixture's readings are dated; without a clock pinned to just after
+// them they age out and the layout is measured on unavailable placeholders.
+async function serveTelemetry(page: Page) {
+  await page.clock.setFixedTime(new Date('2026-10-07T21:00:00Z'));
+  await page.route('**/telemetry.json', (route) => route.fulfill({ contentType: 'application/json', body: telemetry }));
+}
 
 const fits = (page: Page, selector: string) =>
   page.locator(selector).evaluateAll((els) => els.map((el) => el.scrollWidth - el.clientWidth));
@@ -80,6 +84,9 @@ test.describe('phone layout', () => {
   test('Home keeps both bio paragraphs and OLED readout without height jump across tabs', async ({ page }) => {
     await serveTelemetry(page);
     await page.goto('/');
+    await expect(page.locator('[data-readout="contributions-ytd"] [data-value]')).toHaveText('5,755');
+    await expect(page.locator('[data-readout="weekly-contributions"]')).toHaveAttribute('data-state', 'ok');
+    await expect(page.locator('[data-readout="agent-sessions-30d"]')).toHaveAttribute('data-state', 'ok');
     await expect(page.locator('.hero > div > p:not(.sub)')).toHaveCount(2);
     for (const p of await page.locator('.hero > div > p:not(.sub)').all()) await expect(p).toBeVisible();
     const h0 = Math.round((await page.locator('.oled-screen').boundingBox())!.height);
