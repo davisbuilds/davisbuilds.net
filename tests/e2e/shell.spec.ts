@@ -174,6 +174,47 @@ test('the command palette tells assistive technology which result is selected', 
   await expect(opener).toBeFocused();
 });
 
+test('at 390 px the arrow keys keep the selected palette result in view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto('/404');
+  await page.keyboard.press('ControlOrMeta+k');
+  const list = page.locator('#pal-list');
+  const count = await list.locator('[role="option"]').count();
+  const overflows = await list.evaluate((el) => el.scrollHeight > el.clientHeight);
+  expect(overflows, 'the fixture has enough results to overflow the list at this size').toBe(true);
+  for (let i = 0; i < count; i++) {
+    if (i) await page.keyboard.press('ArrowDown');
+    const id = await page.locator('#pal-q').getAttribute('aria-activedescendant');
+    const shown = await page.locator(`#${id}`).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const box = el.parentElement!.getBoundingClientRect();
+      return r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5;
+    });
+    expect(shown, `result ${i + 1} of ${count} is inside the list's visible box`).toBe(true);
+  }
+});
+
+test('the palette announces "No matches" once while the query stays unmatched', async ({ page }) => {
+  await page.goto('/404');
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.locator('#pal-status').evaluate((el) => {
+    const w = window as unknown as { statusChanges: number };
+    w.statusChanges = 0;
+    new MutationObserver((records) => { w.statusChanges += records.length; }).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  await page.keyboard.type('zzzz');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#pal-status')).toHaveText('No matches');
+  expect(await page.evaluate(() => (window as unknown as { statusChanges: number }).statusChanges)).toBe(1);
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('#pal-status')).toHaveText('');
+  expect(await page.evaluate(() => (window as unknown as { statusChanges: number }).statusChanges)).toBe(2);
+});
+
 test('the console says hello', async ({ page }) => {
   const logs: string[] = [];
   page.on('console', (m) => logs.push(m.text()));
