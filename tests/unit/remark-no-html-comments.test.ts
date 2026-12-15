@@ -11,6 +11,11 @@ describe('remarkNoHtmlComments', () => {
     expect(check('One.\n\n<div>\n<!-- nested -->\n</div>\n\nTwo <!-- b -->\n')).toThrow(/line 4, line 7\b/);
   });
 
+  it('allows comment delimiters inside an attribute value, which are not a comment', () => {
+    expect(check('Say <abbr title="opens with <!--">HTML</abbr>.\n\n<p title="<!-- x -->">Kept.</p>\n')).not.toThrow();
+    expect(check('<p title="x"><!-- real --></p>\n')).toThrow(/line 1\b/);
+  });
+
   it('allows a comment shown as code, and other raw HTML', () => {
     expect(check('Show `<!-- x -->` or \\<!-- escaped -->.\n\n```html\n<!-- fenced -->\n```\n\n<abbr title="x">X</abbr>\n')).not.toThrow();
   });

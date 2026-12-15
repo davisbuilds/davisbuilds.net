@@ -1,9 +1,21 @@
 // WHY: Fail rather than strip: the essay's Markdown copy serves the raw body, which never passes through this pipeline.
 import { readFileSync } from 'node:fs';
+import { parseFragment } from 'parse5';
 
 function walk(node, fn) {
   fn(node);
   for (const child of node.children ?? []) walk(child, fn);
+}
+
+export function htmlCommentLines(html) {
+  const lines = [];
+  const visit = (node) => {
+    if (node.nodeName === '#comment') lines.push(node.sourceCodeLocation.startLine - 1);
+    for (const child of node.childNodes ?? []) visit(child);
+    if (node.content) visit(node.content);
+  };
+  visit(parseFragment(html, { sourceCodeLocationInfo: true }));
+  return lines;
 }
 
 function frontmatterLines(file) {
@@ -22,9 +34,8 @@ export default function remarkNoHtmlComments() {
   return (tree, file) => {
     const lines = [];
     walk(tree, (node) => {
-      if (node.type !== 'html' || !node.value.includes('<!--')) return;
-      const before = node.value.slice(0, node.value.indexOf('<!--'));
-      lines.push((node.position?.start.line ?? 1) + (before.match(/\n/g)?.length ?? 0));
+      if (node.type !== 'html') return;
+      for (const offset of htmlCommentLines(node.value)) lines.push((node.position?.start.line ?? 1) + offset);
     });
     if (!lines.length) return;
     const offset = frontmatterLines(file);

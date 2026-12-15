@@ -24,7 +24,7 @@ const source = path.relative(vault, abs).split(path.sep).join('/');
 
 let imported;
 try {
-  imported = convertNote(readFileSync(file, 'utf8'), path.basename(file), source);
+  imported = await convertNote(readFileSync(file, 'utf8'), path.basename(file), source);
 } catch (e) {
   console.error(e.message);
   process.exit(1);

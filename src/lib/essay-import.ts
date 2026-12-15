@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
-import { fromMarkdown } from 'mdast-util-from-markdown';
+import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import { parse } from 'yaml';
 import { essaySchema } from './essay-schema.ts';
+import { htmlCommentLines } from './remark-no-html-comments.mjs';
 
 export type Imported = { slug: string; markdown: string };
 
@@ -60,17 +61,35 @@ type MdNode = {
   position?: { start: { line: number; offset?: number }; end: { offset?: number } };
 };
 
-function bodyProblems(body: string, bodyStartLine: number): string[] {
+let siteParser: ReturnType<typeof createMarkdownProcessor> | undefined;
+
+// WHY: Check the tree the site's own Markdown parser builds (GFM, with footnote
+// bodies), so nothing the site renders as prose escapes these checks.
+async function parseLikeTheSite(body: string): Promise<MdNode> {
+  siteParser ??= createMarkdownProcessor({
+    syntaxHighlight: false,
+    smartypants: false,
+    remarkPlugins: [() => (tree: unknown, file: { data: { astro?: { frontmatter?: Record<string, unknown> } } }) => {
+      file.data.astro!.frontmatter!.mdast = tree;
+    }],
+  });
+  const holder: Record<string, unknown> = {};
+  await (await siteParser).render(body, { frontmatter: holder });
+  return holder.mdast as MdNode;
+}
+
+async function bodyProblems(body: string, bodyStartLine: number): Promise<string[]> {
   const out: string[] = [];
   const walk = (node: MdNode, inQuote: boolean, parent?: MdNode) => {
     // WHY: The raw source, not the parsed value: the parser drops backslash
     // escapes, and \[\[x\]\] is written to be shown, not linked.
     const raw = node.position ? body.slice(node.position.start.offset, node.position.end.offset) : '';
     const lineOf = (index: number) => bodyStartLine - 1 + node.position!.start.line + (raw.slice(0, index).match(/\n/g)?.length ?? 0);
-    if (node.type === 'html' && node.position && raw.includes('<!--')) {
-      const at = raw.indexOf('<!--');
-      const comment = raw.slice(at).split('\n')[0];
-      out.push(`line ${lineOf(at)}: HTML comment (${comment.slice(0, 60)}) is hidden in Obsidian but would be published in the page source and its Markdown copy; delete it`);
+    if (node.type === 'html' && node.position) {
+      for (const offset of htmlCommentLines(raw)) {
+        const line = bodyStartLine - 1 + node.position.start.line + offset;
+        out.push(`line ${line}: HTML comment (${raw.split('\n')[offset].trim().slice(0, 60)}) is hidden in Obsidian but would be published in the page source and its Markdown copy; delete it`);
+      }
     }
     if (node.type === 'text' && node.position) {
       const report = (index: number, kind: string, match: string) => {
@@ -94,7 +113,7 @@ function bodyProblems(body: string, bodyStartLine: number): string[] {
     }
     for (const child of node.children ?? []) walk(child, inQuote || node.type === 'blockquote', node);
   };
-  walk(fromMarkdown(body) as MdNode, false);
+  walk(await parseLikeTheSite(body), false);
   return out;
 }
 
@@ -107,7 +126,7 @@ function frontmatterLine(key: string, value: unknown): string {
   return `${key}: ${JSON.stringify(value)}`;
 }
 
-export function convertNote(text: string, fileName: string, source = fileName): Imported {
+export async function convertNote(text: string, fileName: string, source = fileName): Promise<Imported> {
   const src = text.replace(/^﻿/, '').replace(/\r\n/g, '\n');
   const m = /^---\n([\s\S]*?)\n---\n?/.exec(src);
   if (!m) throw new Error(`${fileName}: no frontmatter; a Writing note starts with the vault's article properties`);
@@ -149,7 +168,7 @@ export function convertNote(text: string, fileName: string, source = fileName): 
   }
 
   const body = src.slice(m[0].length);
-  problems.push(...bodyProblems(body, m[0].split('\n').length));
+  problems.push(...(await bodyProblems(body, m[0].split('\n').length)));
 
   if (problems.length) throw new Error(`${fileName} can't be imported:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
 
