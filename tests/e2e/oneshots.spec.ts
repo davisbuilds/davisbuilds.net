@@ -158,9 +158,11 @@ test.describe('runnable demos', () => {
     const hits = offsite(page);
     await page.goto('/oneshots/fixture-hostile/');
     const url = page.url();
+    // WHY: The demo shows its results for half a second before it navigates its frame away, so read them from the console event, not by polling the frame.
+    const marker = 'fixture-hostile results ';
+    const reported = page.waitForEvent('console', { predicate: (m) => m.text().startsWith(marker), timeout: 10_000 });
     await page.getByRole('link', { name: '▶ Run it' }).click();
-    await expect.poll(async () => (await frameFor(page, 'fixture-hostile')?.locator('#results').textContent()) ?? '', { timeout: 10_000 }).toContain('{');
-    const r = JSON.parse((await frameFor(page, 'fixture-hostile')!.locator('#results').textContent())!);
+    const r = JSON.parse((await reported).text().slice(marker.length));
     expect(r.parentDom).toMatch(/^blocked/);
     expect(r.parentStorage).toMatch(/^blocked/);
     expect(r.popup).toBe('blocked');

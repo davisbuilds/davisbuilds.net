@@ -26,7 +26,10 @@
   img.onload = () => { r.image = 'loaded'; };
   img.onerror = () => { r.image = 'blocked'; };
   img.src = host + '/pixel.png';
-  setTimeout(() => { document.getElementById('results').textContent = JSON.stringify(r); }, 1500);
+  setTimeout(() => {
+    document.getElementById('results').textContent = JSON.stringify(r);
+    console.log('fixture-hostile results ' + JSON.stringify(r));
+  }, 1500);
   // After reporting, try to navigate this frame away; the test checks it stays.
   setTimeout(() => { location.href = host + '/navigated'; }, 2000);
 </script>
