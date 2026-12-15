@@ -77,8 +77,10 @@ const RENDER: Record<string, Render> = {
   },
   'weekly-contributions'(el, { github }, now) {
     if (!state(el, github, now)) return;
-    const chart = $(el, '[data-chart]'), cross = $(el, '[data-cross]');
-    if (chart && cross) weeklyChart(chart, cross, github!.weekly_contributions!);
+    const chart = $(el, '[data-chart]'), cross = $(el, '[data-cross]'), weeks = $(el, '[data-weeks]');
+    const series = github!.weekly_contributions!;
+    if (weeks) weeks.textContent = ` · ${series.counts.length} wks`;
+    if (chart && cross) weeklyChart(chart, cross, series);
   },
   'agent-sessions-30d'(el, { agents }, now) {
     if (state(el, agents, now)) value(el, fmt(agentTotals(agents!).sessions_30d), true);

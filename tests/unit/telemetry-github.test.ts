@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countMergedPullRequests, type MergedPullRequestPage } from '../../src/lib/telemetry-github';
+import { countMergedPullRequests, weeklySeries, type MergedPullRequestPage } from '../../src/lib/telemetry-github';
 
 const t = (s: string) => Date.parse(s);
 const FROM = t('2026-10-07T00:00:00Z');
@@ -63,5 +63,29 @@ describe('merged pull requests in the window', () => {
   it('refuses to page without end', async () => {
     const endless = async (cursor: string | null) => page([node(`pr-${cursor}`, '2026-11-01T00:00:00Z')], `${cursor ?? 0}x`);
     await expect(countMergedPullRequests(endless, FROM, TO, 3)).rejects.toThrow(/pages/);
+  });
+});
+
+const calendar = (firstDays: string[], days: (i: number) => number = () => 7) =>
+  firstDays.map((firstDay, i) => ({ firstDay, contributionDays: Array.from({ length: days(i) }, () => ({ contributionCount: i })) }));
+
+describe('the weekly series from GitHub’s calendar', () => {
+  it('publishes a mid-week first day with Sunday weeks after it, summing each week', () => {
+    const weeks = calendar(['2025-12-10', '2025-12-14', '2025-12-21'], (i) => (i === 0 ? 4 : i === 2 ? 3 : 7));
+    expect(weeklySeries(weeks)).toEqual({ bucket: 'week', start: '2025-12-10', counts: [0, 7, 6] });
+  });
+
+  it('refuses a calendar whose weeks are not the Sunday weeks after its first day', () => {
+    expect(() => weeklySeries(calendar(['2025-12-10', '2025-12-17'], (i) => (i === 0 ? 4 : 7)))).toThrow(/week 1/);
+    expect(() => weeklySeries(calendar(['2025-12-14', '2025-12-21', '2025-12-29']))).toThrow(/week 2/);
+  });
+
+  it('refuses a short week in the middle, or a first week longer than the days left in it', () => {
+    expect(() => weeklySeries(calendar(['2025-12-14', '2025-12-21', '2025-12-28'], (i) => (i === 1 ? 6 : 7)))).toThrow(/week 1/);
+    expect(() => weeklySeries(calendar(['2025-12-10', '2025-12-14'], () => 7))).toThrow(/week 0/);
+  });
+
+  it('refuses an empty calendar', () => {
+    expect(() => weeklySeries([])).toThrow(/no weeks/);
   });
 });

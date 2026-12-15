@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util';
 import { checkDocument, HOSTS, SCHEMA_VERSION } from '../../src/lib/telemetry-schema.ts';
 import { CANDIDATE, PUBLISHED } from './state.mjs';
 import { applyRules, carryForward, checkAgainstPrevious, GITHUB_CONTROL, githubControlPasses, mergeHosts } from '../../src/lib/telemetry-rules.ts';
-import { countMergedPullRequests } from '../../src/lib/telemetry-github.ts';
+import { countMergedPullRequests, weeklySeries } from '../../src/lib/telemetry-github.ts';
 
 const { values } = parseArgs({
   options: {
@@ -34,7 +34,8 @@ function loadPrevious() {
 }
 
 // WHY: the weekly series is GitHub's own trailing-year calendar (the profile
-// graph), which stays inside the API's one-year limit on any weekday.
+// graph), which stays inside the API's one-year limit on any weekday. It
+// starts a year back, usually mid-week, so its first week is partial.
 // The control year (GITHUB_CONTROL, shared with the validator) must be in
 // the per-year totals, so the published document carries its own proof.
 const FIRST_YEAR = GITHUB_CONTROL.year;
@@ -77,7 +78,6 @@ async function readGithub() {
   );
   const byYear = years.map((y) => ({ year: y, total: v[`y${y}`].contributionCalendar.totalContributions }));
   const control = byYear.find((y) => y.year === GITHUB_CONTROL.year).total;
-  const weeks = v.weekly.contributionCalendar.weeks;
   return {
     control,
     source: {
@@ -87,11 +87,7 @@ async function readGithub() {
       contributions_ytd: byYear.at(-1).total,
       contributions_by_year: byYear,
       pull_requests_30d: mergedPrs,
-      weekly_contributions: {
-        bucket: 'week',
-        start: weeks[0].firstDay,
-        counts: weeks.map((w) => w.contributionDays.reduce((n, d) => n + d.contributionCount, 0)),
-      },
+      weekly_contributions: weeklySeries(v.weekly.contributionCalendar.weeks),
     },
   };
 }

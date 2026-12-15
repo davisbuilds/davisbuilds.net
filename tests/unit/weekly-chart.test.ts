@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { axisMax } from '../../src/scripts/crosshair';
+import { weekStarts } from '../../src/lib/telemetry-schema';
+
+describe('weekly buckets', () => {
+  it('dates a partial first week from its first day and every later week from its Sunday', () => {
+    const starts = weekStarts('2025-10-07', 53);
+    expect(starts.slice(0, 3)).toEqual(['2025-10-07', '2025-10-12', '2025-10-19']);
+    expect(starts[51]).toBe('2026-09-27');
+    expect(starts.at(-1)).toBe('2026-10-04');
+  });
+
+  it('dates whole weeks seven days apart when the series starts on a Sunday', () => {
+    expect(weekStarts('2025-10-05', 3)).toEqual(['2025-10-05', '2025-10-12', '2025-10-19']);
+  });
+});
 
 describe('weekly contribution axis', () => {
   it('uses a readable top near the measured peak, including just over the old 400 boundary', () => {

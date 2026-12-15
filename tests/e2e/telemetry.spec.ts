@@ -50,6 +50,29 @@ test.describe('telemetry reader', () => {
     await expect(chart.locator('[data-cross]')).toHaveText('Week of 2026-10-04 · 63 contributions · in progress');
   });
 
+  test('ok: a series that starts mid-week dates every bar by its real Sunday-to-Saturday week', async ({ page }) => {
+    await serve(page, fixture('ok'));
+    await page.goto('/');
+    await page.locator('[data-oled-tab="weekly"]').click();
+    const chart = readout(page, 'weekly-contributions');
+    await expect(chart.locator('.oled-head > span').first()).toHaveText('Weekly · 53 wks');
+    await expect(chart.locator('svg')).toHaveAttribute('aria-label', 'Bar chart of GitHub contributions in Sunday-to-Saturday weeks: 53 weeks from 2025-10-07 through the week of 2026-10-04, which is in progress; the first week covers only 2025-10-07 to 2025-10-11. Peak: 348 in the week of 2026-09-27.');
+    const bars = await chart.locator('svg rect.bar').evaluateAll((els) => els.map((el) => ({ x: Number(el.getAttribute('x')), w: Number(el.getAttribute('width')), fill: el.getAttribute('fill') })));
+    expect(bars[0].fill).toBe('url(#hatch)');
+    expect(bars[1].fill).not.toBe('url(#hatch)');
+    const svgBox = (await chart.locator('svg').boundingBox())!;
+    const viewWidth = Number((await chart.locator('svg').getAttribute('viewBox'))!.split(' ')[2]);
+    const readAt = async (i: number) => {
+      await chart.locator('svg').hover({ position: { x: (bars[i].x + bars[i].w / 2) * (svgBox.width / viewWidth), y: svgBox.height / 2 } });
+      return chart.locator('[data-cross]').textContent();
+    };
+    expect(await readAt(0)).toBe('2025-10-07 to 2025-10-11 · 0 contributions · partial week, 5 days');
+    expect(await readAt(1)).toBe('Week of 2025-10-12 · 0 contributions');
+    expect(await readAt(9)).toBe('Week of 2025-12-07 · 10 contributions');
+    const dec = chart.locator('svg text.axis', { hasText: /^Dec$/ });
+    expect(Math.abs(Number(await dec.getAttribute('x')) - bars[9].x)).toBeLessThan(2);
+  });
+
   test('ok: at 390 px the weekly chart fits its box, with readable labels that do not collide', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await serve(page, fixture('ok'));
@@ -161,6 +184,7 @@ test.describe('telemetry reader', () => {
     await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('last read 2026-09-28 · 9d ago');
     await expect(value(page, 'agent-sessions-30d')).toHaveText('unavailable');
     await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('no reading yet');
+    await expect(readout(page, 'weekly-contributions').locator('.oled-head > span').first()).toHaveText('Weekly');
     for (const v of await page.locator('[data-readout] [data-value]').all()) await expect(v).not.toHaveText(/\d/);
   });
 

@@ -19,6 +19,8 @@ export type Status = (typeof STATUSES)[number];
 export type Host = (typeof HOSTS)[number];
 export type Harness = (typeof HARNESSES)[number];
 
+export type WeeklySeries = { bucket: (typeof BUCKETS)[number]; start: string; counts: number[] };
+
 export type GithubSource = {
   status: Status;
   read_at: string | null;
@@ -26,7 +28,7 @@ export type GithubSource = {
   contributions_ytd?: number;
   contributions_by_year?: Array<{ year: number; total: number }>;
   pull_requests_30d?: number;
-  weekly_contributions?: { bucket: (typeof BUCKETS)[number]; start: string; counts: number[] };
+  weekly_contributions?: WeeklySeries;
   accepted_decrease?: { reason: string; previous: number; at: string };
 };
 
@@ -186,6 +188,24 @@ export function readDocument(x: unknown): { github: GithubSource | null; agents:
     return e.length ? null : (v as T);
   };
   return { github: valid<GithubSource>(github, x.sources.github), agents: valid<AgentsSource>(agents, x.sources.agents) };
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The first day of each weekly bucket. Buckets are GitHub's calendar weeks,
+ * Sunday to Saturday; the series' `start` is its first day, so a first
+ * bucket that starts mid-week holds only the days left in that week.
+ */
+export function weekStarts(start: string, n: number): string[] {
+  const first = Date.parse(`${start}T00:00:00Z`);
+  const sunday = first - new Date(first).getUTCDay() * DAY_MS;
+  return Array.from({ length: n }, (_, i) => new Date(i === 0 ? first : sunday + i * 7 * DAY_MS).toISOString().slice(0, 10));
+}
+
+/** The days the first bucket covers: 7 when the series starts on a Sunday. */
+export function firstWeekDays(start: string): number {
+  return 7 - new Date(`${start}T00:00:00Z`).getUTCDay();
 }
 
 /** Milliseconds since `readAt`; a reading from the future (a slow clock) is 0. */
