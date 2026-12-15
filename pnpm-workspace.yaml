@@ -9,3 +9,9 @@ allowBuilds:
 
 overrides:
   "@napi-rs/wasm-runtime@1.2.4>@emnapi/runtime": 1.11.3
+  # WHY: The latest svgo (4.1.0) and css-select 6 still require css-what 7, and the
+  # latest linkinator (8.1.0) still requires glob 13; the security fixes ship only in
+  # css-what 8.1.0 and glob 14.0.6+. Drop these once those parents adopt the fixed lines.
+  "svgo@4>css-what": 8.1.0
+  "css-select@6>css-what": 8.1.0
+  "linkinator@8>glob": 14.0.9
