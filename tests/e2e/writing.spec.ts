@@ -40,6 +40,19 @@ test.describe('essay page', () => {
     await expect(note).toHaveClass(/\blit\b/);
   });
 
+  test('a note cited only from inside another note follows it, and its marker lights it', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(ESSAY);
+    const nested = page.locator('aside#sn-mounting');
+    await expect(nested).toContainText('cited only from inside another note');
+    await expect(page.locator('aside#sn-hysteresis + aside#sn-mounting')).toHaveCount(1);
+    const ref = page.locator('aside#sn-hysteresis a.ref[href="#sn-mounting"]');
+    await expect(ref).toHaveCount(1);
+    await expect(page.locator('[href^="#user-content-fn"]')).toHaveCount(0);
+    await ref.hover();
+    await expect(nested).toHaveClass(/\blit\b/);
+  });
+
   test('below the breakpoint, margin notes become inline after their paragraph', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(ESSAY);
@@ -181,6 +194,14 @@ test.describe('feeds and unpublished essays (asserted on dist/)', () => {
     const hits = all.filter((f) => /\.(html|xml|txt|json|js|md)$/.test(f) && readFileSync(f, 'utf8').includes(MARKER));
     expect(hits).toEqual([]);
     expect(readFileSync(join(dist, 'sitemap-0.xml'), 'utf8')).not.toContain('unpublished');
+  });
+
+  test('neither the essay page nor its Markdown copy carries an HTML comment', () => {
+    const page = readFileSync(join(dist, 'writing/published-essay/index.html'), 'utf8');
+    const prose = page.slice(page.indexOf('id="prose"'));
+    expect(prose).toContain('That is the end of the fixture essay.');
+    expect(prose).not.toContain('<!--');
+    expect(readFileSync(join(dist, 'writing/published-essay.md'), 'utf8')).not.toContain('<!--');
   });
 
   test('the RSS feed has exactly the published essay', () => {

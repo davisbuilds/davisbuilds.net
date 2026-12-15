@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { checkRawDates, essaySchema, isCalendarDate } from '../../src/lib/essay-schema';
 
 const valid = {
@@ -85,6 +85,33 @@ describe('essaySchema', () => {
   it('rejects published earlier than created', () => {
     expect(rejects({ created: '2026-02-01', published: '2026-01-31' })).toBe(true);
     expect(rejects({ created: '2026-02-01', published: '2026-02-01' })).toBe(false);
+  });
+
+  describe('a published date in the future', () => {
+    afterEach(() => vi.useRealTimers());
+    const issue = (published: string) => essaySchema.safeParse({ ...valid, published }).error?.issues.find((i) => i.path[0] === 'published')?.message;
+
+    it('is refused, with the rule in the message', () => {
+      vi.useFakeTimers({ now: new Date('2026-12-15T12:00:00Z') });
+      expect(rejects({ published: '2027-06-01' })).toBe(true);
+      expect(rejects({ published: '2026-12-17' })).toBe(true);
+      expect(issue('2026-12-17')).toMatch(/in the future.*one day after today \(UTC\)/);
+    });
+
+    it('allows one day of slack, so a date that is today in any time zone passes', () => {
+      vi.useFakeTimers({ now: new Date('2026-12-15T10:00:00Z') });
+      expect(rejects({ published: '2026-12-16' })).toBe(false);
+      expect(rejects({ published: '2026-12-15' })).toBe(false);
+      vi.setSystemTime(new Date('2026-12-15T23:59:59Z'));
+      expect(rejects({ published: '2026-12-16' })).toBe(false);
+      expect(rejects({ published: '2026-12-17' })).toBe(true);
+    });
+
+    it('leaves a blank or missing published date alone', () => {
+      vi.useFakeTimers({ now: new Date('2026-12-15T12:00:00Z') });
+      expect(essaySchema.parse({ ...valid, published: null }).published).toBeNull();
+      expect(essaySchema.parse({ ...valid, published: '' }).published).toBeNull();
+    });
   });
 
   it('rejects the old publish switch and a published value that is not a date', () => {
