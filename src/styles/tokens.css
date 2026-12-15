@@ -16,9 +16,10 @@
   --oled-ok: #32d694;
   --oled-signal: #ff6234;
   --oled-blue: #6c8fff;
-  --signal: #c93c11; /* WHY: 4.9:1 contrast on --panel and --chassis for small text and links */
-  --signal-soft: rgba(201, 60, 17, 0.11);
+  --signal: #ad330f; /* WHY: the lightest shade that keeps accent text at 4.5:1 on every surface it sits on: 4.51:1 on --signal-soft over --chassis, 4.84:1 on --recess, 5.31:1 on --chassis, 5.91:1 on --panel */
+  --signal-soft: rgba(173, 51, 15, 0.11);
   --on-signal: #fff;
+  --signal-edge: #9f2f0e;
   --code-bg: #e2dfd7;
   --ok: #147a52;
   --agent: #f04a18;
@@ -47,6 +48,7 @@
     --signal: #ff6b3d;
     --signal-soft: rgba(255, 107, 61, 0.16);
     --on-signal: #151619; /* WHY: white on the dark-mode accent is 2.8:1; dark text is 6.4:1 */
+    --signal-edge: var(--agent-dark);
     --code-bg: #272a30;
     --ok: #32d694;
     --agent: #ff6234;
@@ -72,6 +74,7 @@
   --signal: #ff6b3d;
   --signal-soft: rgba(255, 107, 61, 0.16);
   --on-signal: #151619;
+  --signal-edge: var(--agent-dark);
   --code-bg: #272a30;
   --ok: #32d694;
   --agent: #ff6234;

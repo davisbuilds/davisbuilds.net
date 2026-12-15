@@ -8,10 +8,10 @@ test('home renders the hero without horizontal scroll at 390 px', async ({ page 
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
   await expect(page.locator('h1')).toHaveText("Hi, I'm Davis");
-  await expect(page.locator('h1 em')).toHaveCSS('color', 'rgb(201, 60, 17)');
+  await expect(page.locator('h1 em')).toHaveCSS('color', 'rgb(173, 51, 15)');
   await expect(page.locator('.hero .sub')).toHaveText('Agent-native builder.');
   await expect(page.locator('.hero .sub em')).toHaveText('builder');
-  await expect(page.locator('.hero .sub em')).toHaveCSS('color', 'rgb(201, 60, 17)');
+  await expect(page.locator('.hero .sub em')).toHaveCSS('color', 'rgb(173, 51, 15)');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

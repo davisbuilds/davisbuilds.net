@@ -95,5 +95,23 @@ describe('colour contrast of the design tokens', () => {
         .map((r) => `${r.selector}: ${r.color} at ${r.ratio.toFixed(2)}:1`);
       expect(failing).toEqual([]);
     });
+
+    it(`keeps accent text at AA on every surface it is drawn on in ${name} mode`, () => {
+      const text = parse(resolve('var(--signal)', theme));
+      const surfaces = ['--panel', '--chassis', '--recess'].map((s) => [s, parse(resolve(`var(${s})`, theme))] as const);
+      const soft = parse(resolve('var(--signal-soft)', theme));
+      const tinted = surfaces.filter(([s]) => s !== '--recess').map(([s, c]) => [`--signal-soft over ${s}`, over(soft, c)] as const);
+      const failing = [...surfaces, ...tinted]
+        .map(([s, c]) => [s, ratio(text, c)] as const)
+        .filter(([, r]) => r < AA)
+        .map(([s, r]) => `${s}: ${r.toFixed(2)}:1`);
+      expect(failing).toEqual([]);
+    });
   }
+
+  it('keeps the accent tint the accent colour', () => {
+    for (const theme of Object.values(THEMES)) {
+      expect(parse(resolve('var(--signal-soft)', theme)).slice(0, 3)).toEqual(parse(resolve('var(--signal)', theme)).slice(0, 3));
+    }
+  });
 });
