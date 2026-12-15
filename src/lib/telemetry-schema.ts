@@ -235,7 +235,7 @@ export function upgradeDocument(x: unknown): unknown {
  * The page's read: an unknown schema makes every source unavailable, and a
  * source that fails its own check is unavailable while the other still renders.
  */
-export function readDocument(raw: unknown): { github: GithubSource | null; agents: AgentsSource | null } {
+export function readDocument(raw: unknown): Sources {
   const x = upgradeDocument(raw);
   if (!envelope(x, [])) return { github: null, agents: null };
   const valid = <T>(check: (v: unknown, p: string, e: Errors) => void, v: unknown): T | null => {
