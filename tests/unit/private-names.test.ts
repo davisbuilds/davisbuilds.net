@@ -34,6 +34,10 @@ describe('display forms of a multi-word name', () => {
     expect(findNames([['x.html', 'Widget Forger, widgets forge, my-widget-forge-kit']], ['widget-forge'])).toEqual([]);
   });
 
+  it('still finds the name exactly as written, whatever its separators', () => {
+    expect(findNames([['x.md', 'see widget--forge'], ['y.md', 'widget-_-forge']], ['widget--forge', 'widget-_-forge'])).toEqual(['x.md: widget--forge', 'y.md: widget-_-forge']);
+  });
+
   it('matches a short multi-word name, or a single word, only as written', () => {
     expect(findNames([['x.md', 'Go Kit and gokit, to do, todo']], ['go-kit', 'to-do'])).toEqual([]);
     expect(findNames([['x.md', 'built with go-kit']], ['go-kit'])).toEqual(['x.md: go-kit']);
@@ -171,6 +175,11 @@ describe('a product named without a link', () => {
 
   it('permits only its display name', () => {
     expect(findPrivateNames([['index.html', '<h3>Widget AI</h3> secret-tool']], ['widget-ai', 'secret-tool'], named)).toEqual(['index.html: secret-tool']);
+  });
+
+  it('permits only the display text itself, so the slug or another form in ordinary text is still found', () => {
+    expect(findPrivateNames([['llms.txt', '- Widget AI: in development. Source repository: widget-ai']], ['widget-ai'], named)).toEqual(['llms.txt: widget-ai']);
+    expect(findPrivateNames([['index.html', '<p>WidgetAI and Widget AI</p>']], ['widget-ai'], named)).toEqual(['index.html: widget-ai']);
   });
 
   it('guards every destination and built path that names it', () => {

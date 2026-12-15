@@ -61,7 +61,7 @@ const words = (name) => name.split(/[-_\s]+/).filter(Boolean);
 const LOOSE_MIN = 8;
 const isLoose = (name) => words(name).length > 1 && words(name).join('').length >= LOOSE_MIN;
 export const tokenRe = (name) => {
-  const body = isLoose(name) ? words(name).map(escape).join('[-_\\s]?') : escape(name);
+  const body = isLoose(name) ? `(?:${escape(name)}|${words(name).map(escape).join('[-_\\s]?')})` : escape(name);
   return new RegExp(`(?<![a-z0-9_-])${body}(?![a-z0-9_-])`, 'i');
 };
 const key = (name) => words(name.toLowerCase()).join('');
@@ -95,21 +95,24 @@ export function findNames(texts, names) {
 // WHY: Application brands may be deliberately published without publishing source.
 // Scope and canary validation still happen in privateNames before this scan.
 export function findPrivateNames(texts, names, apps = APPS) {
-  const approved = new Map([
-    ...apps.filter((app) => app.publishedName === true).map((app) => [key(app.name), null]),
-    ...apps.filter((app) => app.publishedBrand === true && app.url).map((app) => [key(app.name), app.url]),
-  ]);
-  const ordinary = names.filter((name) => !approved.has(key(name)));
+  const named = new Map(apps.filter((app) => app.publishedName === true).map((app) => [key(app.name), app.name]));
+  const approved = new Map(apps.filter((app) => app.publishedBrand === true && app.url).map((app) => [app.name.toLowerCase(), app.url]));
+  const ordinary = names.filter((name) => !approved.has(name.toLowerCase()) && !named.has(key(name)));
   const hits = findNames(texts, ordinary);
-  for (const name of names.filter((name) => approved.has(key(name)))) {
+  for (const name of names.filter((name) => !approved.has(name.toLowerCase()) && named.has(key(name)))) {
+    // WHY: Only the approved display text itself is exempt; the slug or any other
+    // form of the name in the same text is still a mention.
+    const display = named.get(key(name));
+    hits.push(...findNames(texts.map(([file, content]) => [file, file === BUILT_PATHS ? content : content.replaceAll(display, ' ')]), [name]));
+  }
+  for (const name of names.filter((name) => approved.has(name.toLowerCase()))) {
     // WHY: An approved display name is not permission to expose a source URL,
     // another host, or a build path. Only the curated live destination is OK.
     const protectedTexts = texts.map(([file, content]) => {
-      const liveUrl = approved.get(key(name));
+      const liveUrl = approved.get(name.toLowerCase());
       // WHY: Remove only a complete curated URL, before collecting path tokens.
       // Prefix/suffix matches must not hide a different destination.
-      const unescaped = content.replace(/\\\//g, '/');
-      const normalized = liveUrl === null ? unescaped : unescaped.replaceAll(liveUrl, (url, offset, full) => {
+      const normalized = content.replace(/\\\//g, '/').replaceAll(liveUrl, (url, offset, full) => {
         const boundary = (c) => c === undefined || /[\s<>"'`()[\]]/.test(c);
         return boundary(full[offset - 1]) && boundary(full[offset + url.length]) ? '' : url;
       });
