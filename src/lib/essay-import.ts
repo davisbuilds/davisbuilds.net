@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import { parse } from 'yaml';
 import { essaySchema } from './essay-schema.ts';
@@ -24,20 +23,12 @@ const BLOCK_ID = /(?:^|[ \t])\^[A-Za-z0-9-]+[ \t]*$/;
 const isNoteLink = (url: string) => !/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^[/#?]/.test(url) && /\.md$/i.test(url.replace(/[?#].*$/, ''));
 
 // WHY: The ignored frontmatter note identity prevents an import from overwriting another source’s essay.
-// It records the note's name and a hash of its path in the vault, so the vault's folder names stay private.
+// It is the note's file name alone, so nothing about the vault's folders reaches the public repository.
 const SOURCE_PREFIX = 'imported from vault note ';
 
-type Source = { note: string; hash: string };
-
-export const sourceHash = (vaultPath: string): string => createHash('sha256').update(vaultPath).digest('hex').slice(0, 12);
-
-const noteName = (vaultPath: string): string => vaultPath.split('/').at(-1)!;
-
-export function sourceOf(markdown: string): Source | null {
-  const m = /^---\n# imported from vault note ("(?:[^"\\]|\\.)*")(?: \(path hash ([0-9a-f]{12})\))?/.exec(markdown);
-  if (!m) return null;
-  const recorded = JSON.parse(m[1]) as string;
-  return m[2] ? { note: recorded, hash: m[2] } : { note: noteName(recorded), hash: sourceHash(recorded) };
+export function sourceOf(markdown: string): { note: string } | null {
+  const m = /^---\n# imported from vault note ("(?:[^"\\]|\\.)*")/.exec(markdown);
+  return m ? { note: (JSON.parse(m[1]) as string).split('/').at(-1)! } : null;
 }
 
 export function slugFromFileName(fileName: string): string {
@@ -149,7 +140,7 @@ function frontmatterLine(key: string, value: unknown): string {
   return `${key}: ${JSON.stringify(value)}`;
 }
 
-export async function convertNote(text: string, fileName: string, source = fileName): Promise<Imported> {
+export async function convertNote(text: string, fileName: string): Promise<Imported> {
   const src = text.replace(/^﻿/, '').replace(/\r\n/g, '\n');
   const m = /^---\n([\s\S]*?)\n---\n?/.exec(src);
   if (!m) throw new Error(`${fileName}: no frontmatter; a Writing note starts with the vault's article properties`);
@@ -195,6 +186,6 @@ export async function convertNote(text: string, fileName: string, source = fileN
 
   if (problems.length) throw new Error(`${fileName} can't be imported:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
 
-  const fm = [`# ${SOURCE_PREFIX}${JSON.stringify(noteName(source))} (path hash ${sourceHash(source)}); edit it there and re-run scripts/import-essay.mjs`, ...SITE_KEYS.filter((k) => k in site).map((k) => frontmatterLine(k, site[k]))];
+  const fm = [`# ${SOURCE_PREFIX}${JSON.stringify(fileName)}; edit it there and re-run scripts/import-essay.mjs`, ...SITE_KEYS.filter((k) => k in site).map((k) => frontmatterLine(k, site[k]))];
   return { slug, markdown: `---\n${fm.join('\n')}\n---\n${body}` };
 }

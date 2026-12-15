@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -25,10 +25,15 @@ let site: string;
 let vault: string;
 const essay = () => join(site, 'src/content/writing/working-with-agents.md');
 
-function importNote(relative: string) {
+function writeNote(relative: string) {
   const file = join(vault, relative);
   mkdirSync(join(file, '..'), { recursive: true });
   writeFileSync(file, NOTE);
+  return file;
+}
+
+function importNote(relative: string) {
+  const file = writeNote(relative);
   return spawnSync(process.execPath, [SCRIPT, file], { cwd: site, encoding: 'utf8' });
 }
 
@@ -42,31 +47,55 @@ beforeEach(() => {
 
 afterEach(() => rmSync(join(site, '..'), { recursive: true, force: true }));
 
+const header = () => readFileSync(essay(), 'utf8').split('\n')[1];
+
 describe('scripts/import-essay.mjs', () => {
-  it('keeps the note\'s vault folders out of the committed essay', () => {
+  it('records only the note\'s file name in the committed essay', () => {
     const run = importNote('Client Work/Drafts/Working with Agents.md');
     expect(run.status, run.stderr).toBe(0);
-    const header = readFileSync(essay(), 'utf8').split('\n')[1];
-    expect(header).toContain('"Working with Agents.md"');
-    expect(header).not.toMatch(/Client Work|Drafts/);
+    expect(header()).toBe('# imported from vault note "Working with Agents.md"; edit it there and re-run scripts/import-essay.mjs');
   });
 
-  it('re-imports the same note, and refuses a note with the same name from another folder', () => {
+  it('treats a note moved to another folder as the same note', () => {
     expect(importNote('A/Working with Agents.md').status).toBe(0);
     expect(importNote('A/Working with Agents.md').stdout).toContain('(unchanged)');
-    const other = importNote('B/Working with Agents.md');
-    expect(other.status).toBe(1);
-    expect(other.stderr).toContain('already exists');
+    rmSync(join(vault, 'A'), { recursive: true });
+    const moved = importNote('B/Working with Agents.md');
+    expect(moved.status, moved.stderr).toBe(0);
+    expect(moved.stdout).toContain('(unchanged)');
   });
 
-  it('recognises an essay that recorded the note\'s full path as the same note', () => {
-    const recorded = '---\n# imported from vault note "Projects/Writing/Working with Agents.md"; edit it there and re-run scripts/import-essay.mjs\ntitle: "Old"\n---\nOld body.\n';
-    writeFileSync(essay(), recorded);
-    expect(importNote('Elsewhere/Working with Agents.md').status).toBe(1);
-    expect(readFileSync(essay(), 'utf8')).toBe(recorded);
-    const same = importNote('Projects/Writing/Working with Agents.md');
+  it('refuses while the vault holds two notes with that file name, naming both only in its output', () => {
+    writeNote('A/Working with Agents.md');
+    const twice = importNote('B/Working with Agents.md');
+    expect(twice.status).toBe(1);
+    expect(twice.stderr).toContain('A/Working with Agents.md');
+    expect(twice.stderr).toContain('B/Working with Agents.md');
+    expect(existsSync(essay())).toBe(false);
+  });
+
+  it('ignores notes in hidden folders such as the trash', () => {
+    importNote('.trash/Working with Agents.md');
+    const run = importNote('A/Working with Agents.md');
+    expect(run.status, run.stderr).toBe(0);
+  });
+
+  it('refuses to replace an essay imported from a note with another name', () => {
+    writeFileSync(essay(), '---\n# imported from vault note "Working With Agents!.md"; edit it there and re-run scripts/import-essay.mjs\ntitle: "x"\n---\n');
+    const run = importNote('A/Working with Agents.md');
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('already exists from vault note "Working With Agents!.md"');
+  });
+
+  it.each([
+    ['a full vault path', '"Projects/Writing/Working with Agents.md"'],
+    ['a name and path hash', '"Working with Agents.md" (path hash 0123456789ab)'],
+  ])('recognises an essay that recorded %s as the same note, and rewrites the line to the name alone', (_, recorded) => {
+    const old = `---\n# imported from vault note ${recorded}; edit it there and re-run scripts/import-essay.mjs\ntitle: "Old"\n---\nOld body.\n`;
+    writeFileSync(essay(), old);
+    const same = importNote('Elsewhere/Working with Agents.md');
     expect(same.status, same.stderr).toBe(0);
     expect(same.stdout).toContain('(updated)');
-    expect(readFileSync(essay(), 'utf8').split('\n')[1]).not.toContain('Projects/Writing');
+    expect(header()).toBe('# imported from vault note "Working with Agents.md"; edit it there and re-run scripts/import-essay.mjs');
   });
 });

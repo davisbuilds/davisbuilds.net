@@ -84,6 +84,10 @@ everything here builds and tests without them; only a deploy needs `private/`.
   relative links to other notes, and HTML comments, which Obsidian hides but
   the page source and Markdown copy would publish (the build fails on one too,
   via `remark-no-html-comments`). Edit the note, not the copy, and re-run it.
+  The copy's first frontmatter line is a comment naming the source note by file
+  name only, never its vault folders; the import refuses to replace an essay
+  from a differently named note, and refuses while the vault holds two notes
+  with the same file name.
 - `getPublishedEssays()` in `src/lib/writing.ts` is the only way pages, the
   feed and the palette read essays. Keep it that way.
 

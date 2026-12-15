@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { convertNote, slugFromFileName, sourceHash, sourceOf } from '../../src/lib/essay-import';
+import { convertNote, slugFromFileName, sourceOf } from '../../src/lib/essay-import';
 import { checkRawDates, essaySchema } from '../../src/lib/essay-schema';
 
 const BODY = 'An opening paragraph.\n\n## What worked\n\n1. **A point.** With a [link](https://example.com/).\n';
@@ -101,19 +101,17 @@ describe('convertNote', () => {
     expect(fm).toMatch(/^tags: \["agents"\]$/m);
   });
 
-  it('records which note it came from, in a comment the build ignores, without its folders', async () => {
+  it('records only the note\'s file name, in a comment the build ignores', async () => {
     const { markdown } = await convertNote(note(), 'Working with Agents.md');
-    expect(sourceOf(markdown)).toEqual({ note: 'Working with Agents.md', hash: sourceHash('Working with Agents.md') });
-    const nested = (await convertNote(note(), 'Working with Agents.md', 'Client Work/Writing/Working with Agents.md')).markdown;
-    expect(nested.split('\n')[1]).not.toContain('Client Work');
-    expect(sourceOf(nested)).toEqual({ note: 'Working with Agents.md', hash: sourceHash('Client Work/Writing/Working with Agents.md') });
-    expect(sourceHash('Client Work/Writing/Working with Agents.md')).not.toBe(sourceHash('Other/Working with Agents.md'));
+    expect(markdown.split('\n')[1]).toBe('# imported from vault note "Working with Agents.md"; edit it there and re-run scripts/import-essay.mjs');
+    expect(sourceOf(markdown)).toEqual({ note: 'Working with Agents.md' });
     expect(sourceOf('---\ntitle: "Hand-written"\n---\nBody\n')).toBeNull();
   });
 
-  it('still reads the folder path that earlier imports recorded', async () => {
-    const old = '---\n# imported from vault note "Projects/Writing/Working With Agents.md"; edit it there and re-run scripts/import-essay.mjs\ntitle: "x"\n---\n';
-    expect(sourceOf(old)).toEqual({ note: 'Working With Agents.md', hash: sourceHash('Projects/Writing/Working With Agents.md') });
+  it('still reads the forms earlier imports recorded, as the same note name', () => {
+    const line = (recorded: string) => `---\n# imported from vault note ${recorded}; edit it there and re-run scripts/import-essay.mjs\ntitle: "x"\n---\n`;
+    expect(sourceOf(line('"Projects/Writing/Working With Agents.md"'))).toEqual({ note: 'Working With Agents.md' });
+    expect(sourceOf(line('"Working With Agents.md" (path hash 0123456789ab)'))).toEqual({ note: 'Working With Agents.md' });
   });
 
   it('refuses tags that are not a list of text, so ai-generated cannot slip through', async () => {
