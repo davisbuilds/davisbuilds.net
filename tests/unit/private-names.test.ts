@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkCanaries, checkScopes, findNames, findPrivateNames, parseNamesFile, scannable, scanTargets } from '../../scripts/lib/private-names.mjs';
+import { checkCanaries, checkScopes, contentControl, findNames, findPrivateNames, parseNamesFile, scannable, scanTargets } from '../../scripts/lib/private-names.mjs';
 
 describe('findNames', () => {
   const texts: [string, string][] = [
@@ -11,8 +11,8 @@ describe('findNames', () => {
     expect(findNames(texts, ['secret-tool'])).toEqual(['index.html: secret-tool']);
   });
 
-  it('ignores a name inside a longer word or a spaced display name', () => {
-    expect(findNames(texts, ['tool', 'tools', 'widget-ai'])).toEqual([]);
+  it('ignores a name inside a longer word', () => {
+    expect(findNames(texts, ['tool', 'tools'])).toEqual([]);
   });
 
   it('finds a name at the end of a sentence or after a dot', () => {
@@ -21,21 +21,70 @@ describe('findNames', () => {
   });
 });
 
+describe('display forms of a multi-word name', () => {
+  const forms = ['Widget Forge', 'WidgetForge', 'widget_forge', 'WIDGET-FORGE', 'widget\nforge'];
+
+  it('finds a name of two or more words, 8 or more letters joined, written with any separator or none, in any case', () => {
+    for (const form of forms) expect(findNames([['x.html', `<h3>${form}</h3>`]], ['widget-forge'])).toEqual(['x.html: widget-forge']);
+    expect(findNames([['about.html', 'The Widget AI app.']], ['widget-ai'])).toEqual(['about.html: widget-ai']);
+    expect(findNames([['x.md', 'see a_team_player']], ['a-team-player'])).toEqual(['x.md: a-team-player']);
+  });
+
+  it('still needs whole words, so a longer word or a different split does not match', () => {
+    expect(findNames([['x.html', 'Widget Forger, widgets forge, my-widget-forge-kit']], ['widget-forge'])).toEqual([]);
+  });
+
+  it('finds a display name whose words are separated by a run of whitespace', () => {
+    expect(findNames([['x.html', '<h3>Widget  Forge</h3>'], ['y.html', 'Widget\n    Forge']], ['widget-forge'])).toEqual(['x.html: widget-forge', 'y.html: widget-forge']);
+  });
+
+  it('counts only letters toward the length that enables display forms', () => {
+    expect(findNames([['x.md', 'the release 2026 updates']], ['release-2026'])).toEqual([]);
+    expect(findNames([['x.md', 'see release-2026']], ['release-2026'])).toEqual(['x.md: release-2026']);
+  });
+
+  it('still finds the name exactly as written, whatever its separators', () => {
+    expect(findNames([['x.md', 'see widget--forge'], ['y.md', 'widget-_-forge']], ['widget--forge', 'widget-_-forge'])).toEqual(['x.md: widget--forge', 'y.md: widget-_-forge']);
+  });
+
+  it('matches a short multi-word name, or a single word, only as written', () => {
+    expect(findNames([['x.md', 'Go Kit and gokit, to do, todo']], ['go-kit', 'to-do'])).toEqual([]);
+    expect(findNames([['x.md', 'built with go-kit']], ['go-kit'])).toEqual(['x.md: go-kit']);
+    expect(findNames([['x.md', 'Note Book and note_book']], ['notebook'])).toEqual([]);
+  });
+});
+
 describe('scannable', () => {
-  it('reads the site text but not demo files copied from the oneshots repository', () => {
+  it('reads the site text but not demo files copied from the oneshots and game repositories', () => {
     expect(scannable('index.html')).toBe(true);
     expect(scannable('oneshots/some-run/index.html')).toBe(true);
     expect(scannable('oneshots/some-run/files/src/app.js')).toBe(false);
+    expect(scannable('games/some-game/index.html')).toBe(true);
+    expect(scannable('games/some-game/play/index.html')).toBe(true);
+    expect(scannable('games/some-game/files/index.html')).toBe(false);
     expect(scannable('images/plate.png')).toBe(false);
   });
 });
 
 describe('scanTargets', () => {
   it('scans built paths as well as text, so a private name in a file name is caught', () => {
-    const built = ['index.html', 'images/secret-tool.png', 'oneshots/run/files/secret-tool.js'];
+    const built = ['index.html', 'images/secret-tool.png', 'oneshots/run/files/other-tool.js', 'games/game/files/third-tool.js'];
     const targets = scanTargets(built, () => 'nothing here');
     expect(targets.map(([label]: [string, string]) => label)).toEqual(['index.html', 'built paths']);
-    expect(findNames(targets, ['secret-tool'])).toEqual(['built paths: secret-tool']);
+    expect(findNames(targets, ['secret-tool', 'other-tool', 'third-tool'])).toEqual(['built paths: secret-tool', 'built paths: other-tool', 'built paths: third-tool']);
+  });
+});
+
+describe('the positive control', () => {
+  const built = ['index.html', 'llms.txt', 'oneshots/some-run/index.html', 'oneshots/some-run/files/index.html'];
+
+  it('finds a public name in file contents', () => {
+    const targets = scanTargets(built, (f: string) => (f === 'llms.txt' ? 'Demos from the oneshots repository.' : ''));
+    expect(contentControl(targets, ['oneshots'])).toEqual(['llms.txt: oneshots']);
+  });
+
+  it('is not satisfied by built paths alone, so a scan that read nothing fails it', () => {
+    expect(contentControl(scanTargets(built, () => ''), ['oneshots'])).toEqual([]);
   });
 });
 
@@ -116,10 +165,58 @@ describe('explicit published application brands', () => {
     expect(findPrivateNames(texts, ['approved-widget'], apps)).toEqual(texts.map(([file]) => `${file}: approved-widget`));
   });
 
+  it('permits a display form of the approved brand, while every form stays guarded in destinations', () => {
+    expect(findPrivateNames([['index.html', '<h3>Approved Widget</h3>']], ['approved-widget'], apps)).toEqual([]);
+    expect(findPrivateNames([['index.html', '<a href="https://github.com/example/approved_widget">Source</a>']], ['approved-widget'], apps)).toEqual(['index.html: approved-widget']);
+    expect(findPrivateNames([['built paths', 'images/ApprovedWidget.png']], ['approved-widget'], apps)).toEqual(['built paths: approved-widget']);
+  });
+
   it('requires explicit permission and a live URL, and matches only the complete brand', () => {
     const texts: [string, string][] = [['index.html', 'approved-widget secret-tool approved-widget-internal']];
     expect(findPrivateNames(texts, ['approved-widget'], [{ ...base, url: apps[0].url }])).toEqual(['index.html: approved-widget']);
     expect(findPrivateNames(texts, ['approved-widget'], [{ ...base, publishedBrand: true }])).toEqual(['index.html: approved-widget']);
     expect(findPrivateNames(texts, ['approved-widget-internal', 'secret-tool'], apps)).toEqual(['index.html: approved-widget-internal', 'index.html: secret-tool']);
+  });
+});
+
+describe('a product named without a link', () => {
+  const named = [{ name: 'Widget AI', kind: 'in development', description: 'A synthetic app.', publishedName: true }];
+
+  it('permits only its display name', () => {
+    expect(findPrivateNames([['index.html', '<h3>Widget AI</h3> secret-tool']], ['widget-ai', 'secret-tool'], named)).toEqual(['index.html: secret-tool']);
+  });
+
+  it('permits only the display text itself, so the slug or another form in ordinary text is still found', () => {
+    expect(findPrivateNames([['llms.txt', '- Widget AI: in development. Source repository: widget-ai']], ['widget-ai'], named)).toEqual(['llms.txt: widget-ai']);
+    expect(findPrivateNames([['index.html', '<p>WidgetAI and Widget AI</p>']], ['widget-ai'], named)).toEqual(['index.html: widget-ai']);
+  });
+
+  it('guards every destination and built path that names it', () => {
+    expect(findPrivateNames([
+      ['index.html', '<a href="https://example.com/widget-ai">Widget AI</a>'],
+      ['plain.txt', 'Source: example/widgetai'],
+      ['built paths', 'images/widget_ai.png'],
+    ], ['widget-ai'], named)).toEqual(['index.html: widget-ai', 'plain.txt: widget-ai', 'built paths: widget-ai']);
+  });
+
+  it('does not exempt the display text inside a link destination', () => {
+    const spaced = [{ name: 'Widget Forge', kind: 'web', description: 'A synthetic app.', publishedName: true }];
+    expect(findPrivateNames([['index.html', '<a href="/source/Widget Forge/">Widget Forge</a>']], ['widget-forge'], spaced)).toEqual(['index.html: widget-forge']);
+  });
+
+  it('scans complete destination values, spaces included, before exempting the display text', () => {
+    const spaced = [{ name: 'Widget Forge', kind: 'web', description: 'A synthetic app.', publishedName: true }];
+    expect(findPrivateNames([
+      ['app.js', 'const u = "/assets/Widget Forge";'],
+      ['style.css', ".x { background: url('/img/Widget Forge.png') }"],
+      ['page.html', "<img src='/img/Widget Forge.png'>"],
+      ['ok.html', '<h3>Widget Forge</h3><a href="/workshop/">Workshop</a>'],
+      ['between.html', '<a class="card" href="/apps/"><h3>Widget Forge</h3><span class="kind">web / app</span></a>'],
+    ], ['widget-forge'], spaced)).toEqual(['app.js: widget-forge', 'style.css: widget-forge', 'page.html: widget-forge']);
+  });
+
+  it('needs the explicit flag', () => {
+    const unflagged = [{ name: 'Widget AI', kind: 'in development', description: 'A synthetic app.' }];
+    expect(findPrivateNames([['index.html', '<h3>Widget AI</h3>']], ['widget-ai'], unflagged)).toEqual(['index.html: widget-ai']);
   });
 });

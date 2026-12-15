@@ -100,8 +100,9 @@ export function urlFor(file) {
  * Check a release: `current` names it, the server re-hashes it against its
  * manifest, and (`served`) the server fetches every file from its own nginx
  * and compares it with the manifest. With `publicCheck`, every file
- * served at the public hostname must also match the local snapshot; the
- * proxy's bot challenge blocks that for scripted clients, so it's opt-in.
+ * served at the public hostname must also match the local snapshot, and each
+ * demo page must carry the sandbox policy header; the proxy's bot challenge
+ * blocks that for scripted clients, so it's opt-in.
  */
 export async function verifyRelease(id, { served = true, publicCheck = false, log = console.log } = {}) {
   const problems = [];
@@ -117,18 +118,46 @@ export async function verifyRelease(id, { served = true, publicCheck = false, lo
   if (publicCheck) {
     const local = path.join(SNAPSHOTS, id, MANIFEST);
     if (!existsSync(local)) throw new Error(`no local snapshot for ${id} (${local}), so there's nothing to compare the served files with`);
-    const entries = [...readManifest(local)];
-    let checked = 0;
-    for (let i = 0; i < entries.length; i += 8) {
-      await Promise.all(entries.slice(i, i + 8).map(async ([file, hash]) => {
-        const url = urlFor(file);
-        const res = await fetch(url, { headers: { 'accept-encoding': 'identity' }, signal: AbortSignal.timeout(30_000) });
-        const got = sha256(Buffer.from(await res.arrayBuffer()));
-        if (!res.ok || got !== hash) problems.push(`${url}: ${res.status}${res.ok ? ', content differs' : ''}`);
-        checked++;
-      }));
-    }
-    log(`served files: ${checked - problems.filter((p) => p.startsWith('http')).length} of ${checked} match`);
+    problems.push(...await checkServedFiles([...readManifest(local)], { log }));
   }
+  return problems;
+}
+
+const DEMO_PAGE = /^(oneshots|games)\/[^/]+\/files\/.+\.html?$/i;
+
+// WHY: Only the server's header can sandbox a demo opened directly: a <meta>
+// policy can't carry the sandbox directive. Repeated headers arrive joined by
+// commas and every policy is enforced, so the flags each allows intersect;
+// within one policy a browser reads only the first sandbox directive.
+function sandboxProblem(header) {
+  const policies = (header ?? '').split(',').map((policy) => policy.split(';').map((d) => d.trim().split(/\s+/)).find((d) => d[0]?.toLowerCase() === 'sandbox')).filter(Boolean);
+  if (!policies.length) return 'no sandbox in its Content-Security-Policy header';
+  const allowed = policies.map((d) => new Set(d.slice(1).map((t) => t.toLowerCase()))).reduce((a, b) => new Set([...a].filter((t) => b.has(t))));
+  if (!allowed.has('allow-scripts')) return "its sandbox blocks scripts, so the demo can't run";
+  if (allowed.size > 1) return `its sandbox allows ${[...allowed].join(' ')}, not only scripts`;
+  return null;
+}
+
+/**
+ * Fetch every manifest entry from PUBLIC_ORIGIN and compare it with its hash.
+ * A demo page must also arrive with the sandbox policy header.
+ */
+export async function checkServedFiles(entries, { fetch = globalThis.fetch, log = console.log } = {}) {
+  const problems = [];
+  let bad = 0;
+  for (let i = 0; i < entries.length; i += 8) {
+    await Promise.all(entries.slice(i, i + 8).map(async ([file, hash]) => {
+      const url = urlFor(file);
+      const res = await fetch(url, { headers: { 'accept-encoding': 'identity' }, signal: AbortSignal.timeout(30_000) });
+      const got = sha256(Buffer.from(await res.arrayBuffer()));
+      const found = [];
+      if (!res.ok || got !== hash) found.push(`${url}: ${res.status}${res.ok ? ', content differs' : ''}`);
+      const sandbox = res.ok && DEMO_PAGE.test(file) ? sandboxProblem(res.headers.get('content-security-policy')) : null;
+      if (sandbox) found.push(`${url}: ${sandbox}`);
+      if (found.length) bad++;
+      problems.push(...found);
+    }));
+  }
+  log(`served files: ${entries.length - bad} of ${entries.length} match`);
   return problems;
 }

@@ -272,6 +272,21 @@ describe('demo file set', () => {
     await expectRejected(page(`<!doctype html><!-- x --!>${script} -->`), /content before its <head>/);
     await expectRejected(page(`<!doctype html><html><!-->${script}-->`), /content before its <head>/);
   });
+  it('rejects a page whose edits would end a comment before <head> early and push the policy into <body>', async () => {
+    const link = '<link rel="stylesheet" href="x.css">';
+    const css = '--><img src=//e.ee/x>';
+    expect(`<style>${css}</style>`.length).toBe(link.length);
+    await expectRejected(badRun(manifest('bad'), {
+      'bad/index.html': `<!doctype html>\n<!-- ${link} -->\n<html><head><meta charset="utf-8">${link}<title>t</title></head><body><p>ok</p></body></html>`,
+      'bad/x.css': css,
+    }), /policy would not be in the parsed <head>/);
+    const script = '<script src="a.js"></script>';
+    const body = '-->'.padEnd(script.length - '<script></script>'.length, 'x');
+    await expectRejected(badRun(manifest('bad'), {
+      'bad/index.html': `<!doctype html>\n<!-- ${script} -->\n<html><head><meta charset="utf-8">${script}</head><body><p>ok</p></body></html>`,
+      'bad/a.js': body,
+    }), /policy would not be in the parsed <head>/);
+  });
   it('control: accepts well-formed comments, a BOM, an uppercase doctype and <html> attributes before <head>', async () => {
     for (const pre of ['\uFEFF<!DOCTYPE html>', '<!doctype html><!-- a <script> in a comment --><html lang="en">\n<!-- and here -->\n']) {
       const { root } = makeRuns({ 'good/index.html': `${pre}<head><meta charset="utf-8"></head><body><p>ok</p></body></html>` });
@@ -502,6 +517,30 @@ describe('stats and layout', () => {
       const slots = wideCards(n).reduce((sum, w) => sum + (w ? 2 : 1), 0);
       expect(slots % 3, `n=${n}`).toBe(0);
     }
+  });
+});
+
+describe('preview images', () => {
+  it('rejects two previews whose names become the same file, naming both', async () => {
+    await expectRejected(badRun(manifest('bad'), { 'bad/preview/Shot 1.webp': WEBP, 'bad/preview/shot_1.webp': WEBP }), /"Shot 1\.webp" and "shot_1\.webp" would both be written as preview-shot-1\.webp/);
+  });
+
+  it('control: distinct names keep one file each', async () => {
+    const { opts } = makeRuns({ 'good/preview/Shot 1.webp': WEBP, 'good/preview/shot 2.webp': WEBP });
+    const data = await syncOneshots(opts);
+    expect(data.runs[0].previews.map((p) => p.file)).toEqual(['preview-shot-1.webp', 'preview-shot-2.webp']);
+  });
+});
+
+describe('runs that moved to Games', () => {
+  it('keep their run but publish no demo files, since their URLs redirect', async () => {
+    const { opts } = makeRuns({ 'moved/run.toml': manifest('moved'), 'moved/index.html': PAGE, 'moved/preview/hero.webp': WEBP });
+    const data = await syncOneshots({ ...opts, moved: new Set(['moved']) });
+    expect(data.runs.map((r) => r.slug)).toEqual(['good', 'moved']);
+    expect(existsSync(path.join(opts.publicDir, 'good/files/index.html'))).toBe(true);
+    expect(existsSync(path.join(opts.publicDir, 'moved'))).toBe(false);
+    const files = JSON.parse(readFileSync(path.join(opts.generatedDir, 'demo-files.json'), 'utf8')).files;
+    expect(Object.keys(files)).toEqual(['good/index.html']);
   });
 });
 

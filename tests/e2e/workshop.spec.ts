@@ -1,6 +1,8 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { contentControl, findPrivateNames, scanTargets } from '../../scripts/lib/private-names.mjs';
+import { files } from '../../scripts/lib/release.mjs';
 import { APPS, PARTS } from '../../src/data/parts';
 
 const fixture = JSON.parse(readFileSync('tests/fixtures/github/repos.json', 'utf8')) as {
@@ -8,13 +10,6 @@ const fixture = JSON.parse(readFileSync('tests/fixtures/github/repos.json', 'utf
   repos: { name: string; private: boolean; created_at: string; pushed_at: string }[];
 };
 const repo = (name: string) => fixture.repos.find((r) => r.name === name)!;
-
-function files(dir: string): string[] {
-  return readdirSync(dir).flatMap((f) => {
-    const p = join(dir, f);
-    return statSync(p).isDirectory() ? files(p) : [p];
-  });
-}
 
 test.describe('Workshop', () => {
   test('every part row carries its created and last-push dates from the GitHub read', async ({ page }) => {
@@ -105,21 +100,19 @@ test.describe('Workshop', () => {
   });
 });
 
-// WHY: The real private-name check runs at deploy time against the production
-// build (scripts/lib/private-names.mjs), since the names can't be listed here.
-// This one holds the fixture build to the same rule for the fixture's
-// private repository.
-test.describe('the fixture private repository never reaches the build', () => {
-  const text = files('dist')
-    .filter((f) => /\.(html|xml|txt|json|js|css|md)$/.test(f))
-    .map((f) => [f, readFileSync(f, 'utf8').toLowerCase()] as const);
+// WHY: The deploy runs this scan over the production build with names it can't
+// list here. Over the fixture build, a public part name is its positive control
+// and a fixture run's title stands in for a private name, so a scan that reads
+// nothing, or skips the pages, fails here.
+test.describe("the deploy's private-name scan over the fixture build", () => {
+  const texts = scanTargets(files('dist'), (f: string) => readFileSync(join('dist', f), 'utf8'));
 
-  test('control: the scan sees public part names and the Habits AI display name', () => {
-    expect(text.length).toBeGreaterThan(10);
-    expect(text.some(([, t]) => t.includes('fetchmd'))).toBe(true);
-    expect(text.some(([, t]) => t.includes('habits ai'))).toBe(true);
+  test('control: it reads the pages, and reports a planted name written as a display name', () => {
+    expect(contentControl(texts, ['fetchmd'])).toEqual(expect.arrayContaining(['index.html: fetchmd', 'workshop/index.html: fetchmd']));
+    expect(findPrivateNames(texts, ['fixture-film'])).toEqual(expect.arrayContaining(['index.html: fixture-film', 'workshop/index.html: fixture-film', 'llms.txt: fixture-film']));
   });
-  test('no "fixture-private-repo" anywhere in dist/', () => {
-    expect(text.filter(([, t]) => t.includes('fixture-private-repo')).map(([f]) => f)).toEqual([]);
+
+  test('it finds no trace of the fixture private repository', () => {
+    expect(findPrivateNames(texts, ['fixture-private-repo', 'fixture-film']).filter((hit: string) => hit.endsWith(': fixture-private-repo'))).toEqual([]);
   });
 });

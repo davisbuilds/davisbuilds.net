@@ -54,19 +54,34 @@ export function publicNames() {
 
 // WHY: Token boundaries prevent a short project name from matching an unrelated longer word.
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-export const tokenRe = (name) => new RegExp(`(?<![a-z0-9_-])${escape(name)}(?![a-z0-9_-])`, 'i');
+const words = (name) => name.split(/[-_\s]+/).filter(Boolean);
+// WHY: A multi-word name is published as a display name too ("Foo Bar",
+// "FooBar"). Only names of 8 or more letters joined get those forms, so a
+// short pair of common words ("to-do") can't match ordinary prose.
+const LOOSE_MIN = 8;
+const isLoose = (name) => words(name).length > 1 && words(name).join('').replace(/[^a-z]/gi, '').length >= LOOSE_MIN;
+export const tokenRe = (name) => {
+  const body = isLoose(name) ? `(?:${escape(name)}|${words(name).map(escape).join('(?:[-_]|\\s+)?')})` : escape(name);
+  return new RegExp(`(?<![a-z0-9_-])${body}(?![a-z0-9_-])`, 'i');
+};
+const key = (name) => words(name.toLowerCase()).join('');
 
 // WHY: Built files whose text is the site's own. Demo files are copied verbatim from
-// the public oneshots repository, where an ordinary word or variable name that
-// happens to match a project name is code, not a mention.
-const isDemoFile = (file) => /^oneshots\/[^/]+\/files\//.test(file);
+// public repositories (oneshots, and each game's), whose changes the pin bump
+// review reads; an ordinary word or variable name there that happens to match
+// a project name is code, not a mention. Their paths are still scanned.
+const isDemoFile = (file) => /^(oneshots|games)\/[^/]+\/files\//.test(file);
 export const scannable = (file) => /\.(html|xml|txt|json|js|css|md|svg)$/.test(file) && !isDemoFile(file);
+
+const BUILT_PATHS = 'built paths';
 
 // WHY: File paths also reach the public deployment and can disclose names independently of file contents.
 export const scanTargets = (built, read) => [
   ...built.filter(scannable).map((f) => [f, read(f)]),
-  ['built paths', built.filter((f) => !isDemoFile(f)).join('\n')],
+  [BUILT_PATHS, built.join('\n')],
 ];
+
+export const contentControl = (texts, names) => findNames(texts.filter(([file]) => file !== BUILT_PATHS), names);
 
 export function findNames(texts, names) {
   const hits = [];
@@ -77,13 +92,37 @@ export function findNames(texts, names) {
   return hits;
 }
 
+const destinationsIn = (text) => [
+  // WHY: HTML tag boundaries keep a standalone approved name from being interpreted as a path.
+  ...(text.match(/(?:[a-z0-9._~@%:+-]*[\/\\])+[a-z0-9._~@%:+/\\-]+/gi) ?? []),
+  ...(text.match(/(?:[a-z0-9_~@%+-]+\.)+[a-z0-9_~@%+-]+/gi) ?? []),
+  ...(text.match(/(?:https?:\/\/|\/\/|\b(?:[a-z0-9-]+\.)+[a-z]{2,}[/:])[^\s<>"'`\)\]]+/gi) ?? []),
+  ...Array.from(text.matchAll(/\b(?:href|src|action)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi), (m) => m[1] ?? m[2] ?? m[3]),
+  ...Array.from(text.matchAll(/\]\(([^)\s]+)/g), (m) => m[1]),
+  // WHY: Complete quoted and url() values, so a destination with a space in it is read whole.
+  // No < or >: a quote closing one attribute and one opening the next enclose markup, not a value.
+  ...Array.from(text.matchAll(/(["'`])((?:(?!\1)[^\n<>])*[\/\\](?:(?!\1)[^\n<>])*)\1/g), (m) => m[2]),
+  ...Array.from(text.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi), (m) => m[2]),
+].join('\n');
+
 // WHY: Application brands may be deliberately published without publishing source.
 // Scope and canary validation still happen in privateNames before this scan.
 export function findPrivateNames(texts, names, apps = APPS) {
-  const brands = apps.filter((app) => app.publishedBrand === true && app.url);
-  const approved = new Map(brands.map((app) => [app.name.toLowerCase(), app.url]));
-  const ordinary = names.filter((name) => !approved.has(name.toLowerCase()));
+  const named = new Map(apps.filter((app) => app.publishedName === true).map((app) => [key(app.name), app.name]));
+  const approved = new Map(apps.filter((app) => app.publishedBrand === true && app.url).map((app) => [app.name.toLowerCase(), app.url]));
+  const ordinary = names.filter((name) => !approved.has(name.toLowerCase()) && !named.has(key(name)));
   const hits = findNames(texts, ordinary);
+  for (const name of names.filter((name) => !approved.has(name.toLowerCase()) && named.has(key(name)))) {
+    // WHY: Only the approved display text itself is exempt; the slug or any other
+    // form of the name in the same text is still a mention.
+    const display = named.get(key(name));
+    const guarded = texts.map(([file, content]) => {
+      if (file === BUILT_PATHS) return [file, content];
+      const destinations = destinationsIn(content.replace(/\\\//g, '/'));
+      return [file, [content.replaceAll(display, ' '), destinations].join('\n')];
+    });
+    hits.push(...findNames(guarded, [name]));
+  }
   for (const name of names.filter((name) => approved.has(name.toLowerCase()))) {
     // WHY: An approved display name is not permission to expose a source URL,
     // another host, or a build path. Only the curated live destination is OK.
@@ -95,15 +134,7 @@ export function findPrivateNames(texts, names, apps = APPS) {
         const boundary = (c) => c === undefined || /[\s<>"'`()[\]]/.test(c);
         return boundary(full[offset - 1]) && boundary(full[offset + url.length]) ? '' : url;
       });
-      const destinations = [
-        // WHY: HTML tag boundaries keep a standalone approved name from being interpreted as a path.
-        ...(normalized.match(/(?:[a-z0-9._~@%:+-]*[\/\\])+[a-z0-9._~@%:+/\\-]+/gi) ?? []),
-        ...(normalized.match(/(?:[a-z0-9_~@%+-]+\.)+[a-z0-9_~@%+-]+/gi) ?? []),
-        ...(normalized.match(/(?:https?:\/\/|\/\/|\b(?:[a-z0-9-]+\.)+[a-z]{2,}[/:])[^\s<>"'`\)\]]+/gi) ?? []),
-        ...Array.from(normalized.matchAll(/\b(?:href|src|action)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi), (m) => m[1] ?? m[2] ?? m[3]),
-        ...Array.from(normalized.matchAll(/\]\(([^)\s]+)/g), (m) => m[1]),
-      ];
-      return [file, file === 'built paths' ? content : destinations.join('\n')];
+      return [file, file === BUILT_PATHS ? content : destinationsIn(normalized)];
     });
     hits.push(...findNames(protectedTexts, [name]));
   }

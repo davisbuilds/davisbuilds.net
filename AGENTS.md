@@ -47,7 +47,12 @@ everything here builds and tests without them; only a deploy needs `private/`.
   `pnpm-workspace.yaml`; pnpm 11 ignores the `package.json` `pnpm` field.
 - **Deploys are manual and owner-only** (`scripts/deploy.mjs` deploys
   `origin/main`, `scripts/rollback.mjs` restores the previous release; the
-  private runbook has the procedure). Merging to `main` doesn't deploy.
+  private runbook has the procedure). Merging to `main` doesn't deploy. A
+  deploy first confirms that the required checks (the final job of each
+  workflow that runs on a push to `main`) succeeded in a push run of exactly
+  the commit it ships; `--allow-untested` skips that. A branch has no such
+  run (its pull-request runs test its merge into `main`), so
+  `--allow-branch` needs `--allow-untested` too.
 
 ## Implementation Guardrails
 
@@ -145,7 +150,9 @@ everything here builds and tests without them; only a deploy needs `private/`.
 - A game that began as a oneshot keeps its run in the oneshots stats and the
   autonomy plot, whose point links to the game. It leaves the oneshots cards,
   Home, the Workshop mosaic and the oneshots part of `llms.txt`, and its old
-  `/oneshots/<slug>/` and `/play/` URLs redirect to `/games/<slug>/`.
+  `/oneshots/<slug>/` and `/play/` URLs redirect to `/games/<slug>/`. The
+  oneshots sync writes no demo files for it, so its demo is served (and
+  played by `check-demos`) only under `/games/`.
 
 ## Workshop
 
@@ -157,7 +164,11 @@ everything here builds and tests without them; only a deploy needs `private/`.
   vhost's `/projects/` redirect keep working until the vhost is updated.
 - A `publishedBrand` exception needs the owner's explicit permission and
   publishes only that display name and curated live URL, never source URLs;
-  other destinations and built paths stay guarded.
+  other destinations and built paths stay guarded. `publishedName` is the
+  same permission for a product with no link (Habits AI): only the display
+  name. The deploy scan matches a private name of two or more words (8 or
+  more letters joined) in any case and with a hyphen, underscore, space or
+  nothing between the words, so an unapproved display name fails it.
 - Dates come from GitHub (`src/lib/github.ts`), never from the file. A part
   that isn't a public repository fails the production build; fixture builds
   read `tests/fixtures/github/repos.json`.
