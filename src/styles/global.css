@@ -86,9 +86,9 @@ img { display: block; max-width: 100%; }
   transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease;
 }
 .keycap:active { transform: translateY(1.5px); box-shadow: var(--key-active); }
-.keycap.on, .keycap[aria-pressed="true"] { background: var(--signal); color: #fff; border-color: var(--signal); box-shadow: 0 2px 0 var(--agent-dark); }
-.keycap.subtle { color: var(--muted); }
-.keycap.subtle:hover { color: var(--ink); border-color: var(--line-hi); }
+.keycap.on, .keycap[aria-pressed="true"] { background: var(--signal); color: var(--on-signal); border-color: var(--signal); box-shadow: 0 2px 0 var(--signal-edge); }
+.keycap.subtle:not([aria-pressed="true"]) { color: var(--muted); }
+.keycap.subtle:not([aria-pressed="true"]):hover { color: var(--ink); border-color: var(--line-hi); }
 
 .masthead {
   display: flex;
@@ -523,6 +523,7 @@ img { display: block; max-width: 100%; }
 .meta dt { color: var(--oled-muted); text-transform: uppercase; font-size: 10px; letter-spacing: 0.08em; }
 .meta dd { margin: 2px 0 0; color: var(--oled-fg); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .meta dd a { color: var(--oled-signal); text-decoration: underline; text-underline-offset: 3px; }
+.meta dd a:focus-visible { outline-color: var(--oled-signal); }
 .meta .chip { background: rgba(255, 255, 255, 0.09); color: var(--oled-ok); padding: 1px 7px; }
 .meta .chip.draft, .meta .chip.in-progress { color: var(--oled-signal); }
 .meta .bar { display: inline-flex; gap: 2.5px; vertical-align: -1px; margin-right: 6px; }
@@ -648,14 +649,15 @@ img { display: block; max-width: 100%; }
   font-size: 13px;
   text-decoration: none;
   background: var(--signal);
-  color: #fff;
+  color: var(--on-signal);
   border: 1px solid var(--signal);
   border-radius: 10px;
   padding: 12px 20px;
-  box-shadow: 0 3px 0 var(--agent-dark), 0 10px 28px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 3px 0 var(--signal-edge), 0 10px 28px rgba(0, 0, 0, 0.35);
   transition: transform 0.12s ease;
 }
 .run-btn:hover { transform: translate(-50%, calc(-50% - 2px)); }
+.run-btn:focus-visible { outline-color: var(--oled-signal); box-shadow: 0 0 0 2px var(--oled-bg), 0 3px 0 var(--signal-edge), 0 10px 28px rgba(0, 0, 0, 0.35); }
 .stage-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
 .stage-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding-top: 12px; font-family: var(--f-mono); font-size: 12px; }
 .stage-bar a { color: var(--signal); text-decoration: none; }
