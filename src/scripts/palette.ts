@@ -33,12 +33,14 @@ function render() {
           li.append(a, b);
           return li;
         })
-      : [Object.assign(document.createElement('li'), { textContent: 'No matches', ariaHidden: 'true' })]),
+      : [Object.assign(document.createElement('li'), { textContent: 'No matches' })]),
   );
   const active = shown.length ? `pal-opt-${items.indexOf(shown[sel])}` : null;
   if (active) q.setAttribute('aria-activedescendant', active);
   else q.removeAttribute('aria-activedescendant');
   q.setAttribute('aria-expanded', String(shown.length > 0));
+  if (shown.length) list.removeAttribute('aria-hidden');
+  else list.setAttribute('aria-hidden', 'true');
   if (status) status.textContent = shown.length ? '' : 'No matches';
 }
 

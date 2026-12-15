@@ -164,8 +164,10 @@ test('the command palette tells assistive technology which result is selected', 
   await expect(input).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#palette [role="status"]')).toHaveText('No matches');
   await expect(page.locator('#pal-list')).toContainText('No matches');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
   await input.fill('');
   await active();
+  await expect(page.getByRole('listbox')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(page.locator('#palette')).toBeHidden();
   await expect(input).toHaveAttribute('aria-expanded', 'false');
