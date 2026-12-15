@@ -57,8 +57,8 @@ function chart(W: number, read: HTMLElement, series: WeeklySeries, oled = false)
   const last = counts.length - 1;
   const firstDays = last > 0 ? firstWeekDays(series.start) : 7;
   const firstEnd = new Date(Date.parse(`${series.start}T00:00:00Z`) + (firstDays - 1) * 86_400_000).toISOString().slice(0, 10);
-  const span = (i: number) => (i === 0 && firstDays < 7 ? `${starts[0]} to ${firstEnd}` : `week of ${starts[i]}`);
-  const partial = (i: number) => (i === last ? 'in progress' : i === 0 && firstDays < 7 ? `partial week, ${firstDays} days` : '');
+  const partialFirst = (i: number) => i === 0 && firstDays < 7;
+  const label = (i: number) => (partialFirst(i) ? `${firstDays} days from ${starts[0]}` : `week of ${starts[i]}`);
   const peak = counts.reduce((best, v, i) => (v > counts[best] ? i : best), 0);
   const { max, step } = axisMax(counts[peak]);
   // WHY: The 10px mono labels need about six pixels per character, including commas.
@@ -67,8 +67,8 @@ function chart(W: number, read: HTMLElement, series: WeeklySeries, oled = false)
   const y = (v: number) => T + ph - (v / max) * ph;
 
   const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' });
-  const partialNote = firstDays < 7 ? `; the first week covers only ${span(0)}` : '';
-  const peakAt = peak === 0 && firstDays < 7 ? `from ${span(0)}` : `in the ${span(peak)}`;
+  const partialNote = partialFirst(0) ? `; the first week covers only ${starts[0]} to ${firstEnd}` : '';
+  const peakAt = partialFirst(peak) ? `from ${starts[0]} to ${firstEnd}` : `in the week of ${starts[peak]}`;
   root.setAttribute('aria-label', `Bar chart of GitHub contributions in Sunday-to-Saturday weeks: ${counts.length} weeks from ${starts[0]} through the week of ${starts[last]}, which is in progress${partialNote}. Peak: ${fmt(counts[peak])} ${peakAt}.`);
   const pattern = svg('pattern', { id: 'hatch', width: 4, height: 4, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, svg('defs', {}, root));
   svg('rect', { width: 2, height: 4, fill: sig }, pattern);
@@ -79,7 +79,7 @@ function chart(W: number, read: HTMLElement, series: WeeklySeries, oled = false)
   }
   counts.forEach((v, i) => {
     const h = (v / max) * ph;
-    const fill = partial(i) ? 'url(#hatch)' : i === peak ? sig : ink;
+    const fill = i === last || partialFirst(i) ? 'url(#hatch)' : i === peak ? sig : ink;
     const gap = bw < 6 ? 0.5 : 1;
     svg('rect', { class: 'bar', x: (L + i * bw + gap).toFixed(1), y: (T + ph - h).toFixed(1), width: (bw - 2 * gap).toFixed(1), height: h.toFixed(1), fill }, root);
   });
@@ -101,7 +101,7 @@ function chart(W: number, read: HTMLElement, series: WeeklySeries, oled = false)
   const tag = svg('text', { class: 'tag', 'text-anchor': 'middle' }, cross);
 
   const verb = matchMedia('(hover: hover)').matches ? 'hover' : 'tap';
-  const idle = () => read.replaceChildren('Peak ', bold(fmt(counts[peak])), ` · ${span(peak)} · ${verb} to read any week`);
+  const idle = () => read.replaceChildren('Peak ', bold(fmt(counts[peak])), ` · ${label(peak)} · ${verb} to read any week`);
   const at = (clientX: number) => {
     const r = root.getBoundingClientRect();
     const i = Math.max(0, Math.min(counts.length - 1, Math.floor(((clientX - r.left) / r.width * W - L) / bw)));
@@ -111,8 +111,8 @@ function chart(W: number, read: HTMLElement, series: WeeklySeries, oled = false)
     tag.textContent = fmt(v); tag.setAttribute('x', String(px)); tag.setAttribute('y', String(ty + 10.5));
     tagBg.setAttribute('x', String(px - 17)); tagBg.setAttribute('y', String(ty));
     cross.setAttribute('opacity', '1');
-    const when = i === 0 && firstDays < 7 ? [bold(starts[0]), ' to ', bold(firstEnd)] : ['Week of ', bold(starts[i])];
-    read.replaceChildren(...when, ' · ', bold(fmt(v)), ` contributions${partial(i) ? ` · ${partial(i)}` : ''}`);
+    const when = partialFirst(i) ? [`${firstDays} days from `, bold(starts[0])] : ['Week of ', bold(starts[i])];
+    read.replaceChildren(...when, ' · ', bold(fmt(v)), ` contributions${i === last ? ' · in progress' : ''}`);
   };
   root.addEventListener('pointermove', (e) => at(e.clientX));
   root.addEventListener('pointerdown', (e) => at(e.clientX));

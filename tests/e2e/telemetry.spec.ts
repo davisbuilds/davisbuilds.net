@@ -69,7 +69,7 @@ test.describe('telemetry reader', () => {
       await chart.locator('svg').hover({ position: { x: (bars[i].x + bars[i].w / 2) * (svgBox.width / viewWidth), y: svgBox.height / 2 } });
       return chart.locator('[data-cross]').textContent();
     };
-    expect(await readAt(0)).toBe('2025-10-07 to 2025-10-11 · 0 contributions · partial week, 5 days');
+    expect(await readAt(0)).toBe('5 days from 2025-10-07 · 0 contributions');
     expect(await readAt(1)).toBe('Week of 2025-10-12 · 0 contributions');
     expect(await readAt(9)).toBe('Week of 2025-12-07 · 10 contributions');
     const dec = chart.locator('svg text.axis', { hasText: /^Dec$/ });
@@ -96,6 +96,17 @@ test.describe('telemetry reader', () => {
     const box = (await chart.locator('svg').boundingBox())!;
     await chart.locator('svg').click({ position: { x: box.width - 3, y: box.height / 2 } });
     await expect(chart.locator('[data-cross]')).toHaveText('Week of 2026-10-04 · 63 contributions · in progress');
+  });
+
+  test('ok: a peak in the partial first week is captioned by its days, not as a whole week', async ({ page }) => {
+    const body = JSON.parse(fixture('ok'));
+    body.sources.github.weekly_contributions.counts = Array.from({ length: 53 }, (_, i) => (i === 0 ? 99 : 1));
+    await serve(page, JSON.stringify(body));
+    await page.goto('/');
+    await page.locator('[data-oled-tab="weekly"]').click();
+    const chart = readout(page, 'weekly-contributions');
+    await expect(chart.locator('[data-cross]')).toHaveText('Peak 99 · 5 days from 2025-10-07 · hover to read any week');
+    await expect(chart.locator('svg')).toHaveAttribute('aria-label', /Peak: 99 from 2025-10-07 to 2025-10-11\.$/);
   });
 
   test('ok: at 390 px the Fleet pane shows its whole 30-day window', async ({ page }) => {
