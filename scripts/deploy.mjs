@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { ciGate, readWorkflows } from './lib/deploy-guards.mjs';
+import { ciGate, fixtureEnvSet, readWorkflows } from './lib/deploy-guards.mjs';
 import { findNames, findPrivateNames, privateNames, publicNames, scanTargets } from './lib/private-names.mjs';
 import { DEPLOY_HOST, files, ID_RE, MANIFEST, manifestOf, remote, requireServeCheck, rsyncBinary, RSYNC_SHELL, SNAPSHOTS, verifyRelease } from './lib/release.mjs';
 
@@ -34,9 +34,7 @@ const RSYNC = rsyncBinary();
 if (!values['no-http'] && !values['no-activate']) {
   try { requireServeCheck(); } catch (e) { die(e.message); }
 }
-for (const v of ['DAVISBUILDS_FIXTURES', 'DAVISBUILDS_CONTENT', 'DAVISBUILDS_ONESHOTS']) {
-  if (process.env[v]) die(`${v} is set; a release is always a production build`);
-}
+for (const v of fixtureEnvSet(process.env)) die(`${v} is set; a release is always a production build`);
 
 for (const p of ['private/tests', 'private/names.txt']) if (!existsSync(p)) die(`no ${p}; a deploy needs the private checkout's server checks and name list`);
 console.log('server config checks…');

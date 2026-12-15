@@ -5,6 +5,9 @@ import { parse } from 'yaml';
 export const ALLOW_UNTESTED = '--allow-untested';
 const CHECKS_APP = 'github-actions';
 
+export const FIXTURE_ENV = ['DAVISBUILDS_FIXTURES', 'DAVISBUILDS_CONTENT', 'DAVISBUILDS_ONESHOTS', 'DAVISBUILDS_GAMES'];
+export const fixtureEnvSet = (env) => FIXTURE_ENV.filter((v) => env[v]);
+
 export function readWorkflows(dir) {
   return readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort().map((f) => ({ file: f, text: readFileSync(path.join(dir, f), 'utf8') }));
 }

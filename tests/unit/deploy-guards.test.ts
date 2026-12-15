@@ -1,5 +1,7 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ciGate, readWorkflows, requiredChecks } from '../../scripts/lib/deploy-guards.mjs';
+import { ciGate, FIXTURE_ENV, fixtureEnvSet, readWorkflows, requiredChecks } from '../../scripts/lib/deploy-guards.mjs';
 
 const SHA = 'a'.repeat(40);
 const WORKFLOWS = [
@@ -84,5 +86,29 @@ describe('the CI gate before a deploy builds', () => {
     const { c, go } = gate([], true);
     expect(go()).toMatch(/not confirmed/);
     expect(c.calls).toEqual([]);
+  });
+});
+
+describe('the production-build guard', () => {
+  const ROOT = path.resolve(import.meta.dirname, '../..');
+  const buildInputs = [
+    ...readdirSync(path.join(ROOT, 'scripts')).filter((f) => /^sync-.*\.mjs$/.test(f)).map((f) => `scripts/${f}`),
+    'astro.config.mjs',
+    ...readdirSync(path.join(ROOT, 'src'), { recursive: true, encoding: 'utf8' }).filter((f) => /\.(ts|mjs|astro)$/.test(f) && !f.startsWith('generated')).map((f) => `src/${f}`),
+  ];
+  const read = (f: string) => readFileSync(path.join(ROOT, f), 'utf8');
+  const envReads = [...new Set(buildInputs.flatMap((f) => [...read(f).matchAll(/process\.env\.(DAVISBUILDS_\w+)/g)].map((m) => m[1])))].sort();
+  const fixtureBuild = [...new Set([...JSON.parse(read('package.json')).scripts['build:fixtures'].matchAll(/\b(DAVISBUILDS_\w+)=/g)].map((m) => m[1]))].sort();
+
+  it('control: finds the variables the build reads and the fixture build sets', () => {
+    expect(envReads).toContain('DAVISBUILDS_ONESHOTS');
+    expect(fixtureBuild).toContain('DAVISBUILDS_FIXTURES');
+  });
+
+  it('refuses every variable that points the build at fixtures', () => {
+    expect([...FIXTURE_ENV].sort()).toEqual(envReads);
+    for (const v of fixtureBuild) expect(FIXTURE_ENV).toContain(v);
+    expect(fixtureEnvSet(Object.fromEntries(envReads.map((v) => [v, 'x'])))).toEqual(FIXTURE_ENV);
+    expect(fixtureEnvSet({ DAVISBUILDS_DEPLOY_HOST: 'x', DAVISBUILDS_CONTENT: '' })).toEqual([]);
   });
 });
