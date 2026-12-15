@@ -26,7 +26,7 @@ if (!values['allow-branch']) {
   if (sha !== run('git', ['rev-parse', 'origin/main']).trim()) die('HEAD is not origin/main (pass --allow-branch to deploy it anyway)');
 }
 try {
-  console.log(ciGate({ sha, workflows: readWorkflows('.github/workflows'), api: (p) => JSON.parse(run('gh', ['api', p])), allowUntested: values['allow-untested'] }));
+  console.log(ciGate({ sha, workflows: () => readWorkflows('.github/workflows'), api: (p) => JSON.parse(run('gh', ['api', p])), allowUntested: values['allow-untested'] }));
 } catch (e) {
   die(e.message);
 }

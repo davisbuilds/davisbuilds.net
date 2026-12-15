@@ -12,11 +12,15 @@ export function readWorkflows(dir) {
   return readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort().map((f) => ({ file: f, text: readFileSync(path.join(dir, f), 'utf8') }));
 }
 
-const runsOnPushToMain = (on) => {
+const runsOnPushToMain = (on, file) => {
   if (on === 'push') return true;
   if (Array.isArray(on)) return on.includes('push');
   if (!on || typeof on !== 'object' || !('push' in on)) return false;
-  const branches = on.push?.branches;
+  const push = on.push ?? {};
+  const branches = push.branches;
+  if ('branches-ignore' in push || (branches ?? []).some((b) => /[*?[\]!+]/.test(String(b)))) {
+    throw new Error(`${file}: its push filter uses a pattern or an ignore list, so it can't tell whether the workflow runs on main`);
+  }
   return !branches || branches.includes('main');
 };
 
@@ -27,7 +31,7 @@ export function requiredChecks(workflows) {
   const names = [];
   for (const { file, text } of workflows) {
     const wf = parse(text);
-    if (!runsOnPushToMain(wf?.on)) continue;
+    if (!runsOnPushToMain(wf?.on, file)) continue;
     const jobs = Object.entries(wf.jobs ?? {});
     const needed = new Set(jobs.flatMap(([, job]) => [job?.needs ?? []].flat()));
     for (const [id, job] of jobs) {
@@ -57,12 +61,13 @@ function checkProblems(sha, names, api) {
 /**
  * Before a build: confirm every required check succeeded on exactly `sha`.
  * Returns a line to log; throws with what is missing, pending or failed, and
- * when GitHub can't be read. `api(path)` returns parsed `gh api` JSON.
+ * when GitHub can't be read. `workflows()` returns the workflow files, read
+ * only when the gate runs; `api(path)` returns parsed `gh api` JSON.
  */
 export function ciGate({ sha, workflows, api, allowUntested }) {
   const short = sha.slice(0, 7);
   if (allowUntested) return `CI: not confirmed for ${short} (${ALLOW_UNTESTED})`;
-  const names = requiredChecks(workflows);
+  const names = requiredChecks(workflows());
   let problems;
   try {
     problems = checkProblems(sha, names, api);

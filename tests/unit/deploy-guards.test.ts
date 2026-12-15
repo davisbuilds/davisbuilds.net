@@ -36,6 +36,13 @@ describe('the checks a deploy requires', () => {
     expect(requiredChecks(readWorkflows('.github/workflows'))).toEqual(['test', 'check']);
   });
 
+  it('refuse to guess when a push filter uses a pattern or an ignore list', () => {
+    const job = 'jobs:\n  a:\n    runs-on: x\n';
+    expect(() => requiredChecks([{ file: 'glob.yml', text: `on:\n  push:\n    branches: ['ma*']\n${job}` }])).toThrow(/glob\.yml/);
+    expect(() => requiredChecks([{ file: 'ignore.yml', text: `on:\n  push:\n    branches-ignore: [dev]\n${job}` }])).toThrow(/ignore\.yml/);
+    expect(requiredChecks([{ file: 'other.yml', text: `on:\n  push:\n    branches: [release]\n${job}` }, WORKFLOWS[1]])).toEqual(['check']);
+  });
+
   it('refuse to guess when no workflow runs on a push to main, or a job name is computed', () => {
     expect(() => requiredChecks([WORKFLOWS[2]])).toThrow(/no workflow/);
     expect(() => requiredChecks([{ file: 'x.yml', text: 'on: { push: { branches: [main] } }\njobs:\n  a:\n    name: ${{ matrix.os }}\n' }])).toThrow(/x\.yml/);
@@ -45,7 +52,7 @@ describe('the checks a deploy requires', () => {
 describe('the CI gate before a deploy builds', () => {
   const gate = (runs: Run[], allowUntested = false) => {
     const c = client(runs);
-    return { c, go: () => ciGate({ sha: SHA, workflows: WORKFLOWS, api: c.api, allowUntested }) };
+    return { c, go: () => ciGate({ sha: SHA, workflows: () => WORKFLOWS, api: c.api, allowUntested }) };
   };
 
   it('passes when every required check succeeded on exactly this commit', () => {
@@ -79,13 +86,17 @@ describe('the CI gate before a deploy builds', () => {
     const api = () => {
       throw new Error('gh: could not resolve host');
     };
-    expect(() => ciGate({ sha: SHA, workflows: WORKFLOWS, api, allowUntested: false })).toThrow(/couldn't read.*could not resolve host.*--allow-untested/s);
+    expect(() => ciGate({ sha: SHA, workflows: () => WORKFLOWS, api, allowUntested: false })).toThrow(/couldn't read.*could not resolve host.*--allow-untested/s);
   });
 
-  it('with --allow-untested, deploys without asking GitHub and says so', () => {
+  it('with --allow-untested, deploys without asking GitHub or reading workflows, and says so', () => {
     const { c, go } = gate([], true);
     expect(go()).toMatch(/not confirmed/);
     expect(c.calls).toEqual([]);
+    const unread = () => {
+      throw new Error('no .github/workflows');
+    };
+    expect(ciGate({ sha: SHA, workflows: unread, api: c.api, allowUntested: true })).toMatch(/not confirmed/);
   });
 });
 
