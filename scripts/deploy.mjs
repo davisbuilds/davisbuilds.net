@@ -4,7 +4,7 @@ import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } 
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ciGate, fixtureEnvSet, readWorkflows } from './lib/deploy-guards.mjs';
-import { findNames, findPrivateNames, privateNames, publicNames, scanTargets } from './lib/private-names.mjs';
+import { contentControl, findPrivateNames, privateNames, publicNames, scanTargets } from './lib/private-names.mjs';
 import { DEPLOY_HOST, files, ID_RE, MANIFEST, manifestOf, remote, requireServeCheck, rsyncBinary, RSYNC_SHELL, SNAPSHOTS, verifyRelease } from './lib/release.mjs';
 
 const { values } = parseArgs({
@@ -50,10 +50,10 @@ const fixtures = built.filter((f) => /(^|\/)fixture-/.test(f));
 if (fixtures.length) die(`dist/ contains fixture content (${fixtures[0]}); is this a fixture build?`);
 for (const f of ['index.html', '404.html']) if (!built.includes(f)) die(`dist/ has no ${f}`);
 
-// WHY: Known public repository names provide a positive control before trusting a clean private-name scan.
+// WHY: Known public repository names, found in file contents rather than paths, provide a positive control before trusting a clean private-name scan.
 const self = JSON.parse(run('gh', ['repo', 'view', '--json', 'name'])).name;
 const texts = scanTargets(built, (f) => readFileSync(path.join('dist', f), 'utf8'));
-if (!findNames(texts, publicNames()).length) die('the private-name scan found no public repository names either; it is not reading the build');
+if (!contentControl(texts, publicNames()).length) die("the private-name scan found no public repository name in any built file's contents; it is not reading the build");
 const leaks = findPrivateNames(texts, privateNames(self));
 if (leaks.length) die(`dist/ names a private project:\n  ${leaks.join('\n  ')}`);
 

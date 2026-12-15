@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkCanaries, checkScopes, findNames, findPrivateNames, parseNamesFile, scannable, scanTargets } from '../../scripts/lib/private-names.mjs';
+import { checkCanaries, checkScopes, contentControl, findNames, findPrivateNames, parseNamesFile, scannable, scanTargets } from '../../scripts/lib/private-names.mjs';
 
 describe('findNames', () => {
   const texts: [string, string][] = [
@@ -36,6 +36,19 @@ describe('scanTargets', () => {
     const targets = scanTargets(built, () => 'nothing here');
     expect(targets.map(([label]: [string, string]) => label)).toEqual(['index.html', 'built paths']);
     expect(findNames(targets, ['secret-tool'])).toEqual(['built paths: secret-tool']);
+  });
+});
+
+describe('the positive control', () => {
+  const built = ['index.html', 'llms.txt', 'oneshots/some-run/index.html', 'oneshots/some-run/files/index.html'];
+
+  it('finds a public name in file contents', () => {
+    const targets = scanTargets(built, (f: string) => (f === 'llms.txt' ? 'Demos from the oneshots repository.' : ''));
+    expect(contentControl(targets, ['oneshots'])).toEqual(['llms.txt: oneshots']);
+  });
+
+  it('is not satisfied by built paths alone, so a scan that read nothing fails it', () => {
+    expect(contentControl(scanTargets(built, () => ''), ['oneshots'])).toEqual([]);
   });
 });
 

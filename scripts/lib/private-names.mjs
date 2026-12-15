@@ -62,11 +62,15 @@ export const tokenRe = (name) => new RegExp(`(?<![a-z0-9_-])${escape(name)}(?![a
 const isDemoFile = (file) => /^oneshots\/[^/]+\/files\//.test(file);
 export const scannable = (file) => /\.(html|xml|txt|json|js|css|md|svg)$/.test(file) && !isDemoFile(file);
 
+const BUILT_PATHS = 'built paths';
+
 // WHY: File paths also reach the public deployment and can disclose names independently of file contents.
 export const scanTargets = (built, read) => [
   ...built.filter(scannable).map((f) => [f, read(f)]),
-  ['built paths', built.filter((f) => !isDemoFile(f)).join('\n')],
+  [BUILT_PATHS, built.filter((f) => !isDemoFile(f)).join('\n')],
 ];
+
+export const contentControl = (texts, names) => findNames(texts.filter(([file]) => file !== BUILT_PATHS), names);
 
 export function findNames(texts, names) {
   const hits = [];
@@ -103,7 +107,7 @@ export function findPrivateNames(texts, names, apps = APPS) {
         ...Array.from(normalized.matchAll(/\b(?:href|src|action)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi), (m) => m[1] ?? m[2] ?? m[3]),
         ...Array.from(normalized.matchAll(/\]\(([^)\s]+)/g), (m) => m[1]),
       ];
-      return [file, file === 'built paths' ? content : destinations.join('\n')];
+      return [file, file === BUILT_PATHS ? content : destinations.join('\n')];
     });
     hits.push(...findNames(protectedTexts, [name]));
   }
