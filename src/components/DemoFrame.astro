@@ -16,7 +16,7 @@ const edits = [...new Set(run.demo!.substitutions.map((s) => s.label))];
   </div>
 </div>
 <div class="stage-bar">
-  <span class="label">Runs in a sandbox: it can't touch this page, and it has no network.</span>
+  <span class="label">Runs in a sandbox: it can't touch this page, and its content policy blocks web requests to other sites.</span>
   <a href={`${base}play/`}>Open full screen ↗</a>
 </div>
 <p class="vendor-note">

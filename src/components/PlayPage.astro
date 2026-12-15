@@ -45,7 +45,7 @@ const canonical = new URL(base, Astro.site).href;
     </style>
   </head>
   <body>
-    <header class="bar"><a href={base}>← {run.title}</a><span>Sandboxed: no access to this site, no network</span></header>
+    <header class="bar"><a href={base}>← {run.title}</a><span>Sandboxed: no access to this page; web requests to other sites blocked</span></header>
     <main>
       <h1>{run.title}</h1>
       <iframe src={run.demo!.src} sandbox={DEMO_SANDBOX} title={`${run.title}, running`}></iframe>
