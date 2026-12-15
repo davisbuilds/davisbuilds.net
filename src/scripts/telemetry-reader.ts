@@ -85,11 +85,9 @@ const RENDER: Record<string, Render> = {
   },
   'agent-sessions-30d'(el, { agents }, now) {
     if (state(el, agents, now)) value(el, fmt(agentTotals(agents!).sessions_30d), true);
-    hosts(el, agents, now);
   },
   'tokens-30d'(el, { agents }, now) {
     if (state(el, agents, now)) value(el, compact.format(agentTotals(agents!).tokens_30d), true);
-    hosts(el, agents, now);
   },
   'harness-sessions'(el, { agents }, now) {
     if (!state(el, agents, now)) return;
@@ -178,9 +176,13 @@ const RENDER: Record<string, Render> = {
 
 // WHY: Show which hosts have gone quiet while their last readings still
 // contribute to the total, and which no longer count, while another host does.
-function hosts(el: HTMLElement, agents: AgentsSource | null, now: number): void {
-  const note = $(el, '[data-hosts]');
-  if (!note || !agents) return;
+function hosts(agents: AgentsSource | null, now: number): void {
+  const note = document.querySelector<HTMLElement>('[data-hosts]');
+  if (!note) return;
+  if (!agents) {
+    note.hidden = true;
+    return;
+  }
   const t = agentTotals(agents);
   const gone = agents.status === 'unavailable' ? [] : t.unavailable_hosts;
   const lines = [
@@ -200,6 +202,7 @@ function render(view: Sources, now: number): void {
     else placeholders.set(el, [...el.childNodes].map((n) => n.cloneNode(true)));
     RENDER[el.dataset.readout!]?.(el, view, now);
   }
+  hosts(view.agents, now);
   firstRender = false;
 }
 
@@ -220,8 +223,8 @@ function tick(sources: Sources, last: string): string {
   for (const el of document.querySelectorAll<HTMLElement>('[data-readout]')) {
     const github = GITHUB_READOUTS.includes(el.dataset.readout!);
     state(el, github ? view.github : view.agents, now);
-    if (!github) hosts(el, view.agents, now);
   }
+  hosts(view.agents, now);
   return last;
 }
 

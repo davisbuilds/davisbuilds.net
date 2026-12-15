@@ -28,7 +28,7 @@ test.describe('telemetry reader', () => {
     await expect(value(page, 'agent-sessions-30d')).toHaveText('287');
     await expect(value(page, 'tokens-30d')).toHaveText('4.6B');
     await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('2026-10-07 · 10m ago');
-    await expect(readout(page, 'agent-sessions-30d').locator('[data-hosts]')).toBeHidden();
+    await expect(page.locator('[data-hosts]')).toBeHidden();
     await expect(readout(page, 'harness-bars').locator('[data-bars] .yr')).toHaveText(['Codex201', 'Claude70', 'Antigravity16']);
     await expect(readout(page, 'harness-bars').locator('[data-period]')).toHaveText('by harness · 2026-09-08 to 2026-10-07 UTC');
     await expect(readout(page, 'harness-sessions').locator('.harness > div')).toHaveText(['Codex985', 'Claude Code239', 'Antigravity62']);
@@ -183,7 +183,7 @@ test.describe('telemetry reader', () => {
     const sessions = readout(page, 'agent-sessions-30d');
     await expect(sessions).toHaveClass(/is-stale/);
     await expect(sessions.locator('[data-read]')).toHaveText('2026-10-05 · 2d ago');
-    await expect(sessions.locator('[data-hosts]')).toHaveText('macbook last reported 2d ago');
+    await expect(page.locator('[data-hosts]')).toHaveText('macbook last reported 2d ago');
   });
 
   test('stale: the Workshop harness mix dims and shows its age', async ({ page }) => {
@@ -234,7 +234,7 @@ test.describe('telemetry reader', () => {
     const sessions = readout(page, 'agent-sessions-30d');
     await expect(sessions).toHaveClass(/is-stale/);
     await expect(value(page, 'agent-sessions-30d')).toHaveText('287');
-    await expect(sessions.locator('[data-hosts]')).toHaveText('macbook last reported 2d ago');
+    await expect(page.locator('[data-hosts]')).toHaveText('macbook last reported 2d ago');
   });
 
   test('a reading from the future (a slow visitor clock) says just now', async ({ page }) => {
@@ -334,7 +334,7 @@ test.describe('ages keep counting on an open page', () => {
     };
     await open(page, 'two-hosts', JSON.stringify(d));
     await page.locator('[data-oled-tab="fleet"]').click();
-    const note = readout(page, 'agent-sessions-30d').locator('[data-hosts]');
+    const note = page.locator('[data-hosts]');
     await expect(value(page, 'agent-sessions-30d')).toHaveText('300');
     await expect(note).toHaveText('mac-mini last reported 4d ago');
     await page.clock.fastForward(73 * 3_600_000);
@@ -367,7 +367,7 @@ test.describe('ages keep counting on an open page', () => {
 
   test('a quiet host\'s last report', async ({ page }) => {
     await open(page, 'stale');
-    const note = readout(page, 'agent-sessions-30d').locator('[data-hosts]');
+    const note = page.locator('[data-hosts]');
     await expect(note).toHaveText('macbook last reported 2d ago');
     await page.clock.fastForward('24:00:00');
     await expect(note).toHaveText('macbook last reported 3d ago');
