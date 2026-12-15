@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { urlFor } from '../../scripts/lib/release.mjs';
+import { checkServedFiles, sha256, urlFor } from '../../scripts/lib/release.mjs';
 
 describe('urlFor (served-file verification)', () => {
   it('maps directory indexes to their directory', () => {
@@ -12,5 +12,36 @@ describe('urlFor (served-file verification)', () => {
     expect(urlFor('oneshots/run/files/asset#x.png')).toBe('https://davisbuilds.net/oneshots/run/files/asset%23x.png');
     expect(urlFor('oneshots/run/files/a b?c%.js')).toBe('https://davisbuilds.net/oneshots/run/files/a%20b%3Fc%25.js');
     expect(urlFor('a#b/index.html')).toBe('https://davisbuilds.net/a%23b/');
+  });
+});
+
+describe('checkServedFiles (public verification)', () => {
+  const page = (body: string) => [body, sha256(Buffer.from(body))] as const;
+  const files = {
+    'index.html': page('<p>home</p>'),
+    'oneshots/run/files/index.html': page('<p>run</p>'),
+    'games/game/files/index.html': page('<p>game</p>'),
+  };
+  const entries = Object.entries(files).map(([file, [, hash]]) => [file, hash]);
+  const SANDBOX = "sandbox allow-scripts; default-src 'none'";
+  const stub = (headers: Record<string, string>) => async (url: string) => {
+    const file = Object.keys(files).find((f) => urlFor(f) === url)!;
+    const csp = file.includes('/files/') ? headers[file] : undefined;
+    return new Response(files[file as keyof typeof files][0], { headers: csp === undefined ? {} : { 'content-security-policy': csp } });
+  };
+  const run = (headers: Record<string, string>) => checkServedFiles(entries, { fetch: stub(headers) as typeof fetch, log: () => {} });
+
+  it('control: passes when every file matches and every demo path is served sandboxed', async () => {
+    expect(await run({ 'oneshots/run/files/index.html': SANDBOX, 'games/game/files/index.html': SANDBOX })).toEqual([]);
+  });
+
+  it('fails a demo path served without the sandbox policy header', async () => {
+    expect(await run({ 'oneshots/run/files/index.html': SANDBOX })).toEqual([`${urlFor('games/game/files/index.html')}: no sandbox in its Content-Security-Policy header`]);
+    expect(await run({ 'oneshots/run/files/index.html': "default-src 'none'", 'games/game/files/index.html': SANDBOX })).toHaveLength(1);
+  });
+
+  it('fails a sandbox that allows more than scripts', async () => {
+    const loose = 'sandbox allow-scripts allow-same-origin';
+    expect(await run({ 'oneshots/run/files/index.html': SANDBOX, 'games/game/files/index.html': loose })).toEqual([`${urlFor('games/game/files/index.html')}: its sandbox allows allow-scripts allow-same-origin, not only scripts`]);
   });
 });
