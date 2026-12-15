@@ -139,6 +139,20 @@ function locateHead(html: string, { doc, bom }: Parsed, rel: string, slug: strin
   return { anchorAt: bom + headTag.startOffset, anchorEnd: bom + end };
 }
 
+// WHY: Browsers ignore a policy <meta> outside <head>, and edits inside a comment
+// before <head> can end that comment early without moving the anchor. So the
+// edited page is parsed again: the policy must be the first of these elements
+// at its offset, in <head>, with no script before it.
+function policyInHead(html: string, at: number): boolean {
+  const { doc, bom } = parsePage(html);
+  for (const el of elements(doc)) {
+    const start = el.sourceCodeLocation?.startOffset;
+    if (start !== undefined && start + bom === at) return el.tagName === 'meta' && el.parentNode?.nodeName === 'head';
+    if (el.tagName === 'script') return false;
+  }
+  return false;
+}
+
 export async function collectDemo(runDir: string, slug: string, entry: string, opts: Options): Promise<Demo> {
   if (!/\.html?$/i.test(entry)) throw new RunError(slug, `entry "${entry}" is not an HTML page`);
   const root = realpathSync(runDir);
@@ -361,9 +375,11 @@ export async function collectDemo(runDir: string, slug: string, entry: string, o
     // WHY: Use a replacement callback so special replacement sequences in script text stay literal.
     const swapped = subs.reduce((text, s) => text.replaceAll(s.from, () => s.to), original);
     // WHY: Only a doctype and comments precede the anchor (locateHead). A swap
-    // inside one of those comments would shift it, and fails here.
+    // inside one of those comments that shifts it fails here; one of the same
+    // length fails the re-parse below.
     if (!swapped.startsWith(anchor, anchorAt)) throw new RunError(slug, `${rel}: the <head> moved while editing, so the policy couldn't be placed`);
     const html = swapped.slice(0, anchorAt) + inserted + swapped.slice(anchorAt + anchor.length);
+    if (!policyInHead(html, anchorAt + inserted.indexOf('<meta http-equiv="Content-Security-Policy"', anchor.length))) throw new RunError(slug, `${rel}: after editing, the demo's policy would not be in the parsed <head> before every script`);
     subs.push(...headEdits);
     substitutions.push(...subs);
     served.set(rel, { rel, bytes: Buffer.from(html) });

@@ -272,6 +272,21 @@ describe('demo file set', () => {
     await expectRejected(page(`<!doctype html><!-- x --!>${script} -->`), /content before its <head>/);
     await expectRejected(page(`<!doctype html><html><!-->${script}-->`), /content before its <head>/);
   });
+  it('rejects a page whose edits would end a comment before <head> early and push the policy into <body>', async () => {
+    const link = '<link rel="stylesheet" href="x.css">';
+    const css = '--><img src=//e.ee/x>';
+    expect(`<style>${css}</style>`.length).toBe(link.length);
+    await expectRejected(badRun(manifest('bad'), {
+      'bad/index.html': `<!doctype html>\n<!-- ${link} -->\n<html><head><meta charset="utf-8">${link}<title>t</title></head><body><p>ok</p></body></html>`,
+      'bad/x.css': css,
+    }), /policy would not be in the parsed <head>/);
+    const script = '<script src="a.js"></script>';
+    const body = '-->'.padEnd(script.length - '<script></script>'.length, 'x');
+    await expectRejected(badRun(manifest('bad'), {
+      'bad/index.html': `<!doctype html>\n<!-- ${script} -->\n<html><head><meta charset="utf-8">${script}</head><body><p>ok</p></body></html>`,
+      'bad/a.js': body,
+    }), /policy would not be in the parsed <head>/);
+  });
   it('control: accepts well-formed comments, a BOM, an uppercase doctype and <html> attributes before <head>', async () => {
     for (const pre of ['\uFEFF<!DOCTYPE html>', '<!doctype html><!-- a <script> in a comment --><html lang="en">\n<!-- and here -->\n']) {
       const { root } = makeRuns({ 'good/index.html': `${pre}<head><meta charset="utf-8"></head><body><p>ok</p></body></html>` });
