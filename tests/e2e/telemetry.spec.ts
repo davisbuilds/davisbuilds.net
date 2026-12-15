@@ -95,7 +95,34 @@ test.describe('telemetry reader', () => {
     for (let i = 1; i < months.length; i++) expect(months[i].left, `${months[i].text} clears ${months[i - 1].text}`).toBeGreaterThan(months[i - 1].right + 2);
     const box = (await chart.locator('svg').boundingBox())!;
     await chart.locator('svg').click({ position: { x: box.width - 3, y: box.height / 2 } });
-    await expect(chart.locator('[data-cross]')).toHaveText('Week of 2026-10-04 · 63 contributions · in progress');
+    const cross = chart.locator('[data-cross]');
+    await expect(cross).toHaveText('Week of 2026-10-04 · 63 contributions · in progress');
+    const clip = await cross.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth, scrollH: el.scrollHeight, clientH: el.clientHeight }));
+    expect(clip.scroll, 'the readout is not cut off at the side').toBeLessThanOrEqual(clip.client);
+    expect(clip.scrollH, 'the readout is not cut off below').toBeLessThanOrEqual(clip.clientH);
+    const range = await cross.evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const text = r.getBoundingClientRect(), pane = el.closest('.oled-pane')!.getBoundingClientRect();
+      return { right: text.right, paneRight: pane.right };
+    });
+    expect(range.right).toBeLessThanOrEqual(range.paneRight);
+  });
+
+  test('ok: at 1280 px the weekly readout stays on one line', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await serve(page, fixture('ok'));
+    await page.goto('/');
+    await page.locator('[data-oled-tab="weekly"]').click();
+    const chart = readout(page, 'weekly-contributions');
+    await expect(chart.locator('svg rect.bar')).toHaveCount(53);
+    const box = (await chart.locator('svg').boundingBox())!;
+    const cross = chart.locator('[data-cross]');
+    const idle = (await cross.boundingBox())!.height;
+    await chart.locator('svg').hover({ position: { x: box.width - 3, y: box.height / 2 } });
+    await expect(cross).toHaveText('Week of 2026-10-04 · 63 contributions · in progress');
+    expect((await cross.boundingBox())!.height).toBe(idle);
+    expect(await cross.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 
   test('ok: hosts whose 30-day windows end on different days are captioned as separate windows', async ({ page }) => {
