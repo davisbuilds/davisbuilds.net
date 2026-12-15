@@ -1,22 +1,10 @@
 // WHY: Fail rather than strip: the essay's Markdown copy serves the raw body, which never passes through this pipeline.
 import { readFileSync } from 'node:fs';
-import { parseFragment } from 'parse5';
+import { nodeCommentLines } from './html-comments.ts';
 
 function walk(node, fn) {
   fn(node);
   for (const child of node.children ?? []) walk(child, fn);
-}
-
-// WHY: Scripting off, as the site's rehype-raw parses, so a comment inside <noscript> is still a comment.
-export function htmlCommentLines(html) {
-  const lines = [];
-  const visit = (node) => {
-    if (node.nodeName === '#comment') lines.push(node.sourceCodeLocation.startLine - 1);
-    for (const child of node.childNodes ?? []) visit(child);
-    if (node.content) visit(node.content);
-  };
-  visit(parseFragment(html, { sourceCodeLocationInfo: true, scriptingEnabled: false }));
-  return lines;
 }
 
 function frontmatterLines(file) {
@@ -36,7 +24,7 @@ export default function remarkNoHtmlComments() {
     const lines = [];
     walk(tree, (node) => {
       if (node.type !== 'html') return;
-      for (const offset of htmlCommentLines(node.value)) lines.push((node.position?.start.line ?? 1) + offset);
+      for (const offset of nodeCommentLines(node.value)) lines.push((node.position?.start.line ?? 1) + offset);
     });
     if (!lines.length) return;
     const offset = frontmatterLines(file);

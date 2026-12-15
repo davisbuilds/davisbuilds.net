@@ -1,7 +1,7 @@
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import { parse } from 'yaml';
 import { essaySchema } from './essay-schema.ts';
-import { htmlCommentLines } from './remark-no-html-comments.mjs';
+import { commentLines, nodeCommentLines } from './html-comments.ts';
 
 export type Imported = { slug: string; markdown: string };
 
@@ -57,7 +57,7 @@ let siteParser: ReturnType<typeof createMarkdownProcessor> | undefined;
 
 // WHY: Check the tree the site's own Markdown parser builds (GFM, with footnote
 // bodies), so nothing the site renders as prose escapes these checks.
-async function parseLikeTheSite(body: string): Promise<MdNode> {
+async function parseLikeTheSite(body: string): Promise<{ tree: MdNode; html: string }> {
   siteParser ??= createMarkdownProcessor({
     syntaxHighlight: false,
     smartypants: false,
@@ -66,8 +66,8 @@ async function parseLikeTheSite(body: string): Promise<MdNode> {
     }],
   });
   const holder: Record<string, unknown> = {};
-  await (await siteParser).render(body, { frontmatter: holder });
-  return holder.mdast as MdNode;
+  const { code } = await (await siteParser).render(body, { frontmatter: holder });
+  return { tree: holder.mdast as MdNode, html: code };
 }
 
 async function bodyProblems(body: string, bodyStartLine: number): Promise<string[]> {
@@ -77,36 +77,35 @@ async function bodyProblems(body: string, bodyStartLine: number): Promise<string
     // escapes, and \[\[x\]\] is written to be shown, not linked.
     const raw = node.position ? body.slice(node.position.start.offset, node.position.end.offset) : '';
     const lineOf = (index: number) => bodyStartLine - 1 + node.position!.start.line + (raw.slice(0, index).match(/\n/g)?.length ?? 0);
-    if (node.type === 'html' && node.position) {
-      for (const offset of htmlCommentLines(node.value ?? raw)) {
-        const line = bodyStartLine - 1 + node.position.start.line + offset;
-        out.push(`line ${line}: HTML comment (${raw.split('\n')[offset].trim().slice(0, 60)}) is hidden in Obsidian but would be published in the page source and its Markdown copy; delete it`);
-      }
-    }
     if (PHRASING_BLOCKS.has(node.type)) {
       // WHY: GFM splits prose into several inline nodes (an autolink inside [[www.x.com]]),
-      // so match across the block's text runs while code spans stay out.
-      const runs: { start: number; raw: string }[] = [];
+      // so match across adjacent text runs; a code span or other leaf ends a run.
+      type Run = { start: number; raw: string };
+      const segments: Run[][] = [[]];
       let last = node.position?.start.offset ?? 0;
       const collect = (n: MdNode) => {
         if (n.type === 'text' && n.position) {
-          runs.push({ start: n.position.start.offset!, raw: body.slice(n.position.start.offset, n.position.end.offset) });
+          segments.at(-1)!.push({ start: n.position.start.offset!, raw: body.slice(n.position.start.offset, n.position.end.offset) });
           last = n.position.end.offset!;
         } else if (n.type === 'text') {
-          runs.push({ start: last, raw: n.value ?? '' });
+          segments.at(-1)!.push({ start: last, raw: n.value ?? '' });
+        } else if (!n.children) {
+          segments.push([]);
         }
         for (const c of n.children ?? []) collect(c);
       };
-      collect(node);
-      const prose = runs.map((r) => r.raw).join('');
-      for (const [re, kind] of OBSIDIAN_ONLY) {
-        const m = new RegExp(re.source, 'g').exec(prose);
-        if (!m) continue;
-        let at = m.index;
-        const run = runs.find((r) => (at < r.raw.length ? true : ((at -= r.raw.length), false)))!;
-        const offset = run.start + at;
-        const line = bodyStartLine - 1 + 1 + (body.slice(0, offset).match(/\n/g)?.length ?? 0);
-        out.push(`line ${line}: Obsidian ${kind} (${m[0].slice(0, 60)}) won't render on the site`);
+      for (const c of node.children ?? []) collect(c);
+      for (const runs of segments) {
+        const prose = runs.map((r) => r.raw).join('');
+        for (const [re, kind] of OBSIDIAN_ONLY) {
+          const m = new RegExp(re.source, 'g').exec(prose);
+          if (!m) continue;
+          let at = m.index;
+          const run = runs.find((r) => (at < r.raw.length ? true : ((at -= r.raw.length), false)))!;
+          const offset = run.start + at;
+          const line = bodyStartLine - 1 + 1 + (body.slice(0, offset).match(/\n/g)?.length ?? 0);
+          out.push(`line ${line}: Obsidian ${kind} (${m[0].slice(0, 60)}) won't render on the site`);
+        }
       }
     }
     if (node.type === 'text' && node.position) {
@@ -127,7 +126,17 @@ async function bodyProblems(body: string, bodyStartLine: number): Promise<string
     }
     for (const child of node.children ?? []) walk(child, inQuote || node.type === 'blockquote', node);
   };
-  walk(await parseLikeTheSite(body), false);
+  const { tree, html } = await parseLikeTheSite(body);
+  const comments = new Map<string, string>();
+  const comment = (line: number | null, text: string) => comments.set(String(line), `${line === null ? '' : `line ${line}: `}HTML comment (${text.split('\n')[0].trim().slice(0, 60)}) is hidden in Obsidian but would be published in the page source and its Markdown copy; delete it`);
+  const htmlNodes = (node: MdNode): MdNode[] => (node.type === 'html' ? [node] : (node.children ?? []).flatMap(htmlNodes));
+  for (const node of htmlNodes(tree)) {
+    const raw = body.slice(node.position!.start.offset, node.position!.end.offset);
+    for (const offset of nodeCommentLines(node.value ?? raw)) comment(bodyStartLine - 1 + node.position!.start.line + offset, raw.split('\n')[offset]);
+  }
+  for (const { line, text } of commentLines(html, body, bodyStartLine)) if (!comments.has(String(line))) comment(line, text);
+  out.push(...comments.values());
+  walk(tree, false);
   return out;
 }
 

@@ -9,6 +9,7 @@ const CASES = [
   { dir: './tests/fixtures/writing-bad-date', file: 'impossible-date', field: 'created' },
   { dir: './tests/fixtures/writing-bad-future', file: 'future-published', field: 'published' },
   { dir: './tests/fixtures/writing-bad-comment', file: 'html-comment', field: 'HTML comment', absent: 'HIDDEN-COMMENT-MARKER' },
+  { dir: './tests/fixtures/writing-bad-svg-comment', file: 'svg-comment', field: 'HTML comment', absent: 'SVG-COMMENT-MARKER' },
 ];
 
 const leaked = (outDir, marker) =>

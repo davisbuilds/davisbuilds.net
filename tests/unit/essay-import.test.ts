@@ -207,6 +207,18 @@ describe('convertNote', () => {
     expect(await problems(note({}, '> <p\n> title="x"><!-- real --></p>\n'))).toContain('HTML comment');
   });
 
+  it('refuses a comment that only its enclosing markup makes a comment', async () => {
+    const start = note({}, '').split('\n').length;
+    const msg = await problems(note({}, 'Intro.\n\n<svg viewBox="0 0 1 1">\n\n<title><!-- an aside --></title>\n\n</svg>\n'));
+    expect(msg).toContain('HTML comment');
+    expect(msg).toContain(`line ${start + 4}:`);
+  });
+
+  it('keeps a code span between two percent signs apart from them', async () => {
+    const body = 'Write %`name`% for a placeholder, and ==`x`== too.\n';
+    expect((await convertNote(note({}, body), 'x.md')).markdown.endsWith(body)).toBe(true);
+  });
+
   it('refuses only real HTML comments, not the characters inside an attribute', async () => {
     const body = 'Say <abbr title="opens with <!--">HTML</abbr> aloud.\n\n<p title="<!-- not a comment -->">Kept.</p>\n';
     expect((await convertNote(note({}, body), 'x.md')).markdown.endsWith(body)).toBe(true);
