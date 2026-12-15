@@ -121,6 +121,12 @@ describe('convertNote', () => {
     expect(problems(note({ published: '2026-08-01' }))).toContain('`published` is earlier than `created`');
   });
 
+  it('refuses a published date in the future, stating the rule', () => {
+    const msg = problems(note({ published: '2999-01-01' }));
+    expect(msg).toContain('`published`');
+    expect(msg).toContain('one day after today (UTC)');
+  });
+
   it('refuses a misspelled key and a note that is not an article', () => {
     expect(problems(note({ confidance: 'likely' }))).toContain('`confidance`');
     expect(problems(note({ type: 'edit-notes' }))).toContain('type: article');

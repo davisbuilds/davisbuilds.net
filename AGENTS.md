@@ -71,7 +71,8 @@ everything here builds and tests without them; only a deploy needs `private/`.
 
 - One Markdown file per essay in `src/content/writing/`; the file name is the
   slug. `src/lib/essay-schema.ts` enforces frontmatter, and unknown keys fail
-  the build.
+  the build. `published` is the day the essay went public, not a schedule: a
+  date more than one day after today (UTC) fails the import and the build.
 - Margin notes are Markdown footnotes turned into margin notes by
   `rehype-sidenotes`, so Markdown runs on Astro's `unified()` processor rather
   than the default Sätteri.

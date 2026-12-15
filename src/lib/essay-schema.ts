@@ -21,6 +21,15 @@ export function checkRawDates(frontmatter: string): string[] {
   return problems;
 }
 
+const DAY = 86_400_000;
+
+export const FUTURE_PUBLISHED = '`published` is in the future: it records the day the essay went public, so it can be at most one day after today (UTC); leave it blank until then';
+
+// WHY: A day of slack lets a date that is already today east of UTC pass.
+export function isFuturePublished(published: Date | null | undefined, now = Date.now()): boolean {
+  return published instanceof Date && published.getTime() > now - (now % DAY) + DAY;
+}
+
 const calendarDate = z.union([
   z.date(),
   z.string().refine(isCalendarDate, 'must be a real date as YYYY-MM-DD').transform((s) => new Date(`${s}T00:00:00Z`)),
@@ -47,6 +56,10 @@ export const essaySchema = z
   })
   .refine((e) => !e.published || e.published.getTime() >= e.created.getTime(), {
     message: '`published` is earlier than `created`',
+    path: ['published'],
+  })
+  .refine((e) => !isFuturePublished(e.published), {
+    message: FUTURE_PUBLISHED,
     path: ['published'],
   });
 

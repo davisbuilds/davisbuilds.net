@@ -7,6 +7,7 @@ import { join } from 'node:path';
 const CASES = [
   { dir: './tests/fixtures/writing-bad', file: 'missing-confidence', field: 'confidence' },
   { dir: './tests/fixtures/writing-bad-date', file: 'impossible-date', field: 'created' },
+  { dir: './tests/fixtures/writing-bad-future', file: 'future-published', field: 'published' },
   { dir: './tests/fixtures/writing-bad-comment', file: 'html-comment', field: 'HTML comment', absent: 'HIDDEN-COMMENT-MARKER' },
 ];
 

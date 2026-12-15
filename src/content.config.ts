@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { defineCollection } from 'astro:content';
 import { glob, type Loader } from 'astro/loaders';
-import { checkRawDates, essaySchema } from './lib/essay-schema';
+import { checkRawDates, essaySchema, FUTURE_PUBLISHED, isFuturePublished } from './lib/essay-schema';
 
 const base = process.env.DAVISBUILDS_CONTENT ?? './src/content/writing';
 const files = glob({ pattern: '**/*.md', base });
@@ -17,6 +17,7 @@ const loader: Loader = {
       const raw = readFileSync(path.resolve(entry.filePath), 'utf8');
       const frontmatter = raw.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
       const problems = checkRawDates(frontmatter);
+      if (isFuturePublished(entry.data.published as Date | null | undefined)) problems.push(FUTURE_PUBLISHED);
       if (problems.length) throw new Error(`${entry.filePath}: ${problems.join('; ')}`);
     }
   },
