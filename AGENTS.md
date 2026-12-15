@@ -202,6 +202,11 @@ everything here builds and tests without them; only a deploy needs `private/`.
   schema module) to the document it is served: a reading dims after 3 hours,
   a host is named as quiet after 48, and anything over 7 days old shows
   "unavailable" with its last reading, even if no newer document arrives.
+- The snapshot publishes every timestamp rounded down to the hour
+  (`toPublished`), carried readings included, so the document never records
+  when within the hour it was run. Ages read in whole hours and days, and
+  are counted from the published hour, so a reading can dim up to an hour
+  early. The uploader matches an accepted decrease to its local reason by hour.
 - A schema change bumps `SCHEMA_VERSION`; `upgradeDocument` keeps the previous
   version readable by the page and usable as the snapshot's baseline. Deploy
   the new reader before uploading a new-version document. An older reader

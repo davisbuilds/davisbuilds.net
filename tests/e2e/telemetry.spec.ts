@@ -19,15 +19,15 @@ test.describe('telemetry reader', () => {
     await page.goto('/');
     await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
     await expect(readout(page, 'contributions-ytd').locator('.oled-head > span').first()).toHaveText('GitHub · 2026');
-    await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 5m ago');
-    await expect(readout(page, 'contributions-ytd').locator('.oled-head')).toHaveText('GitHub · 20262026-10-07 · 5m ago');
+    await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 1h ago');
+    await expect(readout(page, 'contributions-ytd').locator('.oled-head')).toHaveText('GitHub · 20262026-10-07 · 1h ago');
     await expect(readout(page, 'contributions-ytd').locator('.live')).toHaveCount(0);
     await expect(readout(page, 'contributions-ytd').locator('.yr .n')).toHaveText(['21', '248', '5,755']);
     await expect(value(page, 'pull-requests-30d')).toHaveText('414');
     await page.locator('[data-oled-tab="fleet"]').click();
     await expect(value(page, 'agent-sessions-30d')).toHaveText('287');
     await expect(value(page, 'tokens-30d')).toHaveText('4.6B');
-    await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('2026-10-07 · 10m ago');
+    await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('2026-10-07 · 1h ago');
     await expect(page.locator('[data-hosts]')).toBeHidden();
     await expect(readout(page, 'harness-bars').locator('[data-bars] .yr')).toHaveText(['Codex201', 'Claude70', 'Antigravity16']);
     await expect(readout(page, 'harness-bars').locator('[data-period]')).toHaveText('by harness · 2026-09-08 to 2026-10-07 UTC');
@@ -101,8 +101,8 @@ test.describe('telemetry reader', () => {
   test('ok: hosts whose 30-day windows end on different days are captioned as separate windows', async ({ page }) => {
     const body = JSON.parse(fixture('ok'));
     const [macbook] = body.sources.agents.hosts;
-    body.sources.agents.hosts.push({ ...macbook, host: 'mac-mini', read_at: '2026-10-06T20:50:00Z', window_30d: { from: '2026-09-07', to: '2026-10-06', time_zone: 'UTC' } });
-    body.sources.agents.read_at = '2026-10-06T20:50:00Z';
+    body.sources.agents.hosts.push({ ...macbook, host: 'mac-mini', read_at: '2026-10-06T20:00:00Z', window_30d: { from: '2026-09-07', to: '2026-10-06', time_zone: 'UTC' } });
+    body.sources.agents.read_at = '2026-10-06T20:00:00Z';
     await serve(page, JSON.stringify(body));
     await page.goto('/');
     await page.locator('[data-oled-tab="fleet"]').click();
@@ -167,7 +167,7 @@ test.describe('telemetry reader', () => {
     const mix = readout(page, 'harness-mix');
     await expect(mix.locator('[data-empty]')).toHaveText('');
     await expect(mix.locator('[data-total]')).toHaveText('1,286 all-time · ');
-    await expect(mix.locator('[data-read]')).toHaveText('2026-10-07 · 10m ago');
+    await expect(mix.locator('[data-read]')).toHaveText('2026-10-07 · 1h ago');
     await expect(mix.locator('[data-bar] rect')).toHaveCount(3);
     await expect(mix.locator('[data-bar] text')).toHaveText(['Codex 77%', 'Claude Code 19%']);
   });
@@ -177,7 +177,7 @@ test.describe('telemetry reader', () => {
     await page.goto('/');
     const ytd = readout(page, 'contributions-ytd');
     await expect(ytd).toHaveClass(/is-stale/);
-    await expect(ytd.locator('[data-read]')).toHaveText('2026-10-07 · 5h ago');
+    await expect(ytd.locator('[data-read]')).toHaveText('2026-10-07 · 6h ago');
     await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
     await page.locator('[data-oled-tab="fleet"]').click();
     const sessions = readout(page, 'agent-sessions-30d');
@@ -205,7 +205,7 @@ test.describe('telemetry reader', () => {
   });
 
   test('stale: an ok reading turns stale once it is over 3 hours old', async ({ page }) => {
-    await serve(page, fixture('ok'), '2026-10-08T00:30:00Z');
+    await serve(page, fixture('ok'), '2026-10-07T23:30:00Z');
     await page.goto('/');
     await expect(readout(page, 'contributions-ytd')).toHaveClass(/is-stale/);
     await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 3h ago');
@@ -237,10 +237,10 @@ test.describe('telemetry reader', () => {
     await expect(page.locator('[data-hosts]')).toHaveText('macbook last reported 2d ago');
   });
 
-  test('a reading from the future (a slow visitor clock) says just now', async ({ page }) => {
-    await serve(page, fixture('ok'), '2026-10-07T20:00:00Z');
+  test('a reading from the future (a slow visitor clock) says under an hour ago', async ({ page }) => {
+    await serve(page, fixture('ok'), '2026-10-07T19:30:00Z');
     await page.goto('/');
-    await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · just now');
+    await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · <1h ago');
   });
 
   test('unavailable: the word, with the last reading, never a number', async ({ page }) => {
@@ -264,7 +264,7 @@ test.describe('telemetry reader', () => {
       await expect(value(page, key)).toHaveText('unavailable');
       await expect(readout(page, key)).toHaveAttribute('data-state', 'unavailable');
     }
-    await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('last read 2026-10-07 · 10m ago');
+    await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('last read 2026-10-07 · 1h ago');
     await page.locator('[data-oled-tab="weekly"]').click();
     await expect(readout(page, 'weekly-contributions').locator('[data-cross]')).toHaveText('Peak 348 · week of 2026-09-27 · hover to read any week');
   });
@@ -376,9 +376,9 @@ test.describe('ages keep counting on an open page', () => {
   test('control: an ok reading\'s age advances', async ({ page }) => {
     await open(page, 'ok');
     const read = readout(page, 'contributions-ytd').locator('[data-read]');
-    await expect(read).toHaveText('2026-10-07 · 5m ago');
-    await page.clock.fastForward('01:00:00');
     await expect(read).toHaveText('2026-10-07 · 1h ago');
+    await page.clock.fastForward('01:00:00');
+    await expect(read).toHaveText('2026-10-07 · 2h ago');
   });
 });
 

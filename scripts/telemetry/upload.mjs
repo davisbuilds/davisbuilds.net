@@ -2,7 +2,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkDocument, SCHEMA_VERSION, upgradeDocument } from '../../src/lib/telemetry-schema.ts';
+import { checkDocument, SCHEMA_VERSION, toHour, upgradeDocument } from '../../src/lib/telemetry-schema.ts';
 import { checkAgainstPrevious } from '../../src/lib/telemetry-rules.ts';
 import { sshVerb } from '../lib/release.mjs';
 import { CANDIDATE, DECREASES, PUBLISHED } from './state.mjs';
@@ -34,7 +34,7 @@ if (checked.ok && previousRaw) {
 if (checked.ok) {
   const accepted = checked.value.sources.github.accepted_decrease;
   const carried = previous?.sources.github.accepted_decrease;
-  const same = (a, b) => a.at === b.at && a.previous === b.previous;
+  const same = (a, b) => toHour(a.at) === toHour(b.at) && a.previous === b.previous;
   if (accepted && !(carried && same(accepted, carried)) && !journal().some((j) => same(j, accepted))) {
     errors.push(`sources.github.accepted_decrease: no reason kept for it in ${DECREASES}; accept a decrease with snapshot.mjs --accept-decrease, not from a --dry-run preview`);
   }

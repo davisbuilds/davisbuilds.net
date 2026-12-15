@@ -158,11 +158,11 @@ describe('the snapshot, against stubbed GitHub and agentmonitor', () => {
     const r = snapshot(spec({ years: { 2024: 21, 2025: 248, 2026: 5600 } }), ['--accept-decrease', reason]);
     expect(r.status).toBe(0);
     expect(r.doc.sources.github.contributions_ytd).toBe(5600);
-    expect(r.doc.sources.github.accepted_decrease).toEqual({ previous: 5755, at: '2026-10-07T20:55:00Z' });
+    expect(r.doc.sources.github.accepted_decrease).toEqual({ previous: 5755, at: '2026-10-07T20:00:00Z' });
     expect(r.raw).not.toContain('scratch-tool');
     expect(statSync(r.statePath('accepted-decreases.jsonl')).mode & 0o777).toBe(0o600);
     const log = r.state('accepted-decreases.jsonl').trim().split('\n').map((l) => JSON.parse(l));
-    expect(log).toEqual([{ at: '2026-10-07T20:55:00Z', year: 2026, previous: 5755, next: 5600, reason }]);
+    expect(log).toEqual([{ at: '2026-10-07T20:00:00Z', year: 2026, previous: 5755, next: 5600, reason }]);
   });
 
   it('never prints the reason, on a dry run or otherwise', () => {
@@ -178,8 +178,31 @@ describe('the snapshot, against stubbed GitHub and agentmonitor', () => {
   it('keeps the reason locally when the clock is not on a whole second', () => {
     const r = snapshot(spec({ now: '2026-10-07T20:55:00.123Z', years: { 2024: 21, 2025: 248, 2026: 5600 } }), ['--accept-decrease', 'Deleted the scratch-tool repo']);
     expect(r.status).toBe(0);
-    expect(r.doc.sources.github.accepted_decrease).toEqual({ previous: 5755, at: '2026-10-07T20:55:00Z' });
+    expect(r.doc.sources.github.accepted_decrease).toEqual({ previous: 5755, at: '2026-10-07T20:00:00Z' });
     expect(r.state('accepted-decreases.jsonl')).toContain('Deleted the scratch-tool repo');
+  });
+
+  it('publishes every timestamp rounded down to the hour, carried readings included', () => {
+    const previous = fixture('ok');
+    const [macbook] = previous.sources.agents.hosts;
+    previous.sources.agents.hosts.push({ ...macbook, host: 'mac-mini', read_at: '2026-10-07T18:42:13Z' });
+    previous.sources.agents.read_at = '2026-10-07T18:42:13Z';
+    const r = snapshot(spec({ now: '2026-10-07T20:55:07.123Z' }), [], previous);
+    expect(r.status).toBe(0);
+    const { github, agents } = r.doc.sources;
+    expect(r.doc.generated_at).toBe('2026-10-07T20:00:00Z');
+    expect(github.read_at).toBe('2026-10-07T20:00:00Z');
+    expect(agents.hosts.map((h: { host: string; read_at: string }) => [h.host, h.read_at])).toEqual([['macbook', '2026-10-07T20:00:00Z'], ['mac-mini', '2026-10-07T18:00:00Z']]);
+    expect(agents.read_at).toBe('2026-10-07T18:00:00Z');
+    expect(r.raw.match(/\d{4}-\d\d-\d\dT[\d:.]+Z/g)!.every((t) => t.endsWith(':00:00Z'))).toBe(true);
+  });
+
+  it('rounds an acceptance carried from an earlier document, which the uploader still matches to its reason', () => {
+    const previous = fixture('ok');
+    previous.sources.github.accepted_decrease = { previous: 5800, at: '2026-10-06T09:31:45Z' };
+    const r = snapshot(spec({ weeks: [] }), [], previous);
+    expect(r.doc.sources.github.status).toBe('stale');
+    expect(r.doc.sources.github.accepted_decrease).toEqual({ previous: 5800, at: '2026-10-06T09:00:00Z' });
   });
 
   it('reads a previous document published before schema 2 as its baseline', () => {

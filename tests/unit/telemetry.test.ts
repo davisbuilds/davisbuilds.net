@@ -88,7 +88,7 @@ describe('readDocument (the page reader)', () => {
   it('reads the agents of a document published before schema 2 as unavailable, keeping their last reading', () => {
     const r = readDocument(fixture('v1'));
     expect(r.agents?.status).toBe('unavailable');
-    expect(r.agents?.read_at).toBe('2026-10-07T20:50:00Z');
+    expect(r.agents?.read_at).toBe('2026-10-07T20:00:00Z');
     expect(r.agents?.hosts.map((h) => h.status)).toEqual(['unavailable']);
   });
 
@@ -137,11 +137,13 @@ describe('readDocument (the page reader)', () => {
 
 describe('age and staleness', () => {
   const now = at('2026-10-07T21:00:00Z');
-  it('labels minutes, hours and days, and a future reading as just now', () => {
-    expect(ageLabel('2026-10-07T20:55:00Z', now)).toBe('5m ago');
+  it('labels whole hours and days, never minutes, since readings are published to the hour', () => {
+    expect(ageLabel('2026-10-07T21:00:00Z', now + 59 * 60_000)).toBe('<1h ago');
+    expect(ageLabel('2026-10-07T20:55:00Z', now)).toBe('<1h ago');
+    expect(ageLabel('2026-10-07T20:00:00Z', now)).toBe('1h ago');
     expect(ageLabel('2026-10-07T17:00:00Z', now)).toBe('4h ago');
     expect(ageLabel('2026-10-04T21:00:00Z', now)).toBe('3d ago');
-    expect(ageLabel('2026-10-07T21:30:00Z', now)).toBe('just now');
+    expect(ageLabel('2026-10-07T22:00:00Z', now)).toBe('<1h ago');
   });
 
   it('is stale over 3 hours even when the producer said ok', () => {
@@ -161,7 +163,7 @@ describe('asOf (the page applies the producer\'s age rules to the document it wa
   it('makes each source unavailable once its reading is over 7 days old, keeping the reading', () => {
     const view = asOf(read(), at('2026-10-15T00:00:00Z'));
     expect(view.github?.status).toBe('unavailable');
-    expect(view.github?.read_at).toBe('2026-10-07T20:55:00Z');
+    expect(view.github?.read_at).toBe('2026-10-07T20:00:00Z');
     expect(view.agents?.status).toBe('unavailable');
     expect(view.agents?.hosts.map((h) => h.status)).toEqual(['unavailable']);
   });
@@ -171,7 +173,7 @@ describe('asOf (the page applies the producer\'s age rules to the document it wa
     expect(view.github?.status).toBe('stale');
     expect(view.agents?.hosts.map((h) => h.status)).toEqual(['stale']);
     expect(view.agents?.status).toBe('stale');
-    expect(agentTotals(view.agents!).stale_hosts).toEqual([{ host: 'macbook', read_at: '2026-10-07T20:50:00Z' }]);
+    expect(agentTotals(view.agents!).stale_hosts).toEqual([{ host: 'macbook', read_at: '2026-10-07T20:00:00Z' }]);
   });
 
   it('drops a host over 7 days old from the totals while another still reports', () => {
@@ -180,7 +182,7 @@ describe('asOf (the page applies the producer\'s age rules to the document it wa
     const view = asOf(readDocument(d), at('2026-10-07T21:00:00Z'));
     expect(view.agents?.hosts.map((h) => h.status)).toEqual(['ok', 'unavailable']);
     expect(view.agents?.status).toBe('ok');
-    expect(view.agents?.read_at).toBe('2026-10-07T20:50:00Z');
+    expect(view.agents?.read_at).toBe('2026-10-07T20:00:00Z');
   });
 
   it('never makes a source more usable than it was published', () => {

@@ -75,6 +75,17 @@ describe('upload: an accepted decrease needs its reason kept locally', () => {
     const { upload } = setup({ previous: decreased() });
     expect(upload([], decreased()).status).toBe(0);
   });
+
+  it('matches an acceptance recorded to the second, before timestamps were rounded, to its hour', () => {
+    const toSecond = decreased();
+    toSecond.sources.github.accepted_decrease.at = '2026-10-07T22:14:09Z';
+    const journal = [{ at: '2026-10-07T22:14:09Z', year: 2026, previous: 5755, next: 5600, reason: 'Deleted the scratch-tool repo' }];
+    expect(setup({ previous: toSecond }).upload([], decreased()).status).toBe(0);
+    expect(setup({ previous: fixture('ok'), journal }).upload([], decreased()).status).toBe(0);
+    const other = decreased();
+    other.sources.github.accepted_decrease.at = '2026-10-07T23:00:00Z';
+    expect(setup({ previous: fixture('ok'), journal }).upload([], other).status).toBe(1);
+  });
 });
 
 describe('upload: rolling back across a schema bump', () => {

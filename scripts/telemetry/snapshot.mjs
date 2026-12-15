@@ -3,9 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkDocument, HOSTS, SCHEMA_VERSION, upgradeDocument, WINDOW_DAYS, worse } from '../../src/lib/telemetry-schema.ts';
+import { checkDocument, HOSTS, SCHEMA_VERSION, toHour, upgradeDocument, WINDOW_DAYS, worse } from '../../src/lib/telemetry-schema.ts';
 import { CANDIDATE, DECREASES, PUBLISHED } from './state.mjs';
-import { applyRules, carryForward, checkAgainstPrevious, GITHUB_CONTROL, githubControlPasses, mergeHosts } from '../../src/lib/telemetry-rules.ts';
+import { applyRules, carryForward, checkAgainstPrevious, GITHUB_CONTROL, githubControlPasses, mergeHosts, toPublished } from '../../src/lib/telemetry-rules.ts';
 import { countMergedPullRequests, weeklySeries } from '../../src/lib/telemetry-github.ts';
 
 const { values } = parseArgs({
@@ -162,7 +162,8 @@ try {
 }
 
 const candidate = { schema: SCHEMA_VERSION, generated_at: iso(now), producer: 'snapshot', sources: { github, agents } };
-const { document, notes } = applyRules(candidate, previous, { now, githubControlOk, acceptDecrease: values['accept-decrease'] });
+const applied = applyRules(candidate, previous, { now, githubControlOk, acceptDecrease: values['accept-decrease'] });
+const document = toPublished(applied.document), notes = applied.notes;
 const checked = checkDocument(document);
 const errors = checked.ok ? checkAgainstPrevious(checked.value, previous) : checked.errors;
 
@@ -182,7 +183,7 @@ if (values['dry-run']) {
   process.stdout.write(json);
 } else {
   const accepted = g.accepted_decrease;
-  if (accepted && accepted.at === iso(now) && values['accept-decrease']) {
+  if (accepted && accepted.at === toHour(iso(now)) && values['accept-decrease']) {
     // WHY: The reason is the owner's own note and may name a private repository,
     // so it stays on this machine, readable by its owner only, and is kept
     // before the candidate that records only the total and time can be uploaded.
