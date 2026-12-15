@@ -35,10 +35,8 @@ export default function rehypeSidenotes() {
     });
 
     const placed = new Set();
-    const out = [];
-    for (const block of tree.children) {
-      const notes = [];
-      walk(block, (n, parent) => {
+    const cite = (root, notes) =>
+      walk(root, (n, parent) => {
         if (!isEl(n, 'sup') || !parent) return;
         const a = n.children.find((c) => isEl(c, 'a') && c.properties?.dataFootnoteRef !== undefined);
         if (!a) return;
@@ -54,9 +52,15 @@ export default function rehypeSidenotes() {
         parent.children = parent.children.map((c) => (c === n ? marker : c));
         if (first && defs.has(name)) {
           placed.add(name);
-          notes.push({ name, num, body: noteBody(defs.get(name)) });
+          const body = noteBody(defs.get(name));
+          notes.push({ name, num, body });
+          for (const b of body) cite(b, notes);
         }
       });
+    const out = [];
+    for (const block of tree.children) {
+      const notes = [];
+      cite(block, notes);
       out.push(block);
       for (const { name, num, body } of notes) {
         const label = { type: 'element', tagName: 'b', properties: {}, children: [{ type: 'text', value: `${num}.` }] };

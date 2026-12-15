@@ -40,6 +40,19 @@ test.describe('essay page', () => {
     await expect(note).toHaveClass(/\blit\b/);
   });
 
+  test('a note cited only from inside another note follows it, and its marker lights it', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(ESSAY);
+    const nested = page.locator('aside#sn-mounting');
+    await expect(nested).toContainText('cited only from inside another note');
+    await expect(page.locator('aside#sn-hysteresis + aside#sn-mounting')).toHaveCount(1);
+    const ref = page.locator('aside#sn-hysteresis a.ref[href="#sn-mounting"]');
+    await expect(ref).toHaveCount(1);
+    await expect(page.locator('[href^="#user-content-fn"]')).toHaveCount(0);
+    await ref.hover();
+    await expect(nested).toHaveClass(/\blit\b/);
+  });
+
   test('below the breakpoint, margin notes become inline after their paragraph', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(ESSAY);

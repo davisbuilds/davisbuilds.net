@@ -49,6 +49,32 @@ describe('rehypeSidenotes', () => {
     expect(out[2].children![1].properties).not.toHaveProperty('id');
   });
 
+  it('places a note cited only from inside another note right after it, with a working marker', () => {
+    const out = run([
+      el('p', {}, [t('Claim'), ref('a', '1')]),
+      el('p', {}, [t('Next.')]),
+      footnotes(
+        def('a', [el('p', {}, [t('Note A cites'), ref('b', '2'), t(' '), backref('a')])]),
+        def('b', [el('p', {}, [t('Note B '), backref('b')])]),
+      ),
+    ]);
+    expect(out.map((n) => n.properties?.id ?? n.tagName)).toEqual(['p', 'sn-a', 'sn-b', 'p']);
+    expect(text(out[2])).toBe('2. Note B');
+    expect(out[1].children![0].children!.find((c) => c.tagName === 'a')!.properties).toMatchObject({ className: ['ref'], href: '#sn-b', id: 'ref-b' });
+    expect(JSON.stringify(out)).not.toContain('user-content-fn');
+  });
+
+  it('places notes that cite each other once each', () => {
+    const out = run([
+      el('p', {}, [t('Claim'), ref('a', '1')]),
+      footnotes(
+        def('a', [el('p', {}, [t('A cites'), ref('b', '2'), t(' '), backref('a')])]),
+        def('b', [el('p', {}, [t('B cites'), ref('a', '1', '-2'), t(' '), backref('b')])]),
+      ),
+    ]);
+    expect(out.map((n) => n.properties?.id ?? n.tagName)).toEqual(['p', 'sn-a', 'sn-b']);
+  });
+
   it('removes the footnotes section and leaves documents without footnotes alone', () => {
     const plain = [el('p', {}, [t('No notes.')])];
     expect(run(plain)).toEqual(plain);

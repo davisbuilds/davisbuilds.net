@@ -74,4 +74,6 @@ That is the end of the fixture essay. If you are reading this on the live site, 
 
 [^drift]: Two scales that agree on one weight can still disagree on another, which is why a single check weight is not a calibration.
 
-[^hysteresis]: Hysteresis comes from the load cell's material and mounting. The fix is a better cell, not a better procedure.
+[^hysteresis]: Hysteresis comes from the load cell's material and mounting[^mounting]. The fix is a better cell, not a better procedure.
+
+[^mounting]: A note cited only from inside another note: a cell bolted to a warped base can show hysteresis that goes away once the base is flat.
