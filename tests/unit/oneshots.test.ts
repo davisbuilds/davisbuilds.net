@@ -466,7 +466,7 @@ describe('vendoring and disclosure', () => {
   });
   it('control: a page without storage gets no stand-in', async () => {
     const plain = await collectDemo(path.join(FIXTURES, 'runs/fixture-plain'), 'fixture-plain', 'index.html', { nodeModules: NODE_MODULES });
-    expect(plain.substitutions.map((s) => s.label)).toEqual(['a content security policy that keeps the demo offline']);
+    expect(plain.substitutions.map((s) => s.label)).toEqual(['a content security policy that blocks web requests to other sites']);
   });
 });
 
