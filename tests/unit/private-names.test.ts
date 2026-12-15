@@ -11,13 +11,33 @@ describe('findNames', () => {
     expect(findNames(texts, ['secret-tool'])).toEqual(['index.html: secret-tool']);
   });
 
-  it('ignores a name inside a longer word or a spaced display name', () => {
-    expect(findNames(texts, ['tool', 'tools', 'widget-ai'])).toEqual([]);
+  it('ignores a name inside a longer word', () => {
+    expect(findNames(texts, ['tool', 'tools'])).toEqual([]);
   });
 
   it('finds a name at the end of a sentence or after a dot', () => {
     expect(findNames([['x.md', 'Built with widget.']], ['widget'])).toEqual(['x.md: widget']);
     expect(findNames([['x.css', '.secret-tool{color:red}']], ['secret-tool'])).toEqual(['x.css: secret-tool']);
+  });
+});
+
+describe('display forms of a multi-word name', () => {
+  const forms = ['Widget Forge', 'WidgetForge', 'widget_forge', 'WIDGET-FORGE', 'widget\nforge'];
+
+  it('finds a name of two or more words, 8 or more letters joined, written with any separator or none, in any case', () => {
+    for (const form of forms) expect(findNames([['x.html', `<h3>${form}</h3>`]], ['widget-forge'])).toEqual(['x.html: widget-forge']);
+    expect(findNames([['about.html', 'The Widget AI app.']], ['widget-ai'])).toEqual(['about.html: widget-ai']);
+    expect(findNames([['x.md', 'see a_team_player']], ['a-team-player'])).toEqual(['x.md: a-team-player']);
+  });
+
+  it('still needs whole words, so a longer word or a different split does not match', () => {
+    expect(findNames([['x.html', 'Widget Forger, widgets forge, my-widget-forge-kit']], ['widget-forge'])).toEqual([]);
+  });
+
+  it('matches a short multi-word name, or a single word, only as written', () => {
+    expect(findNames([['x.md', 'Go Kit and gokit, to do, todo']], ['go-kit', 'to-do'])).toEqual([]);
+    expect(findNames([['x.md', 'built with go-kit']], ['go-kit'])).toEqual(['x.md: go-kit']);
+    expect(findNames([['x.md', 'Note Book and note_book']], ['notebook'])).toEqual([]);
   });
 });
 
@@ -129,10 +149,37 @@ describe('explicit published application brands', () => {
     expect(findPrivateNames(texts, ['approved-widget'], apps)).toEqual(texts.map(([file]) => `${file}: approved-widget`));
   });
 
+  it('permits a display form of the approved brand, while every form stays guarded in destinations', () => {
+    expect(findPrivateNames([['index.html', '<h3>Approved Widget</h3>']], ['approved-widget'], apps)).toEqual([]);
+    expect(findPrivateNames([['index.html', '<a href="https://github.com/example/approved_widget">Source</a>']], ['approved-widget'], apps)).toEqual(['index.html: approved-widget']);
+    expect(findPrivateNames([['built paths', 'images/ApprovedWidget.png']], ['approved-widget'], apps)).toEqual(['built paths: approved-widget']);
+  });
+
   it('requires explicit permission and a live URL, and matches only the complete brand', () => {
     const texts: [string, string][] = [['index.html', 'approved-widget secret-tool approved-widget-internal']];
     expect(findPrivateNames(texts, ['approved-widget'], [{ ...base, url: apps[0].url }])).toEqual(['index.html: approved-widget']);
     expect(findPrivateNames(texts, ['approved-widget'], [{ ...base, publishedBrand: true }])).toEqual(['index.html: approved-widget']);
     expect(findPrivateNames(texts, ['approved-widget-internal', 'secret-tool'], apps)).toEqual(['index.html: approved-widget-internal', 'index.html: secret-tool']);
+  });
+});
+
+describe('a product named without a link', () => {
+  const named = [{ name: 'Widget AI', kind: 'in development', description: 'A synthetic app.', publishedName: true }];
+
+  it('permits only its display name', () => {
+    expect(findPrivateNames([['index.html', '<h3>Widget AI</h3> secret-tool']], ['widget-ai', 'secret-tool'], named)).toEqual(['index.html: secret-tool']);
+  });
+
+  it('guards every destination and built path that names it', () => {
+    expect(findPrivateNames([
+      ['index.html', '<a href="https://example.com/widget-ai">Widget AI</a>'],
+      ['plain.txt', 'Source: example/widgetai'],
+      ['built paths', 'images/widget_ai.png'],
+    ], ['widget-ai'], named)).toEqual(['index.html: widget-ai', 'plain.txt: widget-ai', 'built paths: widget-ai']);
+  });
+
+  it('needs the explicit flag', () => {
+    const unflagged = [{ name: 'Widget AI', kind: 'in development', description: 'A synthetic app.' }];
+    expect(findPrivateNames([['index.html', '<h3>Widget AI</h3>']], ['widget-ai'], unflagged)).toEqual(['index.html: widget-ai']);
   });
 });

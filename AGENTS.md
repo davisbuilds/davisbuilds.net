@@ -148,7 +148,11 @@ everything here builds and tests without them; only a deploy needs `private/`.
   vhost's `/projects/` redirect keep working until the vhost is updated.
 - A `publishedBrand` exception needs the owner's explicit permission and
   publishes only that display name and curated live URL, never source URLs;
-  other destinations and built paths stay guarded.
+  other destinations and built paths stay guarded. `publishedName` is the
+  same permission for a product with no link (Habits AI): only the display
+  name. The deploy scan matches a private name of two or more words (8 or
+  more letters joined) in any case and with a hyphen, underscore, space or
+  nothing between the words, so an unapproved display name fails it.
 - Dates come from GitHub (`src/lib/github.ts`), never from the file. A part
   that isn't a public repository fails the production build; fixture builds
   read `tests/fixtures/github/repos.json`.
