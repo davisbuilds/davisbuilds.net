@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { convertNote, sourceOf } from '../src/lib/essay-import.ts';
+import { convertNote, sourceHash, sourceOf } from '../src/lib/essay-import.ts';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -34,9 +34,10 @@ const out = path.join('src/content/writing', `${imported.slug}.md`);
 const before = existsSync(out) ? readFileSync(out, 'utf8') : null;
 // WHY: Two note names can make the same slug ("A & B" and "A B"); never let one
 // replace the other, or a file written by hand.
-if (before !== null && sourceOf(before) !== source) {
-  const owner = sourceOf(before);
-  console.error(`${out} already exists ${owner ? `from vault note "${owner}"` : 'and was not imported'}; rename this note or move that file first`);
+const owner = before === null ? null : sourceOf(before);
+if (before !== null && owner?.hash !== sourceHash(source)) {
+  const from = !owner ? 'and was not imported' : owner.note === path.basename(file) ? `from another vault note named "${owner.note}"` : `from vault note "${owner.note}"`;
+  console.error(`${out} already exists ${from}; rename this note or move that file first`);
   process.exit(1);
 }
 const state = before === null ? 'new' : before === imported.markdown ? 'unchanged' : 'updated';

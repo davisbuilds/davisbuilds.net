@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { parse } from 'yaml';
 import { essaySchema } from './essay-schema.ts';
@@ -21,11 +22,20 @@ const BLOCK_ID = /(?:^|[ \t])\^[A-Za-z0-9-]+[ \t]*$/;
 const isNoteLink = (url: string) => !/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^[/#?]/.test(url) && /\.md$/i.test(url.replace(/[?#].*$/, ''));
 
 // WHY: The ignored frontmatter note identity prevents an import from overwriting another source’s essay.
+// It records the note's name and a hash of its path in the vault, so the vault's folder names stay private.
 const SOURCE_PREFIX = 'imported from vault note ';
 
-export function sourceOf(markdown: string): string | null {
-  const m = /^---\n# imported from vault note ("(?:[^"\\]|\\.)*")/.exec(markdown);
-  return m ? (JSON.parse(m[1]) as string) : null;
+type Source = { note: string; hash: string };
+
+export const sourceHash = (vaultPath: string): string => createHash('sha256').update(vaultPath).digest('hex').slice(0, 12);
+
+const noteName = (vaultPath: string): string => vaultPath.split('/').at(-1)!;
+
+export function sourceOf(markdown: string): Source | null {
+  const m = /^---\n# imported from vault note ("(?:[^"\\]|\\.)*")(?: \(path hash ([0-9a-f]{12})\))?/.exec(markdown);
+  if (!m) return null;
+  const recorded = JSON.parse(m[1]) as string;
+  return m[2] ? { note: recorded, hash: m[2] } : { note: noteName(recorded), hash: sourceHash(recorded) };
 }
 
 export function slugFromFileName(fileName: string): string {
@@ -143,6 +153,6 @@ export function convertNote(text: string, fileName: string, source = fileName): 
 
   if (problems.length) throw new Error(`${fileName} can't be imported:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
 
-  const fm = [`# ${SOURCE_PREFIX}${JSON.stringify(source)}; edit it there and re-run scripts/import-essay.mjs`, ...SITE_KEYS.filter((k) => k in site).map((k) => frontmatterLine(k, site[k]))];
+  const fm = [`# ${SOURCE_PREFIX}${JSON.stringify(noteName(source))} (path hash ${sourceHash(source)}); edit it there and re-run scripts/import-essay.mjs`, ...SITE_KEYS.filter((k) => k in site).map((k) => frontmatterLine(k, site[k]))];
   return { slug, markdown: `---\n${fm.join('\n')}\n---\n${body}` };
 }
