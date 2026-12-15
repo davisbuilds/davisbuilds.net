@@ -79,10 +79,11 @@ everything here builds and tests without them; only a deploy needs `private/`.
 - Essays are written in Obsidian and copied in with
   `node scripts/import-essay.mjs "<note>.md"` (`--dry-run` previews). It drops
   vault-only keys and the `writing` tag, and refuses blank fields, schema
-  failures, `ai-generated` notes, Obsidian-only syntax, and HTML comments,
-  which Obsidian hides but the page source and Markdown copy would publish
-  (the build fails on one too, via `remark-no-html-comments`). Edit the note,
-  not the copy, and re-run it.
+  failures, `ai-generated` notes, Obsidian-only syntax (wikilinks, embeds,
+  highlights, `%%` comments, callouts, inline footnotes, block identifiers),
+  relative links to other notes, and HTML comments, which Obsidian hides but
+  the page source and Markdown copy would publish (the build fails on one too,
+  via `remark-no-html-comments`). Edit the note, not the copy, and re-run it.
 - `getPublishedEssays()` in `src/lib/writing.ts` is the only way pages, the
   feed and the palette read essays. Keep it that way.
 

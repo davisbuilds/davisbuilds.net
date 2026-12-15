@@ -149,6 +149,10 @@ describe('convertNote', () => {
       ['This is ==highlighted== text.', 'highlight'],
       ['%% a private comment %%', 'comment'],
       ['> [!note] A callout', 'callout'],
+      ['Text with an inline^[note inside it] footnote.', 'inline footnote'],
+      ['A paragraph with a block identifier ^abc123', 'block identifier'],
+      ['^para-id', 'block identifier'],
+      ['- A list item ^item-2', 'block identifier'],
     ]) {
       const msg = problems(note({}, `First line.\n\n${line}\n`));
       expect(msg, line).toContain(kind);
@@ -164,6 +168,34 @@ describe('convertNote', () => {
       expect(msg, line).toContain('HTML comment');
       expect(msg, line).toContain(`line ${line === '<div>' ? line3 + 1 : line3}:`);
     }
+  });
+
+  it('refuses a relative link to another note, which would be dead on the site', () => {
+    const line3 = note({}, '').split('\n').length + 2;
+    for (const line of ['See [the other note](Other%20Note.md).', 'See [a heading](<Folder/Other Note.md#Heading>).', 'See [a note][ref].\n\n[ref]: ./Other.MD']) {
+      const msg = problems(note({}, `First line.\n\n${line}\n`));
+      expect(msg, line).toContain('link to another note');
+      expect(msg, line).toContain(line.includes('[ref]:') ? `line ${line3 + 2}:` : `line ${line3}:`);
+    }
+  });
+
+  it('keeps ordinary footnotes, carets, and links to the web or the site', () => {
+    const body = [
+      'A claim[^1] and another[^note].',
+      '',
+      '2^10 is 1024, x^2 grows, and the ^ operator is XOR; see `a ^b` and \\^[escaped].',
+      '',
+      'Links: [web](https://example.com/notes.md), [site](/writing/other/), [here](#heading), [call](tel:+15550100).',
+      '',
+      '```text',
+      'A fenced line ^block-id and inline^[note]',
+      '```',
+      '',
+      '[^1]: The first footnote.',
+      '[^note]: Notes.md',
+      '',
+    ].join('\n');
+    expect(convertNote(note({}, body), 'x.md').markdown.endsWith(body)).toBe(true);
   });
 
   it('allows that syntax inside code, where it is shown rather than used', () => {

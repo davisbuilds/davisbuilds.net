@@ -14,8 +14,11 @@ const OBSIDIAN_ONLY: [RegExp, string][] = [
   [/(?<!\\)!?\[\[[^\]]*\]\]/, 'wikilink or embed'],
   [/(?<!\\)==[^=\s](?:[^=]*[^=\s])?==/, 'highlight'],
   [/(?<!\\)%%/, 'comment'],
+  [/(?<!\\)\^\[/, 'inline footnote'],
 ];
 const CALLOUT = /^\[![^\]]+\]/;
+const BLOCK_ID = /(?:^|[ \t])\^[A-Za-z0-9-]+[ \t]*$/;
+const isNoteLink = (url: string) => !/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^[/#?]/.test(url) && /\.md$/i.test(url.replace(/[?#].*$/, ''));
 
 // WHY: The ignored frontmatter note identity prevents an import from overwriting another source’s essay.
 const SOURCE_PREFIX = 'imported from vault note ';
@@ -41,13 +44,15 @@ const blank = (v: unknown) => v === null || v === undefined || (typeof v === 'st
 type MdNode = {
   type: string;
   value?: string;
+  url?: string;
+  label?: string;
   children?: MdNode[];
   position?: { start: { line: number; offset?: number }; end: { offset?: number } };
 };
 
 function bodyProblems(body: string, bodyStartLine: number): string[] {
   const out: string[] = [];
-  const walk = (node: MdNode, inQuote: boolean) => {
+  const walk = (node: MdNode, inQuote: boolean, parent?: MdNode) => {
     // WHY: The raw source, not the parsed value: the parser drops backslash
     // escapes, and \[\[x\]\] is written to be shown, not linked.
     const raw = node.position ? body.slice(node.position.start.offset, node.position.end.offset) : '';
@@ -66,8 +71,18 @@ function bodyProblems(body: string, bodyStartLine: number): string[] {
         if (m) report(m.index, kind, m[0]);
       }
       if (inQuote && CALLOUT.test(raw)) report(0, 'callout', raw.split('\n')[0]);
+      // WHY: Obsidian reads a block identifier only at the end of a block and after a space,
+      // so a caret inside a footnote reference or in 2^10 stays prose.
+      const id = BLOCK_ID.exec(raw);
+      const at = id ? id.index + id[0].indexOf('^') : -1;
+      const endsBlock = (parent?.type === 'paragraph' || parent?.type === 'heading') && parent.children?.at(-1) === node;
+      if (id && endsBlock && /^\s?$/.test(body[node.position.start.offset! + at - 1] ?? '')) report(at, 'block identifier', id[0].trim());
     }
-    for (const child of node.children ?? []) walk(child, inQuote || node.type === 'blockquote');
+    const isLink = node.type === 'link' || (node.type === 'definition' && !node.label?.startsWith('^'));
+    if (isLink && node.position && isNoteLink(node.url ?? '')) {
+      out.push(`line ${lineOf(0)}: link to another note (${(node.url ?? '').slice(0, 60)}) would be a dead link on the site; link to its published URL instead`);
+    }
+    for (const child of node.children ?? []) walk(child, inQuote || node.type === 'blockquote', node);
   };
   walk(fromMarkdown(body) as MdNode, false);
   return out;
