@@ -520,6 +520,18 @@ describe('stats and layout', () => {
   });
 });
 
+describe('runs that moved to Games', () => {
+  it('keep their run but publish no demo files, since their URLs redirect', async () => {
+    const { opts } = makeRuns({ 'moved/run.toml': manifest('moved'), 'moved/index.html': PAGE, 'moved/preview/hero.webp': WEBP });
+    const data = await syncOneshots({ ...opts, moved: new Set(['moved']) });
+    expect(data.runs.map((r) => r.slug)).toEqual(['good', 'moved']);
+    expect(existsSync(path.join(opts.publicDir, 'good/files/index.html'))).toBe(true);
+    expect(existsSync(path.join(opts.publicDir, 'moved'))).toBe(false);
+    const files = JSON.parse(readFileSync(path.join(opts.generatedDir, 'demo-files.json'), 'utf8')).files;
+    expect(Object.keys(files)).toEqual(['good/index.html']);
+  });
+});
+
 describe('fixture sync', () => {
   it('links published assets to the release and marks the rest unpublished', async () => {
     const out = mkdtempSync(path.join(tmpdir(), 'oneshots-out-'));

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { GAMES } from '../src/data/games.ts';
 import { syncOneshots } from '../src/lib/oneshots/sync.ts';
 import { pinnedCheckout } from './lib/pinned-checkout.mjs';
 
@@ -23,6 +24,8 @@ async function releasesFromGitHub(repo) {
 }
 
 const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'));
+const gamesDir = process.env.DAVISBUILDS_GAMES;
+const moved = new Set((gamesDir ? readJson(path.join(path.resolve(root, gamesDir), 'games.json')).games : GAMES).map((g) => g.slug));
 
 let opts;
 if (process.env.DAVISBUILDS_ONESHOTS) {
@@ -43,7 +46,7 @@ if (process.env.DAVISBUILDS_ONESHOTS) {
   };
 }
 
-const data = await syncOneshots({ ...opts, generatedDir, publicDir, nodeModules });
+const data = await syncOneshots({ ...opts, generatedDir, publicDir, nodeModules, moved });
 
 const label = data.source.kind === 'repository' ? `${data.source.repo} @ ${data.source.sha.slice(0, 7)}` : 'fixtures';
 const runnable = data.runs.filter((r) => r.demo).length;
@@ -66,7 +69,7 @@ if (data.source.kind === 'repository') {
     if (!/^[0-9a-f]{40}$/.test(base)) throw new Error('oneshots: --since needs a full 40-character commit SHA');
     const tmp = mkdtempSync(path.join(tmpdir(), 'oneshots-baseline-'));
     try {
-      await syncOneshots({ ...opts, runsDir: path.join(checkout(data.source.repo, base), 'runs'), source: { ...data.source, sha: base }, generatedDir: path.join(tmp, 'generated'), publicDir: path.join(tmp, 'public'), nodeModules });
+      await syncOneshots({ ...opts, moved, runsDir: path.join(checkout(data.source.repo, base), 'runs'), source: { ...data.source, sha: base }, generatedDir: path.join(tmp, 'generated'), publicDir: path.join(tmp, 'public'), nodeModules });
       const before = readJson(path.join(tmp, 'generated/demo-files.json')).files;
       const after = readJson(path.join(generatedDir, 'demo-files.json')).files;
       const changed = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => before[k] !== after[k]).sort();

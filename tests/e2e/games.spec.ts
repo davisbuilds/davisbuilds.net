@@ -84,6 +84,11 @@ test.describe('a run that moved to Games', () => {
     });
   }
 
+  test('the old oneshot demo files are not published', async ({ request }) => {
+    expect((await request.get(`/oneshots/${GAME.slug}/files/index.html`)).status()).toBe(404);
+    expect((await request.get(`/games/${GAME.slug}/files/index.html`)).status()).toBe(200);
+  });
+
   test('the palette and llms.txt point to the game page', async ({ page, request }) => {
     const body = await (await request.get('/llms.txt')).text();
     expect(body).toContain('\n## Games\n');

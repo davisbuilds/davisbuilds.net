@@ -16,6 +16,7 @@ export type SyncOptions = {
   generatedDir: string;
   publicDir: string;
   nodeModules: string;
+  moved?: ReadonlySet<string>;
 };
 
 const MAX_PREVIEWS = 12;
@@ -168,10 +169,13 @@ export async function syncOneshots(opts: SyncOptions): Promise<SyncedData> {
   const staged: Staged[] = [];
   for (const dir of dirs) staged.push(await stageRun(opts.runsDir, dir, opts));
 
-  writeStaged(staged, opts.generatedDir, opts.publicDir);
+  // WHY: A run that moved to Games keeps its record for the stats and its redirects, but its
+  // demo is served only from /games/, so an old copy here would ship unplayed by check-demos.
+  const published = staged.map((s) => (opts.moved?.has(s.run.slug) ? { ...s, demo: null } : s));
+  writeStaged(published, opts.generatedDir, opts.publicDir);
   const data: SyncedData = { source: opts.source, runs: staged.map((s) => s.run) };
   const files = Object.fromEntries(
-    staged.flatMap(({ run, demo }) => (demo?.sources ?? []).map((f) => [`${run.slug}/${f.rel}`, sha256(f.bytes)])),
+    published.flatMap(({ run, demo }) => (demo?.sources ?? []).map((f) => [`${run.slug}/${f.rel}`, sha256(f.bytes)])),
   );
   writeFileSync(path.join(opts.generatedDir, 'runs.json'), JSON.stringify(data, null, 2));
   writeFileSync(path.join(opts.generatedDir, 'demo-files.json'), JSON.stringify({ source: opts.source.kind, files }, null, 2));

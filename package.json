@@ -9,7 +9,7 @@
     "preview": "astro preview",
     "typecheck": "astro check",
     "check": "python3 scripts/check_comments.py && pnpm typecheck && pnpm test",
-    "build:fixtures": "DAVISBUILDS_ONESHOTS=tests/fixtures/oneshots node scripts/sync-oneshots.mjs && DAVISBUILDS_GAMES=tests/fixtures/games node scripts/sync-games.mjs && DAVISBUILDS_FIXTURES=1 DAVISBUILDS_CONTENT=./tests/fixtures/writing astro build",
+    "build:fixtures": "DAVISBUILDS_ONESHOTS=tests/fixtures/oneshots DAVISBUILDS_GAMES=tests/fixtures/games node scripts/sync-oneshots.mjs && DAVISBUILDS_GAMES=tests/fixtures/games node scripts/sync-games.mjs && DAVISBUILDS_FIXTURES=1 DAVISBUILDS_CONTENT=./tests/fixtures/writing astro build",
     "test:unit": "vitest run",
     "test:build-failure": "node scripts/expect-build-failure.mjs",
     "test:e2e": "playwright test",
