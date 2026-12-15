@@ -184,8 +184,15 @@ function agentHost(x: unknown, path: string, e: Errors): void {
 function agents(x: unknown, path: string, e: Errors): void {
   if (!isObject(x)) return void e.push(`${path}: not an object`);
   if (!keys(x, path, ['status', 'read_at', 'hosts'], [], e)) return;
-  head(x, path, e);
+  const unavailable = head(x, path, e);
+  const before = e.length;
   list(x.hosts, `${path}.hosts`, HOSTS.length, e, (h, p) => agentHost(h, p, e));
+  if (e.length > before) return;
+  const hosts = x.hosts as AgentHost[];
+  hosts.forEach((h, i) => {
+    if (hosts.findIndex((o) => o.host === h.host) < i) e.push(`${path}.hosts[${i}].host: ${h.host} is listed twice`);
+  });
+  if (!unavailable && !hosts.some((h) => h.status !== 'unavailable')) e.push(`${path}.status: ${String(x.status)} with no counted host (only an unavailable source may have none)`);
 }
 
 function envelope(x: unknown, e: Errors): x is Record<string, unknown> & { sources: Record<string, unknown> } {

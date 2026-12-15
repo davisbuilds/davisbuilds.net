@@ -216,6 +216,18 @@ test.describe('telemetry reader', () => {
     await expect(readout(page, 'weekly-contributions').locator('[data-cross]')).toHaveText('Peak 348 · week of 2026-09-27 · hover to read any week');
   });
 
+  test('an agents source marked ok with no host counted reads unavailable, never zero', async ({ page }) => {
+    const body = JSON.parse(fixture('ok'));
+    body.sources.agents.hosts = [];
+    await serve(page, JSON.stringify(body));
+    await page.goto('/');
+    for (const key of ['agent-sessions-30d', 'tokens-30d', 'harness-bars']) await expect(value(page, key)).toHaveText('unavailable');
+    await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
+    await page.goto('/workshop/');
+    await expect(readout(page, 'harness-mix').locator('[data-empty]')).toHaveText('harness mix unavailable');
+    await expect(readout(page, 'harness-mix').locator('[data-total]')).toHaveText('');
+  });
+
   for (const [name, body] of [['an older schema', fixture('old-schema')], ['a body that is not JSON', '<html>oops</html>']] as const) {
     test(`${name}: every readout is unavailable`, async ({ page }) => {
       await serve(page, body);

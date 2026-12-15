@@ -56,6 +56,9 @@ describe('checkDocument (the validator gate)', () => {
     ['a counted host without its 30-day window', (d: any) => delete d.sources.agents.hosts[0].window_30d],
     ['a 30-day window of 31 days', (d: any) => (d.sources.agents.hosts[0].window_30d.from = '2026-09-07')],
     ['a 30-day window that ends before it starts', (d: any) => Object.assign(d.sources.agents.hosts[0].window_30d, { from: '2026-10-07', to: '2026-09-08' })],
+    ['an agents source marked ok with no host', (d: any) => (d.sources.agents.hosts = [])],
+    ['an agents source marked stale whose every host is unavailable', (d: any) => Object.assign(d.sources.agents, { status: 'stale', hosts: [{ ...d.sources.agents.hosts[0], status: 'unavailable' }] })],
+    ['the same host listed twice', (d: any) => d.sources.agents.hosts.push({ ...d.sources.agents.hosts[0] })],
     ['a 30-day window in a zone other than UTC', (d: any) => (d.sources.agents.hosts[0].window_30d.time_zone = 'America/New_York')],
   ])('rejects %s', (_, mutate) => {
     const d = ok();
@@ -96,6 +99,16 @@ describe('readDocument (the page reader)', () => {
     const r = readDocument(fixture('v1'));
     expect(r.github?.contributions_ytd).toBe(5755);
     expect(r.github?.accepted_decrease).toEqual({ previous: 5800, at: '2026-10-05T12:00:00Z' });
+  });
+
+  it('reads an agents source with nothing counted, or a host listed twice, as unavailable rather than zero or double', () => {
+    const empty = ok();
+    empty.sources.agents.hosts = [];
+    expect(readDocument(empty).agents).toBeNull();
+    const twice = ok();
+    twice.sources.agents.hosts.push({ ...twice.sources.agents.hosts[0] });
+    expect(readDocument(twice).agents).toBeNull();
+    expect(readDocument(twice).github?.contributions_ytd).toBe(5755);
   });
 
   it('drops only the source that fails its check', () => {
