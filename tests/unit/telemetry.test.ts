@@ -74,6 +74,14 @@ describe('checkDocument (the validator gate)', () => {
     (d.sources.github.accepted_decrease as Record<string, unknown>).reason = 'Deleted the scratch repos';
     expect(errorsOf(d).join('\n')).toMatch(/accepted_decrease\.reason: not an allowed field/);
   });
+
+  it('checks an accepted decrease on an unavailable GitHub source with no readings too', () => {
+    const d = fixture('unavailable');
+    d.sources.github.accepted_decrease = { previous: 5800, at: '2026-10-07T20:55:00Z' };
+    expect(errorsOf(d)).toEqual([]);
+    d.sources.github.accepted_decrease.reason = 'Deleted the scratch repos';
+    expect(errorsOf(d).join('\n')).toMatch(/accepted_decrease\.reason: not an allowed field/);
+  });
 });
 
 describe('readDocument (the page reader)', () => {
@@ -110,6 +118,14 @@ describe('readDocument (the page reader)', () => {
     twice.sources.agents.hosts.push({ ...twice.sources.agents.hosts[0] });
     expect(readDocument(twice).agents).toBeNull();
     expect(readDocument(twice).github?.contributions_ytd).toBe(5755);
+  });
+
+  it('still reads the GitHub source of a schema 1 document whose agents source is malformed', () => {
+    const d = fixture('v1');
+    d.sources.agents = null;
+    const r = readDocument(d);
+    expect(r.github?.contributions_ytd).toBe(5755);
+    expect(r.agents).toBeNull();
   });
 
   it('drops only the source that fails its check', () => {
@@ -190,7 +206,7 @@ describe('agentTotals', () => {
       ],
     });
     expect(t).toEqual({
-      sessions_30d: 14, tokens_30d: 1050, since: '2026-01-10', window_30d: { from: '2026-09-06', to: '2026-10-07', time_zone: 'UTC' },
+      sessions_30d: 14, tokens_30d: 1050, since: '2026-01-10', window_30d: null, window_ends: ['2026-10-05', '2026-10-07'],
       harness: [{ name: 'Codex', sessions: 7 }, { name: 'Pi', sessions: 1 }],
       harness_30d: [{ name: 'Codex', sessions: 13 }, { name: 'Pi', sessions: 1 }],
       stale_hosts: [{ host: 'mac-mini', read_at: '2026-10-05T08:00:00Z' }],
@@ -203,6 +219,14 @@ describe('agentTotals', () => {
     d.sources.agents.hosts = [{ ...host({}), host: 'mac-mini' }, { ...old, status: 'unavailable' }];
     expect(errorsOf(d)).toEqual([]);
     expect(harness_30d).toHaveLength(3);
+  });
+
+  it('gives one 30-day window only when every counted host shares it', () => {
+    const t = agentTotals({ status: 'ok', read_at: '2026-10-07T20:50:00Z', hosts: [host({}), host({ host: 'mac-mini' })] });
+    expect(t.window_30d).toEqual({ from: '2026-09-08', to: '2026-10-07', time_zone: 'UTC' });
+    const apart = agentTotals({ status: 'ok', read_at: '2026-10-05T20:50:00Z', hosts: [host({}), host({ host: 'mac-mini', read_at: '2026-10-05T20:50:00Z', window_30d: { from: '2026-09-06', to: '2026-10-05', time_zone: 'UTC' } })] });
+    expect(apart.window_30d).toBeNull();
+    expect(apart.window_ends).toEqual(['2026-10-05', '2026-10-07']);
   });
 
   it('leaves out an unavailable host', () => {

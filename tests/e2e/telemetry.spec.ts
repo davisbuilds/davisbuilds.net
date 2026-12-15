@@ -98,6 +98,17 @@ test.describe('telemetry reader', () => {
     await expect(chart.locator('[data-cross]')).toHaveText('Week of 2026-10-04 · 63 contributions · in progress');
   });
 
+  test('ok: hosts whose 30-day windows end on different days are captioned as separate windows', async ({ page }) => {
+    const body = JSON.parse(fixture('ok'));
+    const [macbook] = body.sources.agents.hosts;
+    body.sources.agents.hosts.push({ ...macbook, host: 'mac-mini', read_at: '2026-10-06T20:50:00Z', window_30d: { from: '2026-09-07', to: '2026-10-06', time_zone: 'UTC' } });
+    body.sources.agents.read_at = '2026-10-06T20:50:00Z';
+    await serve(page, JSON.stringify(body));
+    await page.goto('/');
+    await page.locator('[data-oled-tab="fleet"]').click();
+    await expect(readout(page, 'harness-bars').locator('[data-period]')).toHaveText('by harness · 30 days per host, to 2026-10-06 and 2026-10-07 UTC');
+  });
+
   test('ok: a peak in the partial first week is captioned by its days, not as a whole week', async ({ page }) => {
     const body = JSON.parse(fixture('ok'));
     body.sources.github.weekly_contributions.counts = Array.from({ length: 53 }, (_, i) => (i === 0 ? 99 : 1));

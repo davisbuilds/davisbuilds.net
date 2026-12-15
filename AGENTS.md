@@ -178,7 +178,10 @@ everything here builds and tests without them; only a deploy needs `private/`.
   a host is named as quiet after 48, and anything over 7 days old shows
   "unavailable" with its last reading, even if no newer document arrives.
 - A schema change bumps `SCHEMA_VERSION`; `upgradeDocument` keeps the previous
-  version readable by the page and usable as the snapshot's baseline.
+  version readable by the page and usable as the snapshot's baseline. Deploy
+  the new reader before uploading a new-version document. An older reader
+  can't read a newer document, so a site rollback past a bump shows every
+  readout as unavailable until an older-version document is uploaded again.
 - Fixtures never ship: the build has no `telemetry.json`, e2e tests serve
   `tests/fixtures/telemetry/` through a route, and a site deploy never writes
   the document.

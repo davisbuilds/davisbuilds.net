@@ -114,6 +114,7 @@ const RENDER: Record<string, Render> = {
     const t = agentTotals(agents!);
     const period = $(el, '[data-period]');
     if (period && t.window_30d) period.textContent = `by harness · ${t.window_30d.from} to ${t.window_30d.to} ${t.window_30d.time_zone}`;
+    else if (period && t.window_ends.length) period.textContent = `by harness · 30 days per host, to ${t.window_ends.join(' and ')} UTC`;
     const rows = t.harness_30d.slice(0, 3);
     const sum = Math.max(1, rows.reduce((n, r) => n + r.sessions, 0));
     list.replaceChildren(...rows.map(({ name, sessions }) => {

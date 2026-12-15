@@ -107,6 +107,14 @@ function github(x: unknown, path: string, e: Errors): void {
   const data = ['year', 'contributions_ytd', 'contributions_by_year', 'pull_requests_30d', 'weekly_contributions'];
   const bare = head(x, path, e) && data.every((k) => !(k in x));
   if (!keys(x, path, bare ? ['status', 'read_at'] : ['status', 'read_at', ...data], ['accepted_decrease'], e)) return;
+  if ('accepted_decrease' in x) {
+    const a = x.accepted_decrease, ap = `${path}.accepted_decrease`;
+    if (!isObject(a)) e.push(`${ap}: not an object`);
+    else if (keys(a, ap, ['previous', 'at'], [], e)) {
+      count(a.previous, `${ap}.previous`, e);
+      timestamp(a.at, `${ap}.at`, e);
+    }
+  }
   if (bare) return;
   count(x.year, `${path}.year`, e);
   count(x.contributions_ytd, `${path}.contributions_ytd`, e);
@@ -123,14 +131,6 @@ function github(x: unknown, path: string, e: Errors): void {
     oneOf(w.bucket, BUCKETS, `${wp}.bucket`, e);
     date(w.start, `${wp}.start`, e);
     list(w.counts, `${wp}.counts`, 60, e, (n, p) => count(n, p, e), 1);
-  }
-  if ('accepted_decrease' in x) {
-    const a = x.accepted_decrease, ap = `${path}.accepted_decrease`;
-    if (!isObject(a)) e.push(`${ap}: not an object`);
-    else if (keys(a, ap, ['previous', 'at'], [], e)) {
-      count(a.previous, `${ap}.previous`, e);
-      timestamp(a.at, `${ap}.at`, e);
-    }
   }
 }
 
@@ -223,12 +223,18 @@ export function checkDocument(x: unknown): Check<TelemetryDocument> {
  * have no 30-day split by harness. Any other input is returned as it is.
  */
 export function upgradeDocument(x: unknown): unknown {
-  if (!isObject(x) || x.schema !== 1 || !isObject(x.sources) || !isObject(x.sources.github) || !isObject(x.sources.agents)) return x;
-  const { accepted_decrease, ...github } = x.sources.github;
-  const decrease = isObject(accepted_decrease) ? { previous: accepted_decrease.previous, at: accepted_decrease.at } : accepted_decrease;
-  const { hosts } = x.sources.agents;
-  const agents = { ...x.sources.agents, status: 'unavailable', hosts: Array.isArray(hosts) ? hosts.map((h) => (isObject(h) ? { ...h, status: 'unavailable' } : h)) : hosts };
-  return { ...x, schema: SCHEMA_VERSION, sources: { ...x.sources, agents, github: accepted_decrease === undefined ? github : { ...github, accepted_decrease: decrease } } };
+  if (!isObject(x) || x.schema !== 1 || !isObject(x.sources)) return x;
+  const upgradeGithub = (g: unknown) => {
+    if (!isObject(g) || !('accepted_decrease' in g)) return g;
+    const { accepted_decrease: a, ...rest } = g;
+    return { ...rest, accepted_decrease: isObject(a) ? { previous: a.previous, at: a.at } : a };
+  };
+  const upgradeAgents = (a: unknown) => {
+    if (!isObject(a)) return a;
+    const hosts = Array.isArray(a.hosts) ? a.hosts.map((h) => (isObject(h) ? { ...h, status: 'unavailable' } : h)) : a.hosts;
+    return { ...a, status: 'unavailable', hosts };
+  };
+  return { ...x, schema: SCHEMA_VERSION, sources: { ...x.sources, github: upgradeGithub(x.sources.github), agents: upgradeAgents(x.sources.agents) } };
 }
 
 /**
@@ -289,6 +295,7 @@ export function agentTotals(agents: AgentsSource): {
   tokens_30d: number;
   since: string | null;
   window_30d: NonNullable<AgentHost['window_30d']> | null;
+  window_ends: string[];
   harness: Array<{ name: Harness; sessions: number }>;
   harness_30d: Array<{ name: Harness; sessions: number }>;
   stale_hosts: Array<{ host: Host; read_at: string }>;
@@ -304,7 +311,8 @@ export function agentTotals(agents: AgentsSource): {
     sessions_30d: live.reduce((n, h) => n + h.sessions_30d, 0),
     tokens_30d: live.reduce((n, h) => n + h.tokens_30d, 0),
     since: live.map((h) => h.since).sort()[0] ?? null,
-    window_30d: windows.length ? { from: windows.map((w) => w.from).sort()[0], to: windows.map((w) => w.to).sort().at(-1)!, time_zone: windows[0].time_zone } : null,
+    window_30d: windows.length && windows.every((w) => w.from === windows[0].from && w.to === windows[0].to) ? windows[0] : null,
+    window_ends: [...new Set(windows.map((w) => w.to))].sort(),
     harness: merge(live.map((h) => h.harness)),
     harness_30d: merge(live.map((h) => h.harness_30d ?? [])),
     stale_hosts: live.filter((h) => h.status === 'stale').map(({ host, read_at }) => ({ host, read_at })),

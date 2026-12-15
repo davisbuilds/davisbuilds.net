@@ -163,6 +163,13 @@ describe('the snapshot, against stubbed GitHub and agentmonitor', () => {
     expect(log).toEqual([{ at: '2026-10-07T20:55:00Z', year: 2026, previous: 5755, next: 5600, reason }]);
   });
 
+  it('keeps the reason locally when the clock is not on a whole second', () => {
+    const r = snapshot(spec({ now: '2026-10-07T20:55:00.123Z', years: { 2024: 21, 2025: 248, 2026: 5600 } }), ['--accept-decrease', 'Deleted the scratch-tool repo']);
+    expect(r.status).toBe(0);
+    expect(r.doc.sources.github.accepted_decrease).toEqual({ previous: 5755, at: '2026-10-07T20:55:00Z' });
+    expect(r.state('accepted-decreases.jsonl')).toContain('Deleted the scratch-tool repo');
+  });
+
   it('reads a previous document published before schema 2 as its baseline', () => {
     const r = snapshot(spec({ years: { 2024: 21, 2025: 248, 2026: 5600 } }), [], fixture('v1'));
     expect(r.status).toBe(0);
