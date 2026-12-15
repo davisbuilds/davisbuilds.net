@@ -523,6 +523,7 @@ img { display: block; max-width: 100%; }
 .meta dt { color: var(--oled-muted); text-transform: uppercase; font-size: 10px; letter-spacing: 0.08em; }
 .meta dd { margin: 2px 0 0; color: var(--oled-fg); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .meta dd a { color: var(--oled-signal); text-decoration: underline; text-underline-offset: 3px; }
+.meta dd a:focus-visible, .run-btn:focus-visible { outline-color: var(--oled-signal); }
 .meta .chip { background: rgba(255, 255, 255, 0.09); color: var(--oled-ok); padding: 1px 7px; }
 .meta .chip.draft, .meta .chip.in-progress { color: var(--oled-signal); }
 .meta .bar { display: inline-flex; gap: 2.5px; vertical-align: -1px; margin-right: 6px; }
