@@ -47,7 +47,12 @@ everything here builds and tests without them; only a deploy needs `private/`.
   `pnpm-workspace.yaml`; pnpm 11 ignores the `package.json` `pnpm` field.
 - **Deploys are manual and owner-only** (`scripts/deploy.mjs` deploys
   `origin/main`, `scripts/rollback.mjs` restores the previous release; the
-  private runbook has the procedure). Merging to `main` doesn't deploy.
+  private runbook has the procedure). Merging to `main` doesn't deploy. A
+  deploy first confirms that the required checks (the final job of each
+  workflow that runs on a push to `main`) succeeded in a push run of exactly
+  the commit it ships; `--allow-untested` skips that. A branch has no such
+  run (its pull-request runs test its merge into `main`), so
+  `--allow-branch` needs `--allow-untested` too.
 
 ## Implementation Guardrails
 
@@ -71,15 +76,27 @@ everything here builds and tests without them; only a deploy needs `private/`.
 
 - One Markdown file per essay in `src/content/writing/`; the file name is the
   slug. `src/lib/essay-schema.ts` enforces frontmatter, and unknown keys fail
-  the build.
+  the build. `published` is the day the essay went public, not a schedule: a
+  date more than one day after today (UTC) fails the import and the build.
 - Margin notes are Markdown footnotes turned into margin notes by
   `rehype-sidenotes`, so Markdown runs on Astro's `unified()` processor rather
   than the default Sätteri.
 - Essays are written in Obsidian and copied in with
   `node scripts/import-essay.mjs "<note>.md"` (`--dry-run` previews). It drops
   vault-only keys and the `writing` tag, and refuses blank fields, schema
-  failures, `ai-generated` notes, and Obsidian-only syntax. Edit the note, not
-  the copy, and re-run it.
+  failures, `ai-generated` notes, Obsidian-only syntax (wikilinks, embeds,
+  highlights, `%%` comments, callouts, inline footnotes, block identifiers),
+  relative links to other notes, and HTML comments, which Obsidian hides but
+  the page source and Markdown copy would publish. Comments are found by
+  `src/lib/html-comments.ts` both in each raw HTML block and in the rendered
+  page, so the enclosing markup decides; the build fails on one too (the
+  `remark-no-html-comments` plugin and the collection loader). Edit the note,
+  not the copy, and re-run it.
+  The copy's first frontmatter line is a comment naming the source note by file
+  name only, never its vault folders; the import refuses to replace an essay
+  from a differently named note, refuses while the vault holds two live notes
+  with the same file name, and never imports from a hidden folder such as the
+  trash.
 - `getPublishedEssays()` in `src/lib/writing.ts` is the only way pages, the
   feed and the palette read essays. Keep it that way.
 
@@ -133,7 +150,9 @@ everything here builds and tests without them; only a deploy needs `private/`.
 - A game that began as a oneshot keeps its run in the oneshots stats and the
   autonomy plot, whose point links to the game. It leaves the oneshots cards,
   Home, the Workshop mosaic and the oneshots part of `llms.txt`, and its old
-  `/oneshots/<slug>/` and `/play/` URLs redirect to `/games/<slug>/`.
+  `/oneshots/<slug>/` and `/play/` URLs redirect to `/games/<slug>/`. The
+  oneshots sync writes no demo files for it, so its demo is served (and
+  played by `check-demos`) only under `/games/`.
 
 ## Workshop
 
@@ -145,7 +164,11 @@ everything here builds and tests without them; only a deploy needs `private/`.
   vhost's `/projects/` redirect keep working until the vhost is updated.
 - A `publishedBrand` exception needs the owner's explicit permission and
   publishes only that display name and curated live URL, never source URLs;
-  other destinations and built paths stay guarded.
+  other destinations and built paths stay guarded. `publishedName` is the
+  same permission for a product with no link (Habits AI): only the display
+  name. The deploy scan matches a private name of two or more words (8 or
+  more letters joined) in any case and with a hyphen, underscore, space or
+  nothing between the words, so an unapproved display name fails it.
 - Dates come from GitHub (`src/lib/github.ts`), never from the file. A part
   that isn't a public repository fails the production build; fixture builds
   read `tests/fixtures/github/repos.json`.

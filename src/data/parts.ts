@@ -33,10 +33,12 @@ export type App = {
   featured?: boolean;
   // WHY: A product can be published while its source stays private, so approval is limited to its curated live URL.
   publishedBrand?: boolean;
+  // WHY: A product the owner chose to name before it has a public destination; approval covers the display name alone.
+  publishedName?: boolean;
 };
 
 export const APPS: App[] = [
-  { name: 'Habits AI', kind: 'in development', description: 'Habit tracking with weekly AI insight reports.', featured: true },
+  { name: 'Habits AI', kind: 'in development', description: 'Habit tracking with weekly AI insight reports.', featured: true, publishedName: true },
   { name: 'podsave', kind: 'cli', description: 'A YouTube URL becomes a curated Obsidian note.', repo: 'podsave' },
   { name: 'feed', kind: 'cli', description: 'Newsletter digest CLI.', repo: 'feed' },
   { name: 'Influence Index', kind: 'web', description: 'An illustrated field guide to people who shaped industries, institutions, and culture.', repo: 'influence-index', url: 'https://influence-index-eta.vercel.app', featured: true },
