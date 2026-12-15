@@ -89,7 +89,9 @@ export function convertNote(text: string, fileName: string, source = fileName): 
   // WHY: The core schema keeps dates as the text Obsidian wrote; the site checks them.
   const vault = (parse(m[1], { schema: 'core' }) ?? {}) as Record<string, unknown>;
   const problems: string[] = [];
+  const slug = slugFromFileName(fileName);
 
+  if (!slug) problems.push('the note name has no ASCII letters or digits, so it makes no URL slug; rename the note');
   if (vault.type !== 'article') problems.push('`type` must be `type: article`; only articles publish');
   const unknown = Object.keys(vault).filter((k) => k !== 'type' && !(SITE_KEYS as readonly string[]).includes(k));
   for (const k of unknown) problems.push(`\`${k}\` isn't a Writing property (misspelled?)`);
@@ -127,5 +129,5 @@ export function convertNote(text: string, fileName: string, source = fileName): 
   if (problems.length) throw new Error(`${fileName} can't be imported:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
 
   const fm = [`# ${SOURCE_PREFIX}${JSON.stringify(source)}; edit it there and re-run scripts/import-essay.mjs`, ...SITE_KEYS.filter((k) => k in site).map((k) => frontmatterLine(k, site[k]))];
-  return { slug: slugFromFileName(fileName), markdown: `---\n${fm.join('\n')}\n---\n${body}` };
+  return { slug, markdown: `---\n${fm.join('\n')}\n---\n${body}` };
 }

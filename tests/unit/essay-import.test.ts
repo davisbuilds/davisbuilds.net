@@ -127,6 +127,14 @@ describe('convertNote', () => {
     expect(msg).toContain('one day after today (UTC)');
   });
 
+  it('refuses a note whose name makes an empty slug, instead of writing a file the build skips', () => {
+    for (const file of ['日本語.md', '🚀.md', '-- .md']) {
+      const msg = problems(note(), file);
+      expect(msg, file).toContain('no ASCII letters or digits');
+      expect(msg, file).toContain('rename');
+    }
+  });
+
   it('refuses a misspelled key and a note that is not an article', () => {
     expect(problems(note({ confidance: 'likely' }))).toContain('`confidance`');
     expect(problems(note({ type: 'edit-notes' }))).toContain('type: article');
