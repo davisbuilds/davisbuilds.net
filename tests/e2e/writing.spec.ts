@@ -101,6 +101,30 @@ test.describe('writing cards', () => {
     await expect(page.getByRole('button', { name: 'draft', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`a selected filter keeps its label readable in ${colorScheme} mode, hovered or not`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto('/writing/');
+      const contrast = (name: string) =>
+        page.getByRole('button', { name, exact: true }).evaluate((el) => {
+          const rgb = (c: string) => c.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
+          const lum = (c: string) =>
+            rgb(c).map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+          const s = getComputedStyle(el);
+          const [hi, lo] = [lum(s.color), lum(s.backgroundColor)].sort((a, b) => b - a);
+          return (hi + 0.05) / (lo + 0.05);
+        });
+      for (const name of ['All', 'draft']) {
+        const button = page.getByRole('button', { name, exact: true });
+        await button.click();
+        await expect(button).toHaveAttribute('aria-pressed', 'true');
+        expect(await contrast(name), `${name} pressed and hovered`).toBeGreaterThanOrEqual(4.5);
+        await page.mouse.move(0, 0);
+        expect(await contrast(name), `${name} pressed`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+
   test('the latest essay is a featured card with a readout and opens on click', async ({ page }) => {
     await page.goto('/writing/');
     const card = page.locator('#reg-all > .essay-card').first();
