@@ -159,6 +159,14 @@ test.describe('feeds and unpublished essays (asserted on dist/)', () => {
     expect(readFileSync(join(dist, 'sitemap-0.xml'), 'utf8')).not.toContain('unpublished');
   });
 
+  test('neither the essay page nor its Markdown copy carries an HTML comment', () => {
+    const page = readFileSync(join(dist, 'writing/published-essay/index.html'), 'utf8');
+    const prose = page.slice(page.indexOf('id="prose"'));
+    expect(prose).toContain('That is the end of the fixture essay.');
+    expect(prose).not.toContain('<!--');
+    expect(readFileSync(join(dist, 'writing/published-essay.md'), 'utf8')).not.toContain('<!--');
+  });
+
   test('the RSS feed has exactly the published essay', () => {
     const rss = readFileSync(join(dist, 'rss.xml'), 'utf8');
     expect(rss.match(/<item>/g)).toHaveLength(1);

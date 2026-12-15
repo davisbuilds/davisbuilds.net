@@ -40,6 +40,7 @@ const blank = (v: unknown) => v === null || v === undefined || (typeof v === 'st
 
 type MdNode = {
   type: string;
+  value?: string;
   children?: MdNode[];
   position?: { start: { line: number; offset?: number }; end: { offset?: number } };
 };
@@ -47,13 +48,18 @@ type MdNode = {
 function bodyProblems(body: string, bodyStartLine: number): string[] {
   const out: string[] = [];
   const walk = (node: MdNode, inQuote: boolean) => {
+    // WHY: The raw source, not the parsed value: the parser drops backslash
+    // escapes, and \[\[x\]\] is written to be shown, not linked.
+    const raw = node.position ? body.slice(node.position.start.offset, node.position.end.offset) : '';
+    const lineOf = (index: number) => bodyStartLine - 1 + node.position!.start.line + (raw.slice(0, index).match(/\n/g)?.length ?? 0);
+    if (node.type === 'html' && node.position && raw.includes('<!--')) {
+      const at = raw.indexOf('<!--');
+      const comment = raw.slice(at).split('\n')[0];
+      out.push(`line ${lineOf(at)}: HTML comment (${comment.slice(0, 60)}) is hidden in Obsidian but would be published in the page source and its Markdown copy; delete it`);
+    }
     if (node.type === 'text' && node.position) {
-      // WHY: The raw source, not the parsed value: the parser drops backslash
-      // escapes, and \[\[x\]\] is written to be shown, not linked.
-      const raw = body.slice(node.position.start.offset, node.position.end.offset);
       const report = (index: number, kind: string, match: string) => {
-        const line = bodyStartLine - 1 + node.position!.start.line + (raw.slice(0, index).match(/\n/g)?.length ?? 0);
-        out.push(`line ${line}: Obsidian ${kind} (${match.slice(0, 60)}) won't render on the site`);
+        out.push(`line ${lineOf(index)}: Obsidian ${kind} (${match.slice(0, 60)}) won't render on the site`);
       };
       for (const [re, kind] of OBSIDIAN_ONLY) {
         const m = new RegExp(re.source, 'g').exec(raw);

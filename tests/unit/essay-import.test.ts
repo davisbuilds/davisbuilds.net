@@ -142,8 +142,18 @@ describe('convertNote', () => {
     }
   });
 
+  it('refuses an HTML comment, which Obsidian hides but the page source and Markdown copy would publish', () => {
+    const line3 = note({}, '').split('\n').length + 2;
+    for (const line of ['<!-- ask the client first -->', 'Text <!-- an aside --> more.', '<div>', '<!--']) {
+      const body = line === '<div>' ? `First line.\n\n<div>\n<!-- inside -->\n</div>\n` : `First line.\n\n${line}\n`;
+      const msg = problems(note({}, body));
+      expect(msg, line).toContain('HTML comment');
+      expect(msg, line).toContain(`line ${line === '<div>' ? line3 + 1 : line3}:`);
+    }
+  });
+
   it('allows that syntax inside code, where it is shown rather than used', () => {
-    const body = 'Use `[[wikilinks]]` and `==marks==` sparingly, or escape them: \\[\\[Example\\]\\], \\[[Half]], \\%\\%, \\%%, \\=\\=x\\=\\=.\n\n> \\[!note] shown, not a callout\n\n```md\n[[Note]] %% hidden %%\n> [!tip] x\n```\n\n    [[Indented]] ==code== %%\n\n~~~\n[[Tilde]]\n~~~\n';
+    const body = 'Use `[[wikilinks]]` and `==marks==` sparingly, or escape them: \\[\\[Example\\]\\], \\[[Half]], \\%\\%, \\%%, \\=\\=x\\=\\=.\n\n> \\[!note] shown, not a callout\n\n```md\n[[Note]] %% hidden %%\n> [!tip] x\n```\n\n    [[Indented]] ==code== %%\n\n~~~\n[[Tilde]]\n~~~\n\nShow `<!-- a comment -->` or \\<!-- escaped -->.\n\n```html\n<!-- in a fence -->\n```\n';
     expect(convertNote(note({}, body), 'x.md').markdown.endsWith(body)).toBe(true);
   });
 });

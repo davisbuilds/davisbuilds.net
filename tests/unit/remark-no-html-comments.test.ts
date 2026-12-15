@@ -1,0 +1,17 @@
+import { fromMarkdown } from 'mdast-util-from-markdown';
+import { describe, expect, it } from 'vitest';
+import remarkNoHtmlComments from '../../src/lib/remark-no-html-comments.mjs';
+
+const check = (body: string) => () => (remarkNoHtmlComments() as (tree: unknown, file: { value: string }) => void)(fromMarkdown(body), { value: body });
+
+describe('remarkNoHtmlComments', () => {
+  it('fails on an HTML comment anywhere in the body, naming each line', () => {
+    expect(check('Intro.\n\n<!-- a private aside -->\n')).toThrow(/HTML comment at line 3\b/);
+    expect(check('Text <!-- inline --> more.\n')).toThrow(/line 1\b/);
+    expect(check('One.\n\n<div>\n<!-- nested -->\n</div>\n\nTwo <!-- b -->\n')).toThrow(/line 4, line 7\b/);
+  });
+
+  it('allows a comment shown as code, and other raw HTML', () => {
+    expect(check('Show `<!-- x -->` or \\<!-- escaped -->.\n\n```html\n<!-- fenced -->\n```\n\n<abbr title="x">X</abbr>\n')).not.toThrow();
+  });
+});

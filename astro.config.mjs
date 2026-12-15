@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { unified } from '@astrojs/markdown-remark';
 import rehypeSidenotes from './src/lib/rehype-sidenotes.mjs';
+import remarkNoHtmlComments from './src/lib/remark-no-html-comments.mjs';
 
 export default defineConfig({
   site: 'https://davisbuilds.net',
@@ -14,5 +15,5 @@ export default defineConfig({
   // /oneshots/_vendor/ in production.
   server: { headers: { 'Access-Control-Allow-Origin': '*' } },
   // WHY: The margin-note plugin uses rehype, so the site selects the unified Markdown pipeline.
-  markdown: { processor: unified({ rehypePlugins: [rehypeSidenotes] }) },
+  markdown: { processor: unified({ remarkPlugins: [remarkNoHtmlComments], rehypePlugins: [rehypeSidenotes] }) },
 });
