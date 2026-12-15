@@ -120,6 +120,26 @@ describe('the snapshot, against stubbed GitHub and agentmonitor', () => {
     expect(r.doc.sources.agents.hosts[0].harness).toEqual([{ name: 'Codex', sessions: 985 }, { name: 'Claude Code', sessions: 239 }, { name: 'Antigravity', sessions: 62 }]);
   });
 
+  it('splits the 30-day sessions by harness over the same days as the 30-day total', () => {
+    const r = snapshot(spec(), []);
+    const h = r.doc.sources.agents.hosts[0];
+    expect(h.harness_30d).toEqual([{ name: 'Codex', sessions: 200 }, { name: 'Claude Code', sessions: 87 }]);
+    expect(h.sessions_30d).toBe(287);
+    const ranged = r.calls.filter((c) => c.args.includes('--date-from'));
+    expect(ranged.map((c) => c.args.slice(0, 2).join(' '))).toContain('analytics agents');
+    expect(new Set(ranged.map((c) => c.args.slice(2, 6).join(' '))).size).toBe(1);
+  });
+
+  it('keeps a host carried from schema 1 unavailable when its own read fails', () => {
+    const stub = spec();
+    delete (stub.amon as Record<string, unknown>)['analytics agents'];
+    const r = snapshot(stub, [], fixture('v1'));
+    expect(r.status).toBe(3);
+    expect(r.stderr).not.toMatch(/failed validation/);
+    expect(r.doc.sources.agents.status).toBe('unavailable');
+    expect(r.doc.sources.agents.hosts.map((h: { status: string }) => h.status)).toEqual(['unavailable']);
+  });
+
   it('publishes an accepted decrease without its reason, and keeps the reason in local state', () => {
     const reason = 'Deleted the scratch-tool repo';
     const r = snapshot(spec({ years: { 2024: 21, 2025: 248, 2026: 5600 } }), ['--accept-decrease', reason]);

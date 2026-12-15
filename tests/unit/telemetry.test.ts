@@ -51,6 +51,8 @@ describe('checkDocument (the validator gate)', () => {
     ['a missing count on an ok source', (d: any) => delete d.sources.github.contributions_ytd],
     ['a null read_at on an ok source', (d: any) => (d.sources.github.read_at = null)],
     ['a top-level extra', (d: any) => (d.note = 'hi')],
+    ['30-day harness counts that do not add up to the 30-day sessions', (d: any) => (d.sources.agents.hosts[0].harness_30d[0].sessions = 200)],
+    ['a counted host without its 30-day harness counts', (d: any) => delete d.sources.agents.hosts[0].harness_30d],
   ])('rejects %s', (_, mutate) => {
     const d = ok();
     mutate(d);
@@ -67,6 +69,13 @@ describe('checkDocument (the validator gate)', () => {
 });
 
 describe('readDocument (the page reader)', () => {
+  it('reads the agents of a document published before schema 2 as unavailable, keeping their last reading', () => {
+    const r = readDocument(fixture('v1'));
+    expect(r.agents?.status).toBe('unavailable');
+    expect(r.agents?.read_at).toBe('2026-10-07T20:50:00Z');
+    expect(r.agents?.hosts.map((h) => h.status)).toEqual(['unavailable']);
+  });
+
   it('reads both sources of a valid document', () => {
     const r = readDocument(ok());
     expect(r.github?.contributions_ytd).toBe(5755);
@@ -110,7 +119,7 @@ describe('age and staleness', () => {
 
 const host = (over: Partial<AgentHost>): AgentHost => ({
   host: 'macbook', status: 'ok', read_at: '2026-10-07T20:50:00Z', since: '2026-02-04',
-  sessions_30d: 10, tokens_30d: 1000, harness: [{ name: 'Codex', sessions: 5 }], ...over,
+  sessions_30d: 10, tokens_30d: 1000, harness: [{ name: 'Codex', sessions: 5 }], harness_30d: [{ name: 'Codex', sessions: 10 }], ...over,
 });
 
 describe('agentTotals', () => {
@@ -119,14 +128,23 @@ describe('agentTotals', () => {
       status: 'stale', read_at: '2026-10-05T08:00:00Z',
       hosts: [
         host({}),
-        host({ host: 'mac-mini', status: 'stale', read_at: '2026-10-05T08:00:00Z', since: '2026-01-10', sessions_30d: 4, tokens_30d: 50, harness: [{ name: 'Codex', sessions: 2 }, { name: 'Pi', sessions: 1 }] }),
+        host({ host: 'mac-mini', status: 'stale', read_at: '2026-10-05T08:00:00Z', since: '2026-01-10', sessions_30d: 4, tokens_30d: 50, harness: [{ name: 'Codex', sessions: 2 }, { name: 'Pi', sessions: 1 }], harness_30d: [{ name: 'Codex', sessions: 3 }, { name: 'Pi', sessions: 1 }] }),
       ],
     });
     expect(t).toEqual({
       sessions_30d: 14, tokens_30d: 1050, since: '2026-01-10',
       harness: [{ name: 'Codex', sessions: 7 }, { name: 'Pi', sessions: 1 }],
+      harness_30d: [{ name: 'Codex', sessions: 13 }, { name: 'Pi', sessions: 1 }],
       stale_hosts: [{ host: 'mac-mini', read_at: '2026-10-05T08:00:00Z' }],
     });
+  });
+
+  it('accepts an unavailable host carried from schema 1, without 30-day harness counts', () => {
+    const d = ok();
+    const { harness_30d, ...old } = d.sources.agents.hosts[0];
+    d.sources.agents.hosts = [{ ...host({}), host: 'mac-mini' }, { ...old, status: 'unavailable' }];
+    expect(errorsOf(d)).toEqual([]);
+    expect(harness_30d).toHaveLength(3);
   });
 
   it('leaves out an unavailable host', () => {
@@ -150,6 +168,11 @@ describe('carryForward and mergeHosts (failed reads)', () => {
     expect(merged.hosts.map((h) => [h.host, h.status, h.sessions_30d])).toEqual([['macbook', 'ok', 10], ['mac-mini', 'stale', 10]]);
     expect(merged.status).toBe('stale');
     expect(merged.read_at).toBe('2026-10-05T08:00:00Z');
+  });
+
+  it('never revives a host stored unavailable just because its reading is recent', () => {
+    const merged = mergeHosts([host({})], [host({ host: 'mac-mini', status: 'unavailable', read_at: '2026-10-07T20:00:00Z' })], at('2026-10-07T21:00:00Z'));
+    expect(merged.hosts.map((h) => [h.host, h.status])).toEqual([['macbook', 'ok'], ['mac-mini', 'unavailable']]);
   });
 
   it('marks a host unavailable after 7 days, and the source unavailable with no reporting host', () => {

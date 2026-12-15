@@ -40,6 +40,7 @@ export type AgentHost = {
   sessions_30d: number;
   tokens_30d: number;
   harness: Array<{ name: Harness; sessions: number }>;
+  harness_30d?: Array<{ name: Harness; sessions: number }>;
 };
 
 export type AgentsSource = { status: Status; read_at: string | null; hosts: AgentHost[] };
@@ -128,21 +129,38 @@ function github(x: unknown, path: string, e: Errors): void {
   }
 }
 
+function harnessList(x: unknown, path: string, e: Errors): void {
+  list(x, path, HARNESSES.length, e, (h, p) => {
+    if (!isObject(h)) return void e.push(`${p}: not an object`);
+    if (!keys(h, p, ['name', 'sessions'], [], e)) return;
+    oneOf(h.name, HARNESSES, `${p}.name`, e);
+    count(h.sessions, `${p}.sessions`, e);
+  });
+}
+
+// WHY: harness is all-time (the rules' proof that a host's store is intact);
+// harness_30d splits sessions_30d over the same days, so it must add up to it.
+// A host carried unavailable from schema 1 has no 30-day split.
+const HOST_FIELDS = ['host', 'status', 'read_at', 'since', 'sessions_30d', 'tokens_30d', 'harness'];
+const COUNTED_HOST_FIELDS = ['harness_30d'];
+
 function agentHost(x: unknown, path: string, e: Errors): void {
   if (!isObject(x)) return void e.push(`${path}: not an object`);
-  if (!keys(x, path, ['host', 'status', 'read_at', 'since', 'sessions_30d', 'tokens_30d', 'harness'], [], e)) return;
+  const counted = x.status !== 'unavailable';
+  if (!keys(x, path, counted ? [...HOST_FIELDS, ...COUNTED_HOST_FIELDS] : HOST_FIELDS, COUNTED_HOST_FIELDS, e)) return;
   oneOf(x.host, HOSTS, `${path}.host`, e);
   oneOf(x.status, STATUSES, `${path}.status`, e);
   timestamp(x.read_at, `${path}.read_at`, e);
   date(x.since, `${path}.since`, e);
   count(x.sessions_30d, `${path}.sessions_30d`, e);
   count(x.tokens_30d, `${path}.tokens_30d`, e);
-  list(x.harness, `${path}.harness`, HARNESSES.length, e, (h, p) => {
-    if (!isObject(h)) return void e.push(`${p}: not an object`);
-    if (!keys(h, p, ['name', 'sessions'], [], e)) return;
-    oneOf(h.name, HARNESSES, `${p}.name`, e);
-    count(h.sessions, `${p}.sessions`, e);
-  });
+  harnessList(x.harness, `${path}.harness`, e);
+  if (!('harness_30d' in x)) return;
+  const before = e.length;
+  harnessList(x.harness_30d, `${path}.harness_30d`, e);
+  if (e.length > before) return;
+  const sum = (x.harness_30d as Array<{ sessions: number }>).reduce((n, h) => n + h.sessions, 0);
+  if (sum !== x.sessions_30d) e.push(`${path}.harness_30d: adds up to ${sum}, not sessions_30d (${String(x.sessions_30d)})`);
 }
 
 function agents(x: unknown, path: string, e: Errors): void {
@@ -174,14 +192,18 @@ export function checkDocument(x: unknown): Check<TelemetryDocument> {
 
 /**
  * A schema 1 document in the schema 2 shape, so the page and the rules can
- * still read one published before it: an accepted decrease's free-text reason
- * is left out. Any other input is returned as it is.
+ * still read one published before it. An accepted decrease's free-text reason
+ * is left out. Its agent hosts become unavailable, keeping their values as the
+ * rules' baseline: they were counted over days in an unstated time zone and
+ * have no 30-day split by harness. Any other input is returned as it is.
  */
 export function upgradeDocument(x: unknown): unknown {
-  if (!isObject(x) || x.schema !== 1 || !isObject(x.sources) || !isObject(x.sources.github)) return x;
+  if (!isObject(x) || x.schema !== 1 || !isObject(x.sources) || !isObject(x.sources.github) || !isObject(x.sources.agents)) return x;
   const { accepted_decrease, ...github } = x.sources.github;
   const decrease = isObject(accepted_decrease) ? { previous: accepted_decrease.previous, at: accepted_decrease.at } : accepted_decrease;
-  return { ...x, schema: SCHEMA_VERSION, sources: { ...x.sources, github: accepted_decrease === undefined ? github : { ...github, accepted_decrease: decrease } } };
+  const { hosts } = x.sources.agents;
+  const agents = { ...x.sources.agents, status: 'unavailable', hosts: Array.isArray(hosts) ? hosts.map((h) => (isObject(h) ? { ...h, status: 'unavailable' } : h)) : hosts };
+  return { ...x, schema: SCHEMA_VERSION, sources: { ...x.sources, agents, github: accepted_decrease === undefined ? github : { ...github, accepted_decrease: decrease } } };
 }
 
 /**
@@ -217,6 +239,9 @@ export function firstWeekDays(start: string): number {
   return 7 - new Date(`${start}T00:00:00Z`).getUTCDay();
 }
 
+/** The less usable of two statuses: an unavailable reading is never revived by age alone. */
+export const worse = (a: Status, b: Status): Status => (STATUSES.indexOf(a) >= STATUSES.indexOf(b) ? a : b);
+
 /** Milliseconds since `readAt`; a reading from the future (a slow clock) is 0. */
 export function ageMs(readAt: string, now: number): number {
   return Math.max(0, now - Date.parse(readAt));
@@ -241,16 +266,21 @@ export function agentTotals(agents: AgentsSource): {
   tokens_30d: number;
   since: string | null;
   harness: Array<{ name: Harness; sessions: number }>;
+  harness_30d: Array<{ name: Harness; sessions: number }>;
   stale_hosts: Array<{ host: Host; read_at: string }>;
 } {
   const live = agents.hosts.filter((h) => h.status !== 'unavailable');
-  const harness = new Map<Harness, number>();
-  for (const h of live) for (const { name, sessions } of h.harness) harness.set(name, (harness.get(name) ?? 0) + sessions);
+  const merge = (lists: Array<Array<{ name: Harness; sessions: number }>>) => {
+    const by = new Map<Harness, number>();
+    for (const l of lists) for (const { name, sessions } of l) by.set(name, (by.get(name) ?? 0) + sessions);
+    return [...by].map(([name, sessions]) => ({ name, sessions })).sort((a, b) => b.sessions - a.sessions);
+  };
   return {
     sessions_30d: live.reduce((n, h) => n + h.sessions_30d, 0),
     tokens_30d: live.reduce((n, h) => n + h.tokens_30d, 0),
     since: live.map((h) => h.since).sort()[0] ?? null,
-    harness: [...harness].map(([name, sessions]) => ({ name, sessions })).sort((a, b) => b.sessions - a.sessions),
+    harness: merge(live.map((h) => h.harness)),
+    harness_30d: merge(live.map((h) => h.harness_30d ?? [])),
     stale_hosts: live.filter((h) => h.status === 'stale').map(({ host, read_at }) => ({ host, read_at })),
   };
 }

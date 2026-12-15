@@ -110,7 +110,7 @@ const RENDER: Record<string, Render> = {
     if (!state(el, agents, now)) return;
     const list = $(el, '[data-bars]');
     if (!list) return;
-    const rows = agentTotals(agents!).harness.slice(0, 3);
+    const rows = agentTotals(agents!).harness_30d.slice(0, 3);
     const sum = Math.max(1, rows.reduce((n, r) => n + r.sessions, 0));
     list.replaceChildren(...rows.map(({ name, sessions }) => {
       const row = document.createElement('div');
@@ -167,7 +167,7 @@ const RENDER: Record<string, Render> = {
       x += w;
       return out;
     }));
-    if (total) total.textContent = `${fmt(sum)} sessions · `;
+    if (total) total.textContent = `${fmt(sum)} all-time · `;
   },
 };
 

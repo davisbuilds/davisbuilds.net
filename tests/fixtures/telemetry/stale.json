@@ -107,6 +107,20 @@
               "name": "Antigravity",
               "sessions": 62
             }
+          ],
+          "harness_30d": [
+            {
+              "name": "Codex",
+              "sessions": 201
+            },
+            {
+              "name": "Claude Code",
+              "sessions": 70
+            },
+            {
+              "name": "Antigravity",
+              "sessions": 16
+            }
           ]
         }
       ]

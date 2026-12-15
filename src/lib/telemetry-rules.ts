@@ -1,4 +1,4 @@
-import { ageMs, HOST_STALE_AFTER_MS, UNAVAILABLE_AFTER_MS, type AgentHost, type AgentsSource, type GithubSource, type Status, type TelemetryDocument } from './telemetry-schema.ts';
+import { ageMs, HOST_STALE_AFTER_MS, UNAVAILABLE_AFTER_MS, worse, type AgentHost, type AgentsSource, type GithubSource, type Status, type TelemetryDocument } from './telemetry-schema.ts';
 
 export type RuleOptions = {
   now: number;
@@ -18,12 +18,12 @@ export function carryForward<S extends GithubSource | AgentsSource>(previous: S 
 
 /**
  * This run's hosts plus every earlier host, which stays listed: stale
- * after 48 hours without a report, unavailable after 7 days. The source is as
- * old as its oldest counted host.
+ * after 48 hours without a report, unavailable after 7 days, and never more
+ * usable than it was stored. The source is as old as its oldest counted host.
  */
 export function mergeHosts(fresh: AgentHost[], previous: AgentHost[], now: number): AgentsSource {
   const seen = new Set(fresh.map((h) => h.host));
-  const carried = previous.filter((h) => !seen.has(h.host)).map((h) => ({ ...h, status: aged(h.read_at, now, HOST_STALE_AFTER_MS) }));
+  const carried = previous.filter((h) => !seen.has(h.host)).map((h) => ({ ...h, status: worse(h.status, aged(h.read_at, now, HOST_STALE_AFTER_MS)) }));
   const hosts = [...fresh, ...carried];
   const counted = hosts.filter((h) => h.status !== 'unavailable');
   const status: Status = counted.length === 0 ? 'unavailable' : counted.some((h) => h.status === 'stale') ? 'stale' : 'ok';

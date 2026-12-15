@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkDocument, HOSTS, SCHEMA_VERSION, upgradeDocument } from '../../src/lib/telemetry-schema.ts';
+import { checkDocument, HOSTS, SCHEMA_VERSION, upgradeDocument, worse } from '../../src/lib/telemetry-schema.ts';
 import { CANDIDATE, DECREASES, PUBLISHED } from './state.mjs';
 import { applyRules, carryForward, checkAgainstPrevious, GITHUB_CONTROL, githubControlPasses, mergeHosts } from '../../src/lib/telemetry-rules.ts';
 import { countMergedPullRequests, weeklySeries } from '../../src/lib/telemetry-github.ts';
@@ -95,6 +95,8 @@ async function readGithub() {
 // WHY: agentmonitor's own read contracts (`amon … --json`), so the numbers match its app:
 // sessions from Analytics, tokens (every bucket, as its Monitor counts them)
 // from Usage. Harness names map onto the allowlist; anything new is "Other".
+// The 30-day sessions are the 30-day by-agent rows summed, so the split by
+// harness always adds up to the total it breaks down.
 const HARNESS = { codex: 'Codex', claude: 'Claude Code', claude_code: 'Claude Code', antigravity: 'Antigravity', opencode: 'OpenCode', pi: 'Pi', cursor: 'Cursor', gemini: 'Gemini CLI' };
 
 const host = execFileSync('hostname', ['-s'], { encoding: 'utf8' }).trim();
@@ -103,23 +105,28 @@ function readAgents() {
   if (!HOSTS.includes(host)) throw new Error(`host "${host}" is not a reporting host (${HOSTS.join(', ')})`);
   const amon = (...args) => JSON.parse(execFileSync('amon', [...args, '--json'], { encoding: 'utf8', timeout: 60_000 }));
   const range = ['--date-from', day(now - 29 * DAY), '--date-to', day(now)];
-  const sessions = amon('analytics', 'summary', ...range).total_sessions;
   const usage = amon('usage', 'summary', ...range);
   const agents = amon('analytics', 'agents').data;
-  const harness = new Map();
-  for (const a of agents) {
-    const name = HARNESS[a.agent] ?? 'Other';
-    harness.set(name, (harness.get(name) ?? 0) + a.session_count);
-  }
+  const recent = byHarness(amon('analytics', 'agents', ...range).data);
   return {
     host,
     status: 'ok',
     read_at: iso(now),
     since: agents.map((a) => a.first_started_at.slice(0, 10)).sort()[0] ?? day(now),
-    sessions_30d: sessions,
+    sessions_30d: recent.reduce((n, h) => n + h.sessions, 0),
     tokens_30d: usage.total_input_tokens + usage.total_output_tokens + usage.total_cache_read_tokens + usage.total_cache_write_tokens,
-    harness: [...harness].map(([name, n]) => ({ name, sessions: n })).sort((a, b) => b.sessions - a.sessions),
+    harness: byHarness(agents),
+    harness_30d: recent,
   };
+}
+
+function byHarness(rows) {
+  const harness = new Map();
+  for (const a of rows) {
+    const name = HARNESS[a.agent] ?? 'Other';
+    harness.set(name, (harness.get(name) ?? 0) + a.session_count);
+  }
+  return [...harness].map(([name, sessions]) => ({ name, sessions })).sort((a, b) => b.sessions - a.sessions);
 }
 
 const previous = loadPrevious();
@@ -145,7 +152,7 @@ try {
   // hosts keep their own 48-hour clock.
   const hosts = prev?.agents.hosts ?? [];
   const own = hosts.find((h) => h.host === host);
-  const carried = own ? [{ ...own, status: carryForward(own, now).status }] : [];
+  const carried = own ? [{ ...own, status: worse(own.status, carryForward(own, now).status) }] : [];
   agents = mergeHosts(carried, hosts, now);
 }
 
