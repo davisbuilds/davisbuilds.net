@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { checkDocument, HOSTS, SCHEMA_VERSION, upgradeDocument, WINDOW_DAYS, worse } from '../../src/lib/telemetry-schema.ts';
@@ -181,18 +181,20 @@ const json = `${JSON.stringify(document, null, 2)}\n`;
 if (values['dry-run']) {
   process.stdout.write(json);
 } else {
+  const accepted = g.accepted_decrease;
+  if (accepted && accepted.at === iso(now) && values['accept-decrease']) {
+    // WHY: The reason is the owner's own note and may name a private repository,
+    // so it stays on this machine, readable by its owner only, and is kept
+    // before the candidate that records only the total and time can be uploaded.
+    mkdirSync(path.dirname(DECREASES), { recursive: true, mode: 0o700 });
+    appendFileSync(DECREASES, `${JSON.stringify({ at: accepted.at, year: g.year, previous: accepted.previous, next: g.contributions_ytd, reason: values['accept-decrease'] })}\n`, { mode: 0o600 });
+    chmodSync(DECREASES, 0o600);
+    console.error(`kept the reason in ${DECREASES}`);
+  }
   mkdirSync(path.dirname(outPath), { recursive: true });
   writeFileSync(`${outPath}.tmp`, json);
   renameSync(`${outPath}.tmp`, outPath);
   console.error(`wrote ${outPath}`);
-  const accepted = g.accepted_decrease;
-  if (accepted && accepted.at === iso(now) && values['accept-decrease']) {
-    // WHY: The reason is the owner's own note and may name a private repository,
-    // so it stays on this machine; the document records only the total and time.
-    mkdirSync(path.dirname(DECREASES), { recursive: true });
-    appendFileSync(DECREASES, `${JSON.stringify({ at: accepted.at, year: g.year, previous: accepted.previous, next: g.contributions_ytd, reason: values['accept-decrease'] })}\n`);
-    console.error(`kept the reason in ${DECREASES}`);
-  }
   console.error('publish it with: node scripts/telemetry/upload.mjs');
 }
 process.exit(failures.length ? 3 : 0);

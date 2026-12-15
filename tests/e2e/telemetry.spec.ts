@@ -106,7 +106,11 @@ test.describe('telemetry reader', () => {
     await serve(page, JSON.stringify(body));
     await page.goto('/');
     await page.locator('[data-oled-tab="fleet"]').click();
-    await expect(readout(page, 'harness-bars').locator('[data-period]')).toHaveText('by harness · 30 days per host, to 2026-10-06 and 2026-10-07 UTC');
+    const period = readout(page, 'harness-bars').locator('[data-period]');
+    await expect(period).toHaveText('by harness · 30 days per host, to 2026-10-06 and 2026-10-07 UTC');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const fit = await period.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(fit.scroll).toBeLessThanOrEqual(fit.client);
   });
 
   test('ok: a peak in the partial first week is captioned by its days, not as a whole week', async ({ page }) => {

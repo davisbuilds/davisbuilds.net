@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -107,6 +107,7 @@ function snapshot(stub: ReturnType<typeof spec>, args: string[], previous: unkno
     doc: read(out) ? JSON.parse(read(out)) : null,
     calls: read(path.join(dir, 'calls.jsonl')).trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)),
     state: (name: string) => read(path.join(dir, 'state', 'davisbuilds.net', 'telemetry', name)),
+    statePath: (name: string) => path.join(dir, 'state', 'davisbuilds.net', 'telemetry', name),
   };
 }
 
@@ -159,6 +160,7 @@ describe('the snapshot, against stubbed GitHub and agentmonitor', () => {
     expect(r.doc.sources.github.contributions_ytd).toBe(5600);
     expect(r.doc.sources.github.accepted_decrease).toEqual({ previous: 5755, at: '2026-10-07T20:55:00Z' });
     expect(r.raw).not.toContain('scratch-tool');
+    expect(statSync(r.statePath('accepted-decreases.jsonl')).mode & 0o777).toBe(0o600);
     const log = r.state('accepted-decreases.jsonl').trim().split('\n').map((l) => JSON.parse(l));
     expect(log).toEqual([{ at: '2026-10-07T20:55:00Z', year: 2026, previous: 5755, next: 5600, reason }]);
   });
