@@ -25,15 +25,15 @@ let site: string;
 let vault: string;
 const essay = () => join(site, 'src/content/writing/working-with-agents.md');
 
-function writeNote(relative: string) {
+function writeNote(relative: string, text = NOTE) {
   const file = join(vault, relative);
   mkdirSync(join(file, '..'), { recursive: true });
-  writeFileSync(file, NOTE);
+  writeFileSync(file, text);
   return file;
 }
 
-function importNote(relative: string) {
-  const file = writeNote(relative);
+function importNote(relative: string, text = NOTE) {
+  const file = writeNote(relative, text);
   return spawnSync(process.execPath, [SCRIPT, file], { cwd: site, encoding: 'utf8' });
 }
 
@@ -75,9 +75,18 @@ describe('scripts/import-essay.mjs', () => {
   });
 
   it('ignores notes in hidden folders such as the trash', () => {
-    importNote('.trash/Working with Agents.md');
+    writeNote('.trash/Working with Agents.md');
     const run = importNote('A/Working with Agents.md');
     expect(run.status, run.stderr).toBe(0);
+  });
+
+  it('never imports a note from a hidden folder, so the trash cannot replace the live essay', () => {
+    expect(importNote('Notes/Working with Agents.md').status).toBe(0);
+    const before = readFileSync(essay(), 'utf8');
+    const trash = importNote('.trash/Working with Agents.md', NOTE.replace('Body text.', 'Discarded draft.'));
+    expect(trash.status).toBe(1);
+    expect(trash.stderr).toContain('hidden folder');
+    expect(readFileSync(essay(), 'utf8')).toBe(before);
   });
 
   it('refuses to replace an essay imported from a note with another name', () => {

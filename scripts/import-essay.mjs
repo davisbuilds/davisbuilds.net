@@ -19,9 +19,14 @@ if (!existsSync(path.join(vault, '.obsidian'))) {
   console.error(`${file} isn't inside an Obsidian vault (no .obsidian folder above it)`);
   process.exit(1);
 }
-// WHY: The essay records only the note's file name, so a name must be unique in
-// the vault for that record to identify one note. Hidden folders (.obsidian,
-// .trash) aren't notes.
+// WHY: The essay records only the note's file name, so that name must belong to
+// exactly one live note, the one asked for. Hidden folders (.obsidian, .trash)
+// hold no live notes and are never imported from.
+const requested = path.relative(vault, abs).split(path.sep).join('/');
+if (requested.split('/').some((part) => part.startsWith('.'))) {
+  console.error(`${file} is in a hidden folder (such as the trash), which holds no live notes; import the note from its folder in the vault`);
+  process.exit(1);
+}
 const namesakes = readdirSync(vault, { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile() && f.name === name)
   .map((f) => path.relative(vault, path.join(f.parentPath, f.name)).split(path.sep).join('/'))
