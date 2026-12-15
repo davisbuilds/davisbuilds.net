@@ -42,17 +42,20 @@ describe('display forms of a multi-word name', () => {
 });
 
 describe('scannable', () => {
-  it('reads the site text but not demo files copied from the oneshots repository', () => {
+  it('reads the site text but not demo files copied from the oneshots and game repositories', () => {
     expect(scannable('index.html')).toBe(true);
     expect(scannable('oneshots/some-run/index.html')).toBe(true);
     expect(scannable('oneshots/some-run/files/src/app.js')).toBe(false);
+    expect(scannable('games/some-game/index.html')).toBe(true);
+    expect(scannable('games/some-game/play/index.html')).toBe(true);
+    expect(scannable('games/some-game/files/index.html')).toBe(false);
     expect(scannable('images/plate.png')).toBe(false);
   });
 });
 
 describe('scanTargets', () => {
   it('scans built paths as well as text, so a private name in a file name is caught', () => {
-    const built = ['index.html', 'images/secret-tool.png', 'oneshots/run/files/secret-tool.js'];
+    const built = ['index.html', 'images/secret-tool.png', 'oneshots/run/files/secret-tool.js', 'games/game/files/secret-tool.js'];
     const targets = scanTargets(built, () => 'nothing here');
     expect(targets.map(([label]: [string, string]) => label)).toEqual(['index.html', 'built paths']);
     expect(findNames(targets, ['secret-tool'])).toEqual(['built paths: secret-tool']);

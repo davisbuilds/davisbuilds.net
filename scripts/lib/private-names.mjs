@@ -67,9 +67,10 @@ export const tokenRe = (name) => {
 const key = (name) => words(name.toLowerCase()).join('');
 
 // WHY: Built files whose text is the site's own. Demo files are copied verbatim from
-// the public oneshots repository, where an ordinary word or variable name that
-// happens to match a project name is code, not a mention.
-const isDemoFile = (file) => /^oneshots\/[^/]+\/files\//.test(file);
+// public repositories (oneshots, and each game's), whose changes the pin bump
+// review reads; an ordinary word or variable name there that happens to match
+// a project name is code, not a mention.
+const isDemoFile = (file) => /^(oneshots|games)\/[^/]+\/files\//.test(file);
 export const scannable = (file) => /\.(html|xml|txt|json|js|css|md|svg)$/.test(file) && !isDemoFile(file);
 
 const BUILT_PATHS = 'built paths';
