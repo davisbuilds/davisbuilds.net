@@ -286,7 +286,8 @@ describe('applyRules, with the zero control', () => {
     expect(document.sources.github.contributions_ytd).toBe(5600);
     expect(document.sources.github.accepted_decrease).toEqual({ previous: 5755, at: '2026-10-07T22:00:00Z' });
     expect(JSON.stringify(document)).not.toContain('scratch');
-    expect(notes.join('\n')).toMatch(/Deleted scratch repos/);
+    expect(notes.join('\n')).toMatch(/accepted a year-to-date decrease from 5,755/);
+    expect(notes.join('\n')).not.toContain('scratch');
   });
 
   it('resets the year-to-date rule in a new year', () => {

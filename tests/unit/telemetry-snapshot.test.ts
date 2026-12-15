@@ -165,6 +165,16 @@ describe('the snapshot, against stubbed GitHub and agentmonitor', () => {
     expect(log).toEqual([{ at: '2026-10-07T20:55:00Z', year: 2026, previous: 5755, next: 5600, reason }]);
   });
 
+  it('never prints the reason, on a dry run or otherwise', () => {
+    const years = { 2024: 21, 2025: 248, 2026: 5600 };
+    for (const args of [['--dry-run'], []]) {
+      const r = snapshot(spec({ years }), [...args, '--accept-decrease', 'Deleted the scratch-tool repo']);
+      expect(r.status).toBe(0);
+      expect(r.stderr).toMatch(/accepted a year-to-date decrease/);
+      expect(r.stderr).not.toContain('scratch-tool');
+    }
+  });
+
   it('keeps the reason locally when the clock is not on a whole second', () => {
     const r = snapshot(spec({ now: '2026-10-07T20:55:00.123Z', years: { 2024: 21, 2025: 248, 2026: 5600 } }), ['--accept-decrease', 'Deleted the scratch-tool repo']);
     expect(r.status).toBe(0);

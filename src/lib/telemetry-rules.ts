@@ -43,7 +43,7 @@ function githubRules(next: GithubSource, prev: GithubSource | undefined, opts: R
   const refuse = (why: string) => (notes.push(`github: ${why}; published unavailable with the previous reading`), { ...prev, status: 'unavailable' as const });
   if (next.year === prev.year && next.contributions_ytd! < prev.contributions_ytd!) {
     if (!opts.acceptDecrease) return refuse(`year-to-date fell from ${fmt(prev.contributions_ytd!)} to ${fmt(next.contributions_ytd!)} (a decrease needs --accept-decrease)`);
-    notes.push(`github: accepted a year-to-date decrease from ${fmt(prev.contributions_ytd!)}: ${opts.acceptDecrease}`);
+    notes.push(`github: accepted a year-to-date decrease from ${fmt(prev.contributions_ytd!)} to ${fmt(next.contributions_ytd!)}`);
     return { ...next, accepted_decrease: { previous: prev.contributions_ytd!, at: new Date(opts.now).toISOString().replace(/\.\d{3}Z$/, 'Z') } };
   }
   const zeros = zeroed(next, prev, GITHUB_COUNTS);
