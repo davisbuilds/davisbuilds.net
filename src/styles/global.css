@@ -128,7 +128,10 @@ img { display: block; max-width: 100%; }
 .menu > summary::-webkit-details-marker { display: none; }
 .menu > summary svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .menu[open] > summary { color: var(--ink); border-color: var(--line-hi); }
-.menu-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 200px; display: grid; gap: 2px; padding: 8px; background: var(--chassis); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.12); }
+.menu-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; min-width: 200px; display: grid; gap: 2px; padding: 8px; background: var(--chassis); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.12); transform-origin: top right; transition: opacity 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@starting-style {
+  .menu[open] .menu-list { opacity: 0; transform: scale(0.92); }
+}
 .menu-list a { padding: 11px 12px; font-family: var(--f-display); font-weight: 500; font-size: 15px; text-decoration: none; color: var(--muted); border-radius: 8px; }
 .menu-list a:hover { color: var(--ink); background: var(--recess); }
 .menu-list a[aria-current="page"] { color: var(--ink); background: var(--recess); font-weight: 600; }
@@ -557,7 +560,7 @@ img { display: block; max-width: 100%; }
 .subscribe .links { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .ruler { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 4px; z-index: 30; pointer-events: none; background: color-mix(in srgb, var(--line) 45%, transparent); }
-.ruler .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--signal); }
+.ruler .fill { position: absolute; inset: 0; background: var(--signal); transform: scaleX(0); transform-origin: left; }
 .ruler .ticks, .ruler .pos { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .plates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
