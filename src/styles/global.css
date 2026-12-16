@@ -781,6 +781,12 @@ canvas.intro { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50
   .plates { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding-bottom: 8px; }
   .plate { flex: 0 0 min(300px, 82vw); scroll-snap-align: start; }
 }
+@media (pointer: coarse) {
+  .keycap { min-width: 44px; min-height: 44px; }
+  .menu > summary, .theme-btn, .social-ico { width: 44px; height: 44px; }
+  .sec-more, .app-links a, .run .links a, .run-links a, .stage-bar a, .patch-readout a { position: relative; display: inline-block; padding-block: 13px; margin-block: -13px; }
+  .sec-more { padding-inline: 12px; margin-inline: -12px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
