@@ -53,6 +53,7 @@ everything here builds and tests without them; only a deploy needs `private/`.
   | Reduced motion | every page | `shell.spec.ts` | no running animations; a control confirms the detector sees the status pulse |
   | Command palette | ⌘K, `/` | `shell.spec.ts`, `palette.spec.ts` | filters, keyboard selection, announces "No matches"; matches every typed word in any order, ignoring case, accents, punctuation and extra spaces, and still finds nothing when one word matches nothing |
   | Phone layout | 390 px | `phone.spec.ts` | nothing overflows; the menu replaces the nav |
+  | Touch targets | 390 px touch screen; desktop mouse | `targets.spec.ts` | a tap anywhere in a 44 px square around each control's centre lands on it (`pointer: coarse` only); with a mouse the controls keep their compact size |
 
 - **UI changes:** also check the page in a real browser at desktop width and
   at 390 px, in light and dark, and with reduced motion on.
