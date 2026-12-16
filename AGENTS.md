@@ -51,7 +51,7 @@ everything here builds and tests without them; only a deploy needs `private/`.
   | Phone menu opens from its button | `.menu-list`, 390 px | `motion.spec.ts` | only opacity and transform transitions, ease-out, 100–300 ms, origin at the button; a close and reopen mid-flight settles open; none with reduced motion |
   | Reading ruler | `#ruler` on an essay | `motion.spec.ts`, `writing.spec.ts` | the fill's `scaleX` equals `data-progress`; its width never changes |
   | Reduced motion | every page | `shell.spec.ts` | no running animations; a control confirms the detector sees the status pulse |
-  | Command palette | ⌘K, `/` | `shell.spec.ts` | filters, keyboard selection, announces "No matches" |
+  | Command palette | ⌘K, `/` | `shell.spec.ts`, `palette.spec.ts` | filters, keyboard selection, announces "No matches"; matches every typed word in any order, ignoring case, accents, punctuation and extra spaces, and still finds nothing when one word matches nothing |
   | Phone layout | 390 px | `phone.spec.ts` | nothing overflows; the menu replaces the nav |
 
 - **UI changes:** also check the page in a real browser at desktop width and
