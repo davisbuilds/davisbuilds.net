@@ -12,7 +12,7 @@ if (ruler && fill && pos && prose) {
     const r = prose.getBoundingClientRect();
     const travel = r.height - innerHeight;
     const p = travel > 0 ? Math.min(1, Math.max(0, -r.top / travel)) : r.bottom <= innerHeight ? 1 : 0;
-    fill.style.width = `${(p * 100).toFixed(1)}%`;
+    fill.style.transform = `scaleX(${p.toFixed(3)})`;
     pos.textContent = `${Math.round(p * words).toLocaleString('en-US')} / ${words.toLocaleString('en-US')} words`;
     ruler.dataset.progress = p.toFixed(3);
   };

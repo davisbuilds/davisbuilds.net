@@ -38,8 +38,22 @@ everything here builds and tests without them; only a deploy needs `private/`.
   a token read through `v()` in `src/scripts/intro.ts`) or an owner-run script
   goes in its exception list; an exception that stops applying fails too.
 - **E2E** runs Playwright against `astro preview` of the fixture build on port
-  4391 and never reuses a running server, so a `pnpm dev` on 4321 can't stand
-  in. The fixture build uses `tests/fixtures/`, never real drafts.
+  4391 (`E2E_PORT` picks another) and never reuses a running server, so a
+  `pnpm dev` on 4321 can't stand in and a port already serving fails the run.
+  The fixture build uses `tests/fixtures/`, never real drafts. One spec alone:
+  `pnpm build:fixtures`, then
+  `E2E_PORT=<port> pnpm exec playwright test tests/e2e/<spec>.ts`.
+- **UI behaviour map.** Checks that drive the fixture build and assert what a
+  visitor gets, not snapshots:
+
+  | Behaviour | Where | Spec | Expected |
+  | --- | --- | --- | --- |
+  | Phone menu opens from its button | `.menu-list`, 390 px | `motion.spec.ts` | only opacity and transform transitions, ease-out, 100–300 ms, origin at the button; a close and reopen mid-flight settles open; none with reduced motion |
+  | Reading ruler | `#ruler` on an essay | `motion.spec.ts`, `writing.spec.ts` | the fill's `scaleX` equals `data-progress`; its width never changes |
+  | Reduced motion | every page | `shell.spec.ts` | no running animations; a control confirms the detector sees the status pulse |
+  | Command palette | ⌘K, `/` | `shell.spec.ts` | filters, keyboard selection, announces "No matches" |
+  | Phone layout | 390 px | `phone.spec.ts` | nothing overflows; the menu replaces the nav |
+
 - **UI changes:** also check the page in a real browser at desktop width and
   at 390 px, in light and dark, and with reduced motion on.
 - **Toolchain:** TypeScript stays on 6 because `astro check` doesn't support 7
