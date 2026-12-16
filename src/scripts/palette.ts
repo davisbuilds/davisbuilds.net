@@ -13,10 +13,13 @@ let sel = 0;
 let shown: Item[] = items;
 let opener: Element | null = null;
 
+const fold = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const haystacks = items.map((i) => fold(`${i.label} ${i.kind}`));
+
 function render() {
   if (!q || !list) return;
-  const t = q.value.trim().toLowerCase();
-  shown = items.filter((i) => i.label.toLowerCase().includes(t) || i.kind.includes(t));
+  const words = fold(q.value).split(' ').filter(Boolean);
+  shown = items.filter((_, k) => words.every((w) => haystacks[k].includes(w)));
   sel = Math.min(sel, Math.max(0, shown.length - 1));
   list.replaceChildren(
     ...(shown.length
