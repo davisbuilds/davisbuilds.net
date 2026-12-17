@@ -150,9 +150,10 @@ everything here builds and tests without them; only a deploy needs `private/`.
 ## Games
 
 - Each game is its own public repository, pinned by commit in
-  `src/data/games.ts` with the facts its card and page show. The page is the
-  game alone: its `tagline` as the subtitle, the details panel and the play
-  area; the run's figures, brief and manifest stay on GitHub. `pnpm dev` and
+  `src/data/games.ts` with the facts its card and page show; its `tagline`
+  is the card's line and the page's subtitle. The page is the game alone: the
+  subtitle, the details panel and the play area; the run's figures, brief and
+  manifest stay on GitHub. `pnpm dev` and
   `pnpm build` sync them after the oneshots (`pnpm sync:games` alone) into
   gitignored `src/generated/games/` and `public/games/`; fixture builds read
   `tests/fixtures/games/`.

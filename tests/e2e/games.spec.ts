@@ -7,7 +7,7 @@ const GAME = FIXTURES.games[0];
 const frameFor = (page: Page, slug: string) => page.frames().find((f) => f.url().includes(`/games/${slug}/files/`));
 
 test.describe('Games index', () => {
-  test('one card per game: a looping clip of play, its facts, and links to play and source', async ({ page }) => {
+  test('one card per game: a looping clip of play, its tagline and facts, and links to play and source', async ({ page }) => {
     await page.goto('/games/');
     await expect(page.locator('.masthead .nav a[aria-current="page"]')).toHaveText('Games');
     const card = page.locator('.games .game');
@@ -17,6 +17,7 @@ test.describe('Games index', () => {
     for (const attr of ['muted', 'loop', 'playsinline']) await expect(video).toHaveAttribute(attr, '');
     await expect(video).toHaveAttribute('poster', /\.(webp|jpg|png)$/);
     await expect(video).not.toHaveAttribute('controls');
+    await expect(card.locator('.body > p')).toHaveText(GAME.tagline);
     await expect(card.locator('dd')).toContainText([GAME.play, GAME.length, '2026-12-12']);
     await expect(card.getByRole('link', { name: 'Play →' })).toHaveAttribute('href', `/games/${GAME.slug}/`);
     await expect(card.getByRole('link', { name: /Source/ })).toHaveAttribute('href', GAME.repo);
