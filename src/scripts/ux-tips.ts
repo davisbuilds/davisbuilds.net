@@ -249,6 +249,8 @@ const question = $('#hicks-q');
 const results: Record<number, number[]> = { 2: [], 4: [], 8: [], 16: [] };
 let hicksT0 = 0;
 let wanted = '';
+let roundSize = 0;
+let pendingRound = 0;
 const shuffle = <T>(xs: T[]) => {
   const a = xs.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -273,9 +275,11 @@ function startRound() {
   const n = Number(mode('hicks', 'n'));
   const options = shuffle(CITIES).slice(0, n);
   wanted = options[Math.floor(Math.random() * n)];
+  roundSize = n;
   hicksT0 = 0;
+  clearTimeout(pendingRound);
   ask(`Find ${wanted}`, '<p class="ux-read">Options appear in a moment…</p>');
-  setTimeout(() => {
+  pendingRound = window.setTimeout(() => {
     ask(`Find ${wanted}`, `<div class="ux-opts">${options.map((c) => `<button type="button">${c}</button>`).join('')}</div>`);
     hicksT0 = performance.now();
   }, 900);
@@ -290,13 +294,14 @@ question.addEventListener('click', (e) => {
     return;
   }
   const t = performance.now() - hicksT0;
-  const n = Number(mode('hicks', 'n'));
+  const n = roundSize;
   hicksT0 = 0;
   results[n].push(t);
   drawRows();
   ask(`${Math.round(t)}ms with ${n} options`, startButton('Next round'));
 });
 onMode.hicks = () => {
+  clearTimeout(pendingRound);
   hicksT0 = 0;
   ask('Find the city', startButton('Start a round'));
 };
@@ -354,7 +359,11 @@ let drawerOpen = false;
 const toggleDrawer = () => {
   drawerOpen = !drawerOpen;
   if (mode('interrupt') === 'trans') drawer.classList.toggle('ux-in', drawerOpen);
-  else replay(drawer, drawerOpen ? 'ux-kin' : 'ux-kout');
+  else {
+    drawer.classList.remove('ux-kin', 'ux-kout');
+    void drawer.offsetWidth;
+    drawer.classList.add(drawerOpen ? 'ux-kin' : 'ux-kout');
+  }
 };
 $('#interrupt-tg').addEventListener('click', toggleDrawer);
 $('#interrupt-dbl').addEventListener('click', () => {

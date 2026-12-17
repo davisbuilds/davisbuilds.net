@@ -185,3 +185,23 @@ test('slow motion stretches every demo duration fourfold', async ({ page }) => {
   await expect(page.locator('#ux-slow')).toHaveAttribute('aria-pressed', 'true');
   expect(await k()).toBe('4');
 });
+
+test('a keyframe drawer still opens after a full open-and-close cycle', async ({ page }) => {
+  await page.goto(GUIDE);
+  await choose(page, 'interrupt', 'Keyframes');
+  const drawer = page.locator('#interrupt-dr');
+  const toggle = page.locator('#interrupt-tg');
+  for (const open of [true, false, true]) {
+    await toggle.click();
+    await expect.poll(() => translateX(drawer)).toBe(open ? 0 : -(await drawer.evaluate((el) => (el as HTMLElement).offsetWidth * 1.02)));
+  }
+});
+
+test('changing the option count cancels a Hick’s round that has not shown its options', async ({ page }) => {
+  await page.goto(GUIDE);
+  await page.locator('#hicks-go').click();
+  await choose(page, 'hicks', '2');
+  await page.waitForTimeout(1200);
+  await expect(page.locator('#hicks-q .ux-opts')).toHaveCount(0);
+  await expect(page.locator('#hicks-q .ux-find')).toHaveText('Find the city');
+});
