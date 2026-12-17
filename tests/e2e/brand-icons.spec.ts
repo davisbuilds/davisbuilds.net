@@ -57,6 +57,30 @@ test.describe('brand marks', () => {
     }
   });
 
+  test('Workshop figures draw harness marks: beside each openbench wrapper, in place of the engram targets', async ({ page }) => {
+    await page.goto('/workshop/');
+    const figure = (name: string) => page.locator('.plate').filter({ has: page.getByRole('heading', { name, exact: true }) }).locator('svg.fig');
+    const openbench = figure('openbench');
+    expect(await marks(openbench)).toEqual(['#brand-codex', '#brand-pi', '#brand-opencode', '#brand-cursor', '#brand-devin']);
+    const rows = await openbench.locator('use').evaluateAll((uses) => uses.map((u) => {
+      const mark = u.getBoundingClientRect();
+      const level = [...u.parentElement!.querySelectorAll('text')].filter((t) => { const r = t.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - (mark.top + mark.height / 2)) < 3 && r.left >= mark.left; });
+      const text = level.sort((x, y) => x.getBoundingClientRect().left - y.getBoundingClientRect().left)[0];
+      return { name: text?.textContent ?? null, gap: text ? text.getBoundingClientRect().left - mark.right : null, size: mark.width };
+    }));
+    expect(rows.map((r) => r.name)).toEqual(['codex', 'pi', 'opencode', 'cursor', 'devin']);
+    for (const r of rows) { expect(r.gap).toBeGreaterThan(0); expect(r.size).toBeGreaterThan(8); }
+    const engram = figure('engram');
+    expect(await marks(engram)).toEqual(['#brand-claude-code', '#brand-codex']);
+    await expect(engram.locator('text')).toHaveText(['STORE']);
+    await expect(engram).toHaveAccessibleName(/Claude Code and Codex/);
+    const inBoxes = await engram.locator('use').evaluateAll((uses) => uses.map((u) => {
+      const m = u.getBoundingClientRect();
+      return [...u.parentElement!.querySelectorAll('rect')].some((r) => { const b = r.getBoundingClientRect(); return m.left >= b.left && m.right <= b.right && m.top >= b.top && m.bottom <= b.bottom; });
+    }));
+    expect(inBoxes).toEqual([true, true]);
+  });
+
   test('Source links carry the GitHub mark and keep their name', async ({ page }) => {
     await page.goto('/workshop/');
     const source = page.locator('#applications .part').filter({ has: page.getByRole('heading', { name: 'Influence Index', exact: true }) }).getByRole('link', { name: 'Source' });

@@ -3,10 +3,13 @@ import antigravity from '../assets/brands/antigravity-google.svg?raw';
 import claudeCode from '../assets/brands/claude-code.svg?raw';
 import codex from '../assets/brands/codex-openai.svg?raw';
 import cursor from '../assets/brands/cursor.svg?raw';
+import devin from '../assets/brands/devin.svg?raw';
 import gemini from '../assets/brands/gemini.svg?raw';
 import github from '../assets/brands/github.svg?raw';
 import go from '../assets/brands/go.svg?raw';
+import opencode from '../assets/brands/opencode.svg?raw';
 import openai from '../assets/brands/openai.svg?raw';
+import pi from '../assets/brands/pi.svg?raw';
 import python from '../assets/brands/python.svg?raw';
 import typescript from '../assets/brands/typescript.svg?raw';
 import type { BrandId } from './brand-icons';
@@ -18,6 +21,9 @@ const files: Record<BrandId, string> = {
   'brand-antigravity': antigravity,
   'brand-gemini': gemini,
   'brand-cursor': cursor,
+  'brand-opencode': opencode,
+  'brand-pi': pi,
+  'brand-devin': devin,
   'brand-openai': openai,
   'brand-anthropic': anthropic,
   'brand-python': python,

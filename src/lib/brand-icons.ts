@@ -5,6 +5,9 @@ const BRAND_IDS = [
   'brand-antigravity',
   'brand-gemini',
   'brand-cursor',
+  'brand-opencode',
+  'brand-pi',
+  'brand-devin',
   'brand-openai',
   'brand-anthropic',
   'brand-python',
@@ -19,6 +22,7 @@ const EXACT: Record<string, BrandId> = {
   Python: 'brand-python',
   TypeScript: 'brand-typescript',
   Go: 'brand-go',
+  Pi: 'brand-pi',
 };
 
 const LEADING: [RegExp, BrandId][] = [
@@ -27,11 +31,13 @@ const LEADING: [RegExp, BrandId][] = [
   [/^Antigravity\b/, 'brand-antigravity'],
   [/^Gemini\b/, 'brand-gemini'],
   [/^Cursor\b/, 'brand-cursor'],
+  [/^OpenCode\b/, 'brand-opencode'],
+  [/^Devin\b/, 'brand-devin'],
   [/^(ChatGPT|GPT)\b/, 'brand-openai'],
   [/^(Claude|Fable)\b/, 'brand-anthropic'],
 ];
 
-export const HARNESS_BRANDS: readonly BrandId[] = ['brand-codex', 'brand-claude-code', 'brand-antigravity', 'brand-gemini', 'brand-cursor'];
+export const HARNESS_BRANDS: readonly BrandId[] = ['brand-codex', 'brand-claude-code', 'brand-antigravity', 'brand-gemini', 'brand-cursor', 'brand-opencode', 'brand-pi'];
 
 export const brandIds = (labels: readonly string[]): BrandId[] => [...new Set(labels.map(brandIconId).filter((id) => id !== null))];
 

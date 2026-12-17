@@ -24,8 +24,17 @@ these logos. Each one carries the license Rune Icons lists for it in
 | `typescript.svg` | TypeScript | CC0-1.0 | None. |
 | `go.svg` | Go | CC0-1.0 | None. |
 
-Rune Icons does not record a copyright holder for the MIT-listed marks. The MIT
-license terms they are listed under:
+Three harness marks Rune Icons lacks come from two other sets, pinned by
+commit:
+
+| File | Mark | Source | License | Changes |
+| --- | --- | --- | --- | --- |
+| `opencode.svg` | OpenCode | [Simple Icons](https://simpleicons.org) `icons/opencode.svg` at `f2d2ed1f1615f6a07958b923cad9454c6961e352`, traced from OpenCode's own `packages/identity/mark.svg` | CC0-1.0 | `fill="currentColor"` added, since Simple Icons leaves the colour to the user. |
+| `pi.svg` | Pi (the coding agent at pi.dev) | Simple Icons `icons/pi.svg` at `f2d2ed1f1615f6a07958b923cad9454c6961e352`, traced from `https://pi.dev/favicon.svg` | CC0-1.0 | `fill="currentColor"` added, as above. |
+| `devin.svg` | Devin | [Lobe Icons](https://github.com/lobehub/lobe-icons) `packages/static-svg/icons/devin-color.svg` at `c71762f85b4eb965f369de91a1063cd5cebbd623` | MIT, Copyright (c) 2023 LobeHub | None. |
+
+Rune Icons does not record a copyright holder for its MIT-listed marks. The MIT
+license terms they and the Lobe Icons mark are listed under:
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy
 > of this software and associated documentation files (the "Software"), to deal
@@ -47,8 +56,9 @@ license terms they are listed under:
 
 ## Adding a mark
 
-Copy the SVG unchanged from the same source and add its row above. Then give it
-a `brand-…` id in `src/lib/brand-icons.ts`, with the label or name prefix it
-stands for, and import it in `src/lib/brand-sprite.ts`. The sprite scopes each
-file's ids to its symbol, so copied files can keep their own ids. A page draws
-only the symbols it asks `Sheet` for through `brands`.
+Copy the SVG from one of the sources above, pinned by commit, and add its row,
+recording any change. Then give it a `brand-…` id in `src/lib/brand-icons.ts`,
+with the label or name prefix it stands for, and import it in
+`src/lib/brand-sprite.ts`. The sprite scopes each file's ids to its symbol, so
+copied files can keep their own ids. A page draws only the symbols it asks
+`Sheet` for through `brands`.

@@ -5,6 +5,7 @@ import FolderBar from '../components/FolderBar.astro';
 import AppCard from '../components/AppCard.astro';
 import BrandIcon from '../components/BrandIcon.astro';
 import { brandIconId, brandIds, HARNESS_BRANDS } from '../lib/brand-icons';
+import { ENGRAM_TARGETS, OPENBENCH_WRAPPERS } from '../data/figures';
 import Plate from '../components/Plate.astro';
 import Engram from '../components/figures/Engram.astro';
 import Dojo from '../components/figures/Dojo.astro';
@@ -35,7 +36,7 @@ const partsMeta = signals.status === 'ok'
   ? `Freshness bars drain 1/wk · GitHub read ${signals.readAt.slice(0, 10)}`
   : 'Last signals unavailable';
 ---
-<Sheet title="Workshop" brands={[...brandIds(['GitHub', ...PARTS.map((p) => p.lang)]), ...HARNESS_BRANDS]} description="The tools Davis Gee builds to make coding agents dependable, and the apps built on top." current="workshop">
+<Sheet title="Workshop" brands={[...brandIds(['GitHub', ...PARTS.map((p) => p.lang), ...ENGRAM_TARGETS, ...OPENBENCH_WRAPPERS.map((w) => w.name)]), ...HARNESS_BRANDS]} description="The tools Davis Gee builds to make coding agents dependable, and the apps built on top." current="workshop">
   <header class="mod page-hero single">
     <div>
       <h1 class="page-title">Workshop</h1>

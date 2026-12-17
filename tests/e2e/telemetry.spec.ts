@@ -165,13 +165,13 @@ test.describe('telemetry reader', () => {
     const body = JSON.parse(fixture('ok'));
     const [macbook] = body.sources.agents.hosts;
     macbook.sessions_30d = 100;
-    macbook.harness_30d = [{ name: 'OpenCode', sessions: 60 }, { name: 'Gemini CLI', sessions: 30 }, { name: 'Pi', sessions: 10 }];
+    macbook.harness_30d = [{ name: 'Other', sessions: 60 }, { name: 'Gemini CLI', sessions: 30 }, { name: 'OpenCode', sessions: 5 }, { name: 'Pi', sessions: 5 }];
     await serve(page, JSON.stringify(body));
     await page.goto('/');
     await page.locator('[data-oled-tab="fleet"]').click();
     const bars = readout(page, 'harness-bars').locator('[data-bars]');
-    await expect(bars.locator('.yr')).toHaveText(['OpenCode60', '30', 'Pi10']);
-    expect(await iconNames(bars)).toEqual(['Gemini CLI']);
+    await expect(bars.locator('.yr')).toHaveText(['Other60', '30', '5']);
+    expect(await iconNames(bars)).toEqual(['Gemini CLI', 'OpenCode']);
     expect(new Set(await trackLefts(bars)).size).toBe(1);
   });
 

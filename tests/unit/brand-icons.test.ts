@@ -11,6 +11,9 @@ describe('brandIconId', () => {
     ['Antigravity', 'brand-antigravity'],
     ['Gemini CLI', 'brand-gemini'],
     ['Cursor', 'brand-cursor'],
+    ['OpenCode', 'brand-opencode'],
+    ['Pi', 'brand-pi'],
+    ['Devin', 'brand-devin'],
     ['ChatGPT Work (cloud session)', 'brand-openai'],
     ['GPT-6 Astra', 'brand-openai'],
     ['GPT 6.2 Astra', 'brand-openai'],
@@ -26,7 +29,7 @@ describe('brandIconId', () => {
     expect(brandIconId(label)).toBe(id);
   });
 
-  it.each(['OpenCode', 'Pi', 'Other', 'unrecorded', 'fixture harness', 'Other Model', 'Claudette', 'GPTs', 'Golang', 'Gopher', ''])('gives %j no mark', (label) => {
+  it.each(['OpenCoder', 'Pie', 'Pi agent', 'Devine', 'Other', 'unrecorded', 'fixture harness', 'Other Model', 'Claudette', 'GPTs', 'Golang', 'Gopher', ''])('gives %j no mark', (label) => {
     expect(brandIconId(label)).toBeNull();
   });
 });
