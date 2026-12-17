@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
-const FIXTURES = JSON.parse(readFileSync('tests/fixtures/games/games.json', 'utf8')) as { games: { slug: string; repo: string; play: string; length: string }[] };
+const FIXTURES = JSON.parse(readFileSync('tests/fixtures/games/games.json', 'utf8')) as { games: { slug: string; repo: string; play: string; length: string; tagline: string }[] };
 const GAME = FIXTURES.games[0];
 
 const frameFor = (page: Page, slug: string) => page.frames().find((f) => f.url().includes(`/games/${slug}/files/`));
@@ -36,18 +36,19 @@ test.describe('Games index', () => {
 });
 
 test.describe('Game page', () => {
-  test('runs the game sandboxed from /games/ and keeps the run it came from', async ({ page }) => {
+  test('is the game itself: its subtitle, details and sandboxed play area, and nothing from the run', async ({ page }) => {
     await page.goto(`/games/${GAME.slug}/`);
     await expect(page.getByRole('link', { name: '← Games' })).toHaveAttribute('href', '/games/');
+    await expect(page.locator('.doc-head .dek')).toHaveText(GAME.tagline);
+    await expect(page.locator('.run-page > section')).toHaveCount(1);
+    const play = page.locator('.run-page > section');
+    await expect(play.locator('.folder-path')).toHaveText(`~/games/${GAME.slug}/play`);
+    await expect(play.getByRole('link', { name: 'Full screen ↗', exact: true })).toHaveAttribute('href', `/games/${GAME.slug}/play/`);
     await expect(page.getByRole('link', { name: 'Open full screen ↗' })).toHaveAttribute('href', `/games/${GAME.slug}/play/`);
     await page.getByRole('link', { name: '▶ Run it' }).click();
     await expect.poll(() => frameFor(page, GAME.slug)?.url() ?? '').toContain(`/games/${GAME.slug}/files/index.html`);
     await expect(page.locator(`iframe[src="/games/${GAME.slug}/files/index.html"]`)).toHaveAttribute('sandbox', 'allow-scripts');
-    const origin = page.locator('section', { has: page.locator('#h-origin') });
-    await expect(origin).toContainText('Claude Fable 5.2');
-    await expect(origin).toContainText('1, brief included');
-    await expect(origin).toContainText('1 h');
-    await expect(origin.locator('pre.brief')).toHaveText('Make a small game.\n');
+    await expect(page.locator('main')).not.toContainText('Claude Fable 5.2');
   });
 
   test('the full-screen page runs the game and links back to its page', async ({ page }) => {
