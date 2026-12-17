@@ -2,6 +2,8 @@
 import { Image } from 'astro:assets';
 import Sheet from '../layouts/Sheet.astro';
 import FolderBar from './FolderBar.astro';
+import BrandIcon from './BrandIcon.astro';
+import { brandIds, MARKED_DETAILS } from '../lib/brand-icons';
 import DemoFrame from './DemoFrame.astro';
 import { runImage } from '../lib/oneshots/data';
 import { runSocialImage } from '../lib/oneshots/social';
@@ -25,7 +27,7 @@ const meta: [string, string][] = [
   ['Medium', run.medium.join(', ')],
 ];
 ---
-<Sheet title={run.title} description={run.summary} current="oneshots" image={social}>
+<Sheet title={run.title} description={run.summary} current="oneshots" image={social} brands={brandIds([run.agent.model, run.agent.harness])}>
   <meta slot="head" http-equiv="Content-Security-Policy" content={EMBED_CSP} />
   <article class="run-page">
     <header class="mod page-hero doc-head">
@@ -41,7 +43,7 @@ const meta: [string, string][] = [
             {run.demo && <span class="ok">● runs here</span>}
           </div>
           <dl class="meta" aria-label="Run manifest">
-            {meta.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+            {meta.map(([k, v]) => <div><dt>{k}</dt><dd>{MARKED_DETAILS.has(k) && <BrandIcon label={v} decorative />}{v}</dd></div>)}
             <div><dt>Source</dt><dd><a href={run.links.tree}>oneshots @ {commit}</a></dd></div>
           </dl>
         </div>

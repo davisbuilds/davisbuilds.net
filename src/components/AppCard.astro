@@ -1,4 +1,5 @@
 ---
+import BrandIcon from './BrandIcon.astro';
 import type { App } from '../data/parts';
 import { repoUrl } from '../data/parts';
 interface Props { app: App; }
@@ -13,7 +14,7 @@ const { app } = Astro.props;
   {(app.url || app.repo) && (
     <div class="app-links">
       {app.url && <a class="visit" href={app.url}>Visit site <span aria-hidden="true">↗</span></a>}
-      {app.repo && <a href={repoUrl(app.repo)}>Source <span aria-hidden="true">↗</span></a>}
+      {app.repo && <a href={repoUrl(app.repo)}><BrandIcon label="GitHub" decorative />Source <span aria-hidden="true">↗</span></a>}
     </div>
   )}
 </article>

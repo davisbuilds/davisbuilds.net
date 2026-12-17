@@ -159,17 +159,32 @@ test.describe('telemetry reader', () => {
     await expect(bars.locator('[data-period]')).toHaveText('share of all 200 sessions, by harness · 2026-09-08 to 2026-10-07 UTC');
   });
 
-  test('ok: a harness without an icon keeps its name as text', async ({ page }) => {
+  const trackLefts = (bars: ReturnType<Page['locator']>) => bars.locator('.track').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+
+  test('ok: a harness without an icon keeps its name as text, and every bar still starts at the same place', async ({ page }) => {
     const body = JSON.parse(fixture('ok'));
     const [macbook] = body.sources.agents.hosts;
     macbook.sessions_30d = 100;
-    macbook.harness_30d = [{ name: 'Gemini CLI', sessions: 60 }, { name: 'OpenCode', sessions: 30 }, { name: 'Codex', sessions: 10 }];
+    macbook.harness_30d = [{ name: 'OpenCode', sessions: 60 }, { name: 'Gemini CLI', sessions: 30 }, { name: 'Pi', sessions: 10 }];
     await serve(page, JSON.stringify(body));
     await page.goto('/');
     await page.locator('[data-oled-tab="fleet"]').click();
     const bars = readout(page, 'harness-bars').locator('[data-bars]');
-    await expect(bars.locator('.yr')).toHaveText(['Gemini60', 'OpenCode30', '10']);
-    expect(await iconNames(bars)).toEqual(['Codex']);
+    await expect(bars.locator('.yr')).toHaveText(['OpenCode60', '30', 'Pi10']);
+    expect(await iconNames(bars)).toEqual(['Gemini CLI']);
+    expect(new Set(await trackLefts(bars)).size).toBe(1);
+  });
+
+  test('ok: with only marks, the name column shrinks to the marks', async ({ page }) => {
+    await serve(page, fixture('ok'));
+    await page.goto('/');
+    await page.locator('[data-oled-tab="fleet"]').click();
+    const bars = readout(page, 'harness-bars').locator('[data-bars]');
+    await expect(bars.locator('.yr')).toHaveCount(3);
+    const lefts = await trackLefts(bars);
+    expect(new Set(lefts).size).toBe(1);
+    const labelLeft = await bars.locator('.yr > :first-child').first().evaluate((e) => e.getBoundingClientRect().left);
+    expect(lefts[0] - labelLeft).toBeLessThanOrEqual(32);
   });
 
   test('ok: every brand icon draws a symbol from the page sprite', async ({ page }) => {
@@ -177,7 +192,7 @@ test.describe('telemetry reader', () => {
     await page.goto('/');
     await page.locator('[data-oled-tab="fleet"]').click();
     await expect(readout(page, 'harness-bars').locator('[data-bars] .yr')).toHaveCount(3);
-    const refs = await page.locator('main use').evaluateAll((els) => els.map((u) => u.getAttribute('href') ?? ''));
+    const refs = await page.locator('[data-readout] use').evaluateAll((els) => els.map((u) => u.getAttribute('href') ?? ''));
     expect(refs.length).toBe(7);
     for (const ref of new Set(refs)) await expect(page.locator(`symbol${ref}`)).toHaveCount(1);
     for (const icon of await readout(page, 'harness-bars').getByRole('img').all()) {
@@ -246,7 +261,10 @@ test.describe('telemetry reader', () => {
     await expect(mix.locator('[data-total]')).toHaveText('1,286 all-time · ');
     await expect(mix.locator('[data-read]')).toHaveText('2026-10-07 · 1h ago');
     await expect(mix.locator('[data-bar] rect')).toHaveCount(3);
-    await expect(mix.locator('[data-bar] text')).toHaveText(['Codex 77%', 'Claude Code 19%']);
+    await expect(mix.locator('[data-bar] text')).toHaveText(['77%', '19%']);
+    expect(await mix.locator('[data-bar] use').evaluateAll((els) => els.map((u) => u.getAttribute('href')))).toEqual(['#brand-codex', '#brand-claude-code']);
+    const [icon, text] = [await mix.locator('[data-bar] use').first().boundingBox(), await mix.locator('[data-bar] text').first().boundingBox()];
+    expect(icon!.x + icon!.width).toBeLessThanOrEqual(text!.x + 0.5);
   });
 
   test('stale: a source over 3 hours old dims and shows its age without the word stale', async ({ page }) => {

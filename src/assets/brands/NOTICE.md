@@ -1,7 +1,7 @@
 # Brand marks
 
-These SVGs identify the tools named in the site's telemetry readouts. They are
-trademarks of their owners, used only to name those tools, and the site is not
+These SVGs identify the tools, model makers and languages the site names. They
+are trademarks of their owners, used only to name them, and the site is not
 affiliated with or endorsed by any of them.
 
 Source: the brand-logo set of [Rune Icons](https://runeicons.com)
@@ -16,6 +16,13 @@ these logos. Each one carries the license Rune Icons lists for it in
 | `codex-openai.svg` | Codex (OpenAI) | MIT | None. |
 | `claude-code.svg` | Claude Code | MIT | None. |
 | `antigravity-google.svg` | Antigravity (Google) | MIT | Cropped to the mark: the wordmark paths are removed and the view box is the mark's own mask region. The mark's shapes, colors and filters are unchanged. |
+| `gemini.svg` | Gemini | MIT | None. |
+| `cursor.svg` | Cursor | CC0-1.0 | None. |
+| `openai.svg` | OpenAI | MIT | Fill `#000000` changed to `currentColor`; OpenAI's brand guidelines allow the mark in black or white. |
+| `anthropic.svg` | Anthropic | CC0-1.0 | Fill `#191919` changed to `currentColor`, so the single-color mark takes the text color. |
+| `python.svg` | Python | CC0-1.0 | None. |
+| `typescript.svg` | TypeScript | CC0-1.0 | None. |
+| `go.svg` | Go | CC0-1.0 | None. |
 
 Rune Icons does not record a copyright holder for the MIT-listed marks. The MIT
 license terms they are listed under:
@@ -37,3 +44,11 @@ license terms they are listed under:
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
+
+## Adding a mark
+
+Copy the SVG unchanged from the same source and add its row above. Then give it
+a `brand-…` id in `src/lib/brand-icons.ts`, with the label or name prefix it
+stands for, and import it in `src/lib/brand-sprite.ts`. The sprite scopes each
+file's ids to its symbol, so copied files can keep their own ids. A page draws
+only the symbols it asks `Sheet` for through `brands`.

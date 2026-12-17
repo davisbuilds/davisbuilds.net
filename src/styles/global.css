@@ -213,7 +213,8 @@ img { display: block; max-width: 100%; }
 .oled-head > span:first-child { white-space: nowrap; flex-shrink: 0; }
 .brand-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .brand-icon { display: inline-flex; align-items: center; vertical-align: -2px; }
-.brand-icon svg { width: 14px; height: 14px; display: block; }
+.brand-icon svg { height: 14px; width: auto; max-width: 40px; display: block; overflow: visible; }
+.brand-icon[aria-hidden="true"] { margin-inline-end: 0.4em; }
 .oled-head .ok, .oled-screen .live { color: var(--oled-ok); }
 .oled-meta { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .oled-body { display: grid; align-content: space-between; gap: 10px; min-height: 0; min-width: 0; }
@@ -241,7 +242,9 @@ img { display: block; max-width: 100%; }
 .yr:nth-child(3) .fill { animation-delay: 0.3s; background: var(--oled-signal); }
 @keyframes fill { from { transform: scaleX(0.02); } to { transform: none; } }
 .yr .n { text-align: right; }
-[data-bars] .yr { grid-template-columns: 80px minmax(0, 1fr) 42px; }
+[data-bars] { grid-template-columns: max-content minmax(0, 1fr) 42px; column-gap: 10px; }
+[data-bars] > * { grid-column: 1 / -1; }
+[data-bars] .yr { grid-template-columns: subgrid; }
 [data-bars] .yr:nth-child(1) .fill { background: var(--oled-signal); }
 [data-bars] .yr:nth-child(2) .fill { background: var(--oled-ok); }
 [data-bars] .yr:nth-child(3) .fill { background: #6c8fff; }

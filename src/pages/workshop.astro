@@ -3,6 +3,8 @@ import { Image } from 'astro:assets';
 import Sheet from '../layouts/Sheet.astro';
 import FolderBar from '../components/FolderBar.astro';
 import AppCard from '../components/AppCard.astro';
+import BrandIcon from '../components/BrandIcon.astro';
+import { brandIds, HARNESS_BRANDS } from '../lib/brand-icons';
 import Plate from '../components/Plate.astro';
 import Engram from '../components/figures/Engram.astro';
 import Dojo from '../components/figures/Dojo.astro';
@@ -33,7 +35,7 @@ const partsMeta = signals.status === 'ok'
   ? `Freshness bars drain 1/wk · GitHub read ${signals.readAt.slice(0, 10)}`
   : 'Last signals unavailable';
 ---
-<Sheet title="Workshop" description="The tools Davis Gee builds to make coding agents dependable, and the apps built on top." current="workshop">
+<Sheet title="Workshop" brands={[...brandIds(['GitHub', ...PARTS.map((p) => p.lang)]), ...HARNESS_BRANDS]} description="The tools Davis Gee builds to make coding agents dependable, and the apps built on top." current="workshop">
   <header class="mod page-hero single">
     <div>
       <h1 class="page-title">Workshop</h1>
@@ -94,7 +96,7 @@ const partsMeta = signals.status === 'ok'
                   <td class="m">{p.pn}</td>
                   <td class="t"><a href={repoUrl(p.repo)}>{p.repo}</a></td>
                   <td class="f">{p.function}</td>
-                  <td class="m">{p.lang}</td>
+                  <td class="m"><BrandIcon label={p.lang} decorative />{p.lang}</td>
                   <td class="m">{s ? s.created : 'unavailable'}</td>
                   <td class="m" data-last-signal>
                     {weeks !== null && (

@@ -1,10 +1,43 @@
-export const BRAND_ICONS = {
+const BRAND_IDS = [
+  'brand-github',
+  'brand-codex',
+  'brand-claude-code',
+  'brand-antigravity',
+  'brand-gemini',
+  'brand-cursor',
+  'brand-openai',
+  'brand-anthropic',
+  'brand-python',
+  'brand-typescript',
+  'brand-go',
+] as const;
+
+export type BrandId = (typeof BRAND_IDS)[number];
+
+const EXACT: Record<string, BrandId> = {
   GitHub: 'brand-github',
-  Codex: 'brand-codex',
-  'Claude Code': 'brand-claude-code',
-  Antigravity: 'brand-antigravity',
-} as const;
+  Python: 'brand-python',
+  TypeScript: 'brand-typescript',
+  Go: 'brand-go',
+};
 
-type BrandName = keyof typeof BRAND_ICONS;
+const LEADING: [RegExp, BrandId][] = [
+  [/^Codex\b/, 'brand-codex'],
+  [/^Claude Code\b/, 'brand-claude-code'],
+  [/^Antigravity\b/, 'brand-antigravity'],
+  [/^Gemini\b/, 'brand-gemini'],
+  [/^Cursor\b/, 'brand-cursor'],
+  [/^(ChatGPT|GPT)\b/, 'brand-openai'],
+  [/^(Claude|Fable)\b/, 'brand-anthropic'],
+];
 
-export const brandIconId = (name: string): string | null => (Object.hasOwn(BRAND_ICONS, name) ? BRAND_ICONS[name as BrandName] : null);
+export const HARNESS_BRANDS: readonly BrandId[] = ['brand-codex', 'brand-claude-code', 'brand-antigravity', 'brand-gemini', 'brand-cursor'];
+
+export const brandIds = (labels: readonly string[]): BrandId[] => [...new Set(labels.map(brandIconId).filter((id) => id !== null))];
+
+export function brandIconId(label: string): BrandId | null {
+  if (Object.hasOwn(EXACT, label)) return EXACT[label];
+  return LEADING.find(([re]) => re.test(label))?.[1] ?? null;
+}
+
+export const MARKED_DETAILS: ReadonlySet<string> = new Set(['Model', 'Harness']);
