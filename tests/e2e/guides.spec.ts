@@ -217,3 +217,32 @@ test('with reduced motion the keyframe drawer still opens and closes', async ({ 
   await page.locator('#interrupt-tg').click();
   await expect.poll(() => translateX(drawer)).toBeLessThan(0);
 });
+
+test('a card reopened from the keyboard while closing still opens fully', async ({ page }) => {
+  await page.goto(GUIDE);
+  const area = page.locator('#expand-area');
+  const card = area.locator('.ux-card').first();
+  await card.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(700);
+  await card.focus();
+  await page.keyboard.press('Enter');
+  const areaWidth = (await area.boundingBox())!.width;
+  await expect.poll(async () => (await card.boundingBox())!.width).toBeGreaterThan(areaWidth * 0.8);
+});
+
+test('every option of a sixteen-option Hick’s round fits on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(GUIDE);
+  await choose(page, 'hicks', '16');
+  await page.locator('#hicks-go').click();
+  const options = page.locator('#hicks-q .ux-opts button');
+  await expect(options).toHaveCount(16);
+  const box = (await page.locator('#hicks .ux-area').boundingBox())!;
+  for (const b of await options.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))) {
+    expect(b.top).toBeGreaterThanOrEqual(box.y - 1);
+    expect(b.bottom).toBeLessThanOrEqual(box.y + box.height + 1);
+  }
+});

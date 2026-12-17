@@ -45,7 +45,7 @@ let opened: HTMLElement | null = null;
 const place = (el: HTMLElement, r: DOMRect, s: DOMRect) =>
   Object.assign(el.style, { position: 'absolute', left: `${r.left - s.left}px`, top: `${r.top - s.top}px`, width: `${r.width}px`, height: `${r.height}px` });
 function openCard(card: HTMLElement) {
-  if (opened) return;
+  if (opened || card.classList.contains('ux-open')) return;
   if (mode('expand') === 'modal') {
     modal.replaceChildren(...[...card.children].map((c) => c.cloneNode(true)));
     modal.classList.add('ux-show');
@@ -86,7 +86,7 @@ expandArea.addEventListener('click', (e) => {
   const target = e.target as Element;
   if (target.closest('.ux-x')) return closeCard();
   const card = target.closest<HTMLElement>('.ux-card');
-  if (card && !card.classList.contains('ux-open')) openCard(card);
+  if (card) openCard(card);
 });
 expandArea.addEventListener('keydown', (e) => {
   const card = (e.target as Element).closest<HTMLElement>('.ux-card');
