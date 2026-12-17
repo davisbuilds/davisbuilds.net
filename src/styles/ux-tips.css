@@ -145,7 +145,7 @@
 .ux-drawer span { padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
 .ux-tip[data-mode="trans"] .ux-drawer { transition: transform calc(var(--k) * 0.6s) cubic-bezier(0.2, 0.8, 0.2, 1); }
 .ux-tip[data-mode="trans"] .ux-drawer.ux-in { transform: none; }
-.ux-drawer.ux-kin { animation: ux-kin calc(var(--k) * 0.6s) cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.ux-drawer.ux-kin { transform: none; animation: ux-kin calc(var(--k) * 0.6s) cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
 .ux-drawer.ux-kout { animation: ux-kout calc(var(--k) * 0.6s) cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
 @keyframes ux-kin { from { transform: translateX(-102%); } to { transform: none; } }
 @keyframes ux-kout { from { transform: none; } to { transform: translateX(-102%); } }

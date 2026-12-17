@@ -205,3 +205,15 @@ test('changing the option count cancels a Hick’s round that has not shown its 
   await expect(page.locator('#hicks-q .ux-opts')).toHaveCount(0);
   await expect(page.locator('#hicks-q .ux-find')).toHaveText('Find the city');
 });
+
+test('with reduced motion the keyframe drawer still opens and closes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(GUIDE);
+  expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+  await choose(page, 'interrupt', 'Keyframes');
+  const drawer = page.locator('#interrupt-dr');
+  await page.locator('#interrupt-tg').click();
+  await expect.poll(() => translateX(drawer)).toBe(0);
+  await page.locator('#interrupt-tg').click();
+  await expect.poll(() => translateX(drawer)).toBeLessThan(0);
+});
