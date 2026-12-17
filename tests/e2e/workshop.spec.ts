@@ -35,10 +35,10 @@ test.describe('Workshop', () => {
     const apps = page.locator('#applications .part');
     await expect(apps).toHaveCount(APPS.length);
     const influence = apps.filter({ has: page.getByRole('heading', { name: 'Influence Index', exact: true }) });
-    await expect(influence.getByRole('link', { name: 'Visit site' })).toHaveAttribute('href', 'https://influence-index-eta.vercel.app');
+    await expect(influence.getByRole('link', { name: 'Visit site' })).toHaveAttribute('href', 'https://davisbuilds-influence-index.vercel.app');
     await expect(influence.getByRole('link', { name: 'Source' })).toHaveAttribute('href', 'https://github.com/davisbuilds/influence-index');
     const postcards = apps.filter({ has: page.getByRole('heading', { name: 'Postcards', exact: true }) });
-    await expect(postcards.getByRole('link', { name: 'Visit site' })).toHaveAttribute('href', 'https://davis-postcards.vercel.app');
+    await expect(postcards.getByRole('link', { name: 'Visit site' })).toHaveAttribute('href', 'https://davisbuilds-postcards.vercel.app');
     await expect(postcards.getByRole('link')).toHaveCount(1);
     await expect(apps.filter({ hasText: 'Habits AI' }).getByRole('link')).toHaveCount(0);
     await expect(apps.filter({ has: page.getByRole('heading', { name: 'podsave', exact: true }) }).getByRole('link', { name: 'Source' })).toHaveAttribute('href', 'https://github.com/davisbuilds/podsave');
@@ -60,8 +60,8 @@ test.describe('Workshop', () => {
       await expect(link).toHaveAttribute('rel', 'noopener');
     }
     const body = await (await request.get('/llms.txt')).text();
-    expect(body).toContain('[Influence Index](https://influence-index-eta.vercel.app)');
-    expect(body).toContain('[Postcards](https://davis-postcards.vercel.app)');
+    expect(body).toContain('[Influence Index](https://davisbuilds-influence-index.vercel.app)');
+    expect(body).toContain('[Postcards](https://davisbuilds-postcards.vercel.app)');
     expect(body).toContain('Postcards from the places that stayed with me.');
     expect(body).toContain('[Source](https://github.com/davisbuilds/influence-index)');
   });

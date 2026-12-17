@@ -41,8 +41,8 @@ export const APPS: App[] = [
   { name: 'Habits AI', kind: 'in development', description: 'Habit tracking with weekly AI insight reports.', featured: true, publishedName: true },
   { name: 'podsave', kind: 'cli', description: 'A YouTube URL becomes a curated Obsidian note.', repo: 'podsave' },
   { name: 'feed', kind: 'cli', description: 'Newsletter digest CLI.', repo: 'feed' },
-  { name: 'Influence Index', kind: 'web', description: 'An illustrated field guide to people who shaped industries, institutions, and culture.', repo: 'influence-index', url: 'https://influence-index-eta.vercel.app', featured: true },
-  { name: 'Postcards', kind: 'web', description: 'Postcards from the places that stayed with me.', url: 'https://davis-postcards.vercel.app', featured: true, publishedBrand: true },
+  { name: 'Influence Index', kind: 'web', description: 'An illustrated field guide to people who shaped industries, institutions, and culture.', repo: 'influence-index', url: 'https://davisbuilds-influence-index.vercel.app', featured: true },
+  { name: 'Postcards', kind: 'web', description: 'Postcards from the places that stayed with me.', url: 'https://davisbuilds-postcards.vercel.app', featured: true, publishedBrand: true },
   { name: 'davisbuilds.net', kind: 'web', description: 'The source for this site, a static Astro build.', repo: 'davisbuilds.net' },
 ];
 
