@@ -55,6 +55,34 @@ describe('checkServedFiles (public verification)', () => {
     expect(await checkServedFiles(entries, { fetch: fetchStub as unknown as typeof fetch, log: () => {} })).toEqual([`${urlFor('games/game/files/Demo.HTML')}: no sandbox in its Content-Security-Policy header`]);
   });
 
+  it('reports a file it cannot fetch as unreachable, and still checks the rest', async () => {
+    const down = urlFor('oneshots/run/files/index.html');
+    const flaky = (async (url: string) => {
+      if (url === down) throw new TypeError('fetch failed', { cause: Object.assign(new Error('Connect Timeout Error'), { code: 'UND_ERR_CONNECT_TIMEOUT' }) });
+      if (url === urlFor('index.html')) return new Response('<p>changed</p>');
+      return stub({ 'games/game/files/index.html': SANDBOX })(url);
+    }) as typeof fetch;
+    const logged: string[] = [];
+    const problems = await checkServedFiles(entries, { fetch: flaky, log: (line: string) => logged.push(line) });
+    expect(problems.toSorted()).toEqual([
+      `${urlFor('index.html')}: 200, content differs`,
+      `${down}: not fetched (UND_ERR_CONNECT_TIMEOUT); rerun node scripts/verify-deploy.mjs --public once the site answers`,
+    ].toSorted());
+    expect(logged).toEqual(['served files: 1 of 3 match']);
+  });
+
+  it('names a refused fetch by its cause when the cause has no code', async () => {
+    const refused = (async () => { throw new TypeError('fetch failed', { cause: new Error('bad port') }); }) as typeof fetch;
+    const problems = await checkServedFiles(entries.slice(0, 1), { fetch: refused, log: () => {} });
+    expect(problems).toEqual([`${urlFor('index.html')}: not fetched (bad port); rerun node scripts/verify-deploy.mjs --public once the site answers`]);
+  });
+
+  it('reports a body that stops arriving as unreachable too', async () => {
+    const stalled = (async () => ({ ok: true, status: 200, headers: new Headers(), arrayBuffer: async () => { throw new DOMException('The operation was aborted due to timeout', 'TimeoutError'); } })) as unknown as typeof fetch;
+    const problems = await checkServedFiles(entries.slice(0, 1), { fetch: stalled, log: () => {} });
+    expect(problems).toEqual([`${urlFor('index.html')}: not fetched (TimeoutError); rerun node scripts/verify-deploy.mjs --public once the site answers`]);
+  });
+
   it('fails a sandbox that allows more than scripts', async () => {
     const loose = 'sandbox allow-scripts allow-same-origin';
     expect(await run({ 'oneshots/run/files/index.html': SANDBOX, 'games/game/files/index.html': loose })).toEqual([`${urlFor('games/game/files/index.html')}: its sandbox allows allow-scripts allow-same-origin, not only scripts`]);

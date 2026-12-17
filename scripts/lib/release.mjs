@@ -140,7 +140,8 @@ function sandboxProblem(header) {
 
 /**
  * Fetch every manifest entry from PUBLIC_ORIGIN and compare it with its hash.
- * A demo page must also arrive with the sandbox policy header.
+ * A demo page must also arrive with the sandbox policy header. A file that
+ * can't be fetched is reported as not fetched, not as differing.
  */
 export async function checkServedFiles(entries, { fetch = globalThis.fetch, log = console.log } = {}) {
   const problems = [];
@@ -148,8 +149,15 @@ export async function checkServedFiles(entries, { fetch = globalThis.fetch, log 
   for (let i = 0; i < entries.length; i += 8) {
     await Promise.all(entries.slice(i, i + 8).map(async ([file, hash]) => {
       const url = urlFor(file);
-      const res = await fetch(url, { headers: { 'accept-encoding': 'identity' }, signal: AbortSignal.timeout(30_000) });
-      const got = sha256(Buffer.from(await res.arrayBuffer()));
+      let res, got;
+      try {
+        res = await fetch(url, { headers: { 'accept-encoding': 'identity' }, signal: AbortSignal.timeout(30_000) });
+        got = sha256(Buffer.from(await res.arrayBuffer()));
+      } catch (e) {
+        bad++;
+        problems.push(`${url}: not fetched (${e.cause?.code ?? e.cause?.message ?? e.name}); rerun node scripts/verify-deploy.mjs --public once the site answers`);
+        return;
+      }
       const found = [];
       if (!res.ok || got !== hash) found.push(`${url}: ${res.status}${res.ok ? ', content differs' : ''}`);
       const sandbox = res.ok && DEMO_PAGE.test(file) ? sandboxProblem(res.headers.get('content-security-policy')) : null;
