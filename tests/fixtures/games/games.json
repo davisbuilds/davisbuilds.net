@@ -1,6 +1,7 @@
 {
   "updated": "2026-12-12",
   "games": [
-    { "slug": "fixture-game", "repo": "https://example.com/fixture-game", "play": "Browser · touch or keyboard", "length": "8 levels" }
+    { "slug": "fixture-game", "repo": "https://example.com/fixture-game", "play": "Browser · touch or keyboard", "length": "8 levels",
+      "tagline": "A small board game to check the Games pages." }
   ]
 }

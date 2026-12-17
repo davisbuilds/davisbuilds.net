@@ -1,13 +1,11 @@
 ---
-import { Image } from 'astro:assets';
 import Sheet from '../../../layouts/Sheet.astro';
 import FolderBar from '../../../components/FolderBar.astro';
 import DemoFrame from '../../../components/DemoFrame.astro';
 import BrandIcon from '../../../components/BrandIcon.astro';
-import { brandIds, MARKED_DETAILS } from '../../../lib/brand-icons';
+import { brandIds } from '../../../lib/brand-icons';
 import { gameImage, loadGames } from '../../../lib/games/data';
 import { runSocialImage } from '../../../lib/oneshots/social';
-import { duration } from '../../../lib/oneshots/stats';
 import { EMBED_CSP } from '../../../lib/oneshots/vendor-map';
 import type { SyncedGame } from '../../../lib/games/types';
 
@@ -28,24 +26,15 @@ const details: [string, string][] = [
   ['Length', game.length],
   ['Updated', game.updated],
 ];
-const origin: [string, string][] = [
-  ['Model', run.agent.model],
-  ...(run.agent.modelId ? [['Model ID', run.agent.modelId] as [string, string]] : []),
-  ['Harness', run.agent.harness],
-  ...(run.agent.reasoning ? [['Reasoning', run.agent.reasoning] as [string, string]] : []),
-  ['Human turns', run.humanTurns === null ? 'not recorded' : `${run.humanTurns}, brief included`],
-  ['Wall clock', duration(run.wallClockMinutes)],
-  ['Built', run.date],
-];
 ---
-<Sheet title={run.title} description={run.summary} current="games" image={social} brands={brandIds([run.agent.model, run.agent.harness])}>
+<Sheet title={run.title} description={run.summary} current="games" image={social} brands={brandIds(['GitHub'])}>
   <meta slot="head" http-equiv="Content-Security-Policy" content={EMBED_CSP} />
   <article class="run-page">
     <header class="mod page-hero doc-head">
       <div>
         <a class="keycap subtle back" href="/games/">← Games</a>
         <h1>{run.title}</h1>
-        <p class="dek">{run.summary}</p>
+        <p class="dek">{game.tagline}</p>
       </div>
       <div class="oled-unit meta-oled">
         <div class="oled-screen auto-h">
@@ -55,7 +44,7 @@ const origin: [string, string][] = [
           </div>
           <dl class="meta" aria-label="Game details">
             {details.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
-            <div><dt>Source</dt><dd><a href={game.repo}>{repoName} @ {commit}</a></dd></div>
+            <div><dt>Source</dt><dd><a href={game.repo}><BrandIcon label="GitHub" decorative />{repoName} @ {commit}</a></dd></div>
           </dl>
         </div>
       </div>
@@ -63,56 +52,12 @@ const origin: [string, string][] = [
 
     {run.demo && (
       <section class="mod folder" aria-label="Game">
-        <FolderBar path={`~/games/${run.slug}/stage`} href={`${base}play/`} linkLabel="Full screen ↗" />
+        <FolderBar path={`~/games/${run.slug}/play`} href={`${base}play/`} linkLabel="Full screen ↗" />
         <div class="pane">
           <DemoFrame run={run} commit={commit} base={base} hero={hero} />
         </div>
       </section>
     )}
-
-    {run.previews.length > 0 && (
-      <section class="mod folder" aria-labelledby="h-figures">
-        <FolderBar path={`~/games/${run.slug}/figures`} meta="Preview images" />
-        <h2 id="h-figures" class="sr-only">Figures</h2>
-        <div class="pane">
-          <div class="gallery">
-            {run.previews.map((p, i) => {
-              const img = gameImage(game, p.file);
-              return img && <figure><Image src={img} alt={`${run.title}: ${p.caption}`} widths={[480, 960]} sizes="(max-width: 860px) 100vw, 50vw" loading="lazy" /><figcaption><b>FIG. {i + 1}</b> {p.caption}</figcaption></figure>;
-            })}
-          </div>
-        </div>
-      </section>
-    )}
-
-    {run.curatorNote && (
-      <section class="mod folder" aria-labelledby="h-curator">
-        <FolderBar path={`~/games/${run.slug}/verdict`} meta="Davis's verdict" />
-        <h2 id="h-curator" class="sr-only">Curator's note</h2>
-        <div class="pane">
-          <p class="curator">{run.curatorNote}</p>
-        </div>
-      </section>
-    )}
-
-    <section class="mod folder" aria-labelledby="h-origin">
-      <FolderBar path={`~/games/${run.slug}/origin`} meta="Built in one agent run" />
-      <h2 id="h-origin" class="sr-only">Origin</h2>
-      <div class="pane origin">
-        <p class="label">This game started as a <a href="/oneshots/">oneshot</a>: one brief handed to a coding agent, with the result kept as it came back.</p>
-        <dl class="origin-facts" aria-label="Run manifest">
-          {origin.map(([k, v]) => <div><dt>{k}</dt><dd>{MARKED_DETAILS.has(k) && <BrandIcon label={v} decorative />}{v}</dd></div>)}
-        </dl>
-        {run.brief ? <pre class="brief">{run.brief}</pre> : <p class="label">The brief for this run wasn't kept.</p>}
-        {run.briefAfterDelivery && <p class="label brief-later">Messages sent after the work was delivered are left out here; the full brief on GitHub keeps them.</p>}
-        {(run.links.brief || run.links.log) && (
-          <p class="run-links">
-            {run.links.brief && <a href={run.links.brief}>Brief on GitHub</a>}
-            {run.links.log && <a href={run.links.log}>The agent's process log</a>}
-          </p>
-        )}
-      </div>
-    </section>
   </article>
   <script>
     import '../../../scripts/demo';

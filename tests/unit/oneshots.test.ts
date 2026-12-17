@@ -91,6 +91,23 @@ describe('manifest validation', () => {
     expect(existsSync(path.join(opts.generatedDir, 'good/hero.webp'))).toBe(true);
   });
 
+  it('keeps a run that moved to Games in the record but writes none of its demo or images', async () => {
+    const { opts } = makeRuns({ 'arcade/run.toml': manifest('arcade'), 'arcade/index.html': PAGE, 'arcade/preview/hero.webp': WEBP, 'arcade/preview/board.webp': WEBP });
+    const data = await syncOneshots({ ...opts, moved: new Set(['arcade']) });
+    expect(data.runs.map((r) => r.slug)).toEqual(['arcade', 'good']);
+    expect(existsSync(path.join(opts.publicDir, 'arcade'))).toBe(false);
+    expect(existsSync(path.join(opts.generatedDir, 'arcade'))).toBe(false);
+    expect(existsSync(path.join(opts.generatedDir, 'good/hero.webp'))).toBe(true);
+  });
+
+  it('still writes the run record when no run has images to publish', async () => {
+    const { opts } = makeRuns({});
+    const data = await syncOneshots({ ...opts, moved: new Set(['good']) });
+    expect(data.runs.map((r) => r.slug)).toEqual(['good']);
+    expect(existsSync(path.join(opts.generatedDir, 'runs.json'))).toBe(true);
+    expect(existsSync(path.join(opts.generatedDir, 'good'))).toBe(false);
+  });
+
   it('rejects an unknown schema version, naming the run', async () => {
     await expectRejected(badRun(manifest('bad').replace('schema = 1', 'schema = 2')), /unsupported manifest schema 2/);
   });

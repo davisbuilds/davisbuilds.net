@@ -689,9 +689,6 @@ img { display: block; max-width: 100%; }
 .curator { margin: 0; max-width: 66ch; font-size: 1.1rem; line-height: 1.65; }
 .brief { margin: 0; max-width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 10px; background: var(--chassis); padding: 16px 18px; font-family: var(--f-mono); font-size: 12.5px; line-height: 1.62; }
 .brief-later { margin: 10px 0 0; }
-.origin-facts { margin: 14px 0 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px 18px; font-family: var(--f-mono); font-size: 12.5px; }
-.origin-facts dt { color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-size: 10px; }
-.origin-facts dd { margin: 3px 0 0; overflow-wrap: anywhere; }
 .run-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; font-family: var(--f-mono); font-size: 12px; }
 .run-links a { color: var(--signal); text-decoration: none; }
 

@@ -7,6 +7,7 @@ export type SyncedGame = {
   updated: string;
   play: string;
   length: string;
+  tagline: string;
   clip: string | null;
 };
 

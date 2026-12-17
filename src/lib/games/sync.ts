@@ -9,7 +9,7 @@ export const MAX_CLIP_BYTES = 4 * 1024 * 1024;
 const CLIP = 'preview/clip.mp4';
 const GAMES_LAYOUT: RunLayout = { section: 'games', pathInRepo: () => '' };
 
-export type GameSource = { slug: string; dir: string; repo: string; sha: string; updated: string; play: string; length: string };
+export type GameSource = { slug: string; dir: string; repo: string; sha: string; updated: string; play: string; length: string; tagline: string };
 
 type SyncGamesOptions = {
   kind: GamesData['source']['kind'];
@@ -51,6 +51,7 @@ export async function syncGames(opts: SyncGamesOptions): Promise<GamesData> {
       updated: game.updated,
       play: game.play,
       length: game.length,
+      tagline: game.tagline,
       clip: clip ? `/games/${game.slug}/clip.mp4` : null,
     })),
   };

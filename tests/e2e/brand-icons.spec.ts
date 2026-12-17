@@ -64,6 +64,10 @@ test.describe('brand marks', () => {
     await page.goto('/games/');
     const game = page.locator('.game').first().getByRole('link', { name: 'Source' });
     expect(await marks(game)).toEqual(['#brand-github']);
+    await page.goto('/games/fixture-game/');
+    const repo = page.locator('dl[aria-label="Game details"]').getByRole('link');
+    await expect(repo).toHaveAccessibleName(/ @ [0-9a-f]{7}$/);
+    expect(await marks(repo)).toEqual(['#brand-github']);
   });
 
   test('the Home patchbay link shows the part language and GitHub as marks, and follows the pad', async ({ page }) => {
@@ -80,14 +84,13 @@ test.describe('brand marks', () => {
   for (const [path, list, model, modelMark, harness, harnessMark] of [
     ['/oneshots/fixture-film/', 'Run manifest', 'Claude Opus 5.5', '#brand-anthropic', 'Claude Code (cloud session)', '#brand-claude-code'],
     ['/oneshots/fixture-unreleased/', 'Run manifest', 'GPT-6 Astra', '#brand-openai', 'Codex', '#brand-codex'],
-    ['/games/fixture-game/', 'Run manifest', 'Claude Fable 5.2', '#brand-anthropic', 'fixture harness', null],
   ] as const) {
     test(`${path}: model and harness keep their names, with a mark beside each known one`, async ({ page }) => {
       await page.goto(path);
       await expect(row(page, list, 'Model')).toHaveText(model);
       expect(await marks(row(page, list, 'Model'))).toEqual([modelMark]);
       await expect(row(page, list, 'Harness')).toHaveText(harness);
-      expect(await marks(row(page, list, 'Harness'))).toEqual(harnessMark ? [harnessMark] : []);
+      expect(await marks(row(page, list, 'Harness'))).toEqual([harnessMark]);
       await expect(page.locator(`dl[aria-label="${list}"] [role="img"]`)).toHaveCount(0);
     });
   }

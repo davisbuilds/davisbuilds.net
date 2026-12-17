@@ -57,7 +57,7 @@ function makeGame(slug: string, files: Record<string, string | Buffer> = {}) {
     mkdirSync(path.dirname(abs), { recursive: true });
     writeFileSync(abs, body);
   }
-  const source: GameSource = { slug, dir, repo: `https://github.com/example/${slug}`, sha: SHA, updated: '2026-12-12', play: 'Browser', length: '3 levels' };
+  const source: GameSource = { slug, dir, repo: `https://github.com/example/${slug}`, sha: SHA, updated: '2026-12-12', play: 'Browser', length: '3 levels', tagline: 'Clear the board.' };
   return { root, source, out: { generatedDir: path.join(root, 'generated'), publicDir: path.join(root, 'public') } };
 }
 
@@ -72,7 +72,7 @@ describe('syncGames', () => {
     expect(readFileSync(path.join(out.publicDir, 'arcade/clip.mp4'))).toEqual(MP4);
     expect(game.run.links.tree).toBe(`https://github.com/example/arcade/tree/${SHA}`);
     expect(game.run.links.brief).toBe(`https://github.com/example/arcade/blob/${SHA}/brief.md`);
-    expect([game.repo, game.sha, game.updated, game.play, game.length]).toEqual([source.repo, SHA, '2026-12-12', 'Browser', '3 levels']);
+    expect([game.repo, game.sha, game.updated, game.play, game.length, game.tagline]).toEqual([source.repo, SHA, '2026-12-12', 'Browser', '3 levels', 'Clear the board.']);
     expect(JSON.parse(readFileSync(path.join(out.generatedDir, 'games.json'), 'utf8'))).toEqual(data);
   });
 
