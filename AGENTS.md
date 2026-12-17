@@ -54,6 +54,7 @@ everything here builds and tests without them; only a deploy needs `private/`.
   | Command palette | ⌘K, `/` | `shell.spec.ts`, `palette.spec.ts` | filters, keyboard selection, announces "No matches"; matches every typed word in any order, ignoring case, accents, punctuation and extra spaces, and still finds nothing when one word matches nothing |
   | Phone layout | 390 px | `phone.spec.ts` | nothing overflows; the menu replaces the nav |
   | Touch targets | 390 px touch screen; desktop mouse | `targets.spec.ts` | a tap anywhere in a 44 px square around each control's centre lands on it (`pointer: coarse` only); with a mouse the controls keep their compact size |
+  | UI/UX guide demos | `/guides/ui-ux-tips/` | `guides.spec.ts` | each switch changes its demo: the pulse plays only when on, a card expands and returns to its slot, a drag past the edge moves the row less than the finger (a hard stop not at all), a short fast flick dismisses the sheet only when speed counts, and the forgiving phone field stores E.164 |
 
 - **UI changes:** also check the page in a real browser at desktop width and
   at 390 px, in light and dark, and with reduced motion on.
@@ -172,6 +173,15 @@ everything here builds and tests without them; only a deploy needs `private/`.
   `/oneshots/<slug>/` and `/play/` URLs redirect to `/games/<slug>/`. The
   oneshots sync writes no demo files or images for it, so its demo is served
   (and played by `check-demos`) only under `/games/`.
+
+## Guides
+
+- `src/data/guides.ts` lists the guides for `/guides/`, the palette and
+  `llms.txt`, and holds the UI/UX guide's text and sources. Each guide is a
+  page under `src/pages/guides/` with its own stylesheet and script; the UI/UX
+  guide's classes start with `ux-` so they never meet the site's own.
+- Demos run in the page, not a sandbox, and use the site's tokens, so they
+  follow the theme and the global reduced-motion rule.
 
 ## Workshop
 

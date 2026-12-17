@@ -70,7 +70,7 @@ test.describe('llms.txt', () => {
     expect(res.status()).toBe(200);
     const body = await res.text();
     expect(body).toMatch(/^# Davis Gee\n\n> \S/);
-    for (const h of ['## Writing', '## Oneshots', '## Games', '## Workshop', '## Pages']) expect(body).toContain(`\n${h}\n`);
+    for (const h of ['## Writing', '## Guides', '## Oneshots', '## Games', '## Workshop', '## Pages']) expect(body).toContain(`\n${h}\n`);
     const essayLinks = body.match(/\]\(https:\/\/davisbuilds\.net\/writing\/[^)]+\.md\)/g) ?? [];
     expect(essayLinks).toEqual(['](https://davisbuilds.net/writing/published-essay.md)']);
     const runLinks = body.match(/\]\(https:\/\/davisbuilds\.net\/oneshots\/[\w-]+\/\)/g) ?? [];

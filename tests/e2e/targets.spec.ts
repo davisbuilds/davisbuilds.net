@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const PAGES = ['/', '/writing/', '/writing/published-essay/', '/workshop/', '/oneshots/', '/oneshots/fixture-demo/', '/games/', '/now/'];
+const PAGES = ['/', '/writing/', '/writing/published-essay/', '/guides/', '/guides/ui-ux-tips/', '/workshop/', '/oneshots/', '/oneshots/fixture-demo/', '/games/', '/now/'];
 const CONTROLS = 'summary, button, .keycap, .social-ico, .sec-more, .app-links a, .run .links a, .run-links a, .stage-bar a, .patch-readout a';
 const HALF = 21;
 

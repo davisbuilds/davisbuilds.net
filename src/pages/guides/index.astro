@@ -1,0 +1,31 @@
+---
+import Sheet from '../../layouts/Sheet.astro';
+import FolderBar from '../../components/FolderBar.astro';
+import { GUIDES } from '../../data/guides';
+---
+<Sheet title="Guides" description="Interactive guides by Davis Gee: patterns you can try, with their sources." current="guides">
+  <header class="mod page-hero single">
+    <div>
+      <h1 class="page-title">Guides</h1>
+      <p class="page-intro">Patterns you can try in the page, with their sources.</p>
+    </div>
+  </header>
+
+  <section class="mod folder" aria-labelledby="h-guides">
+    <FolderBar path="~/guides" meta={`${GUIDES.length} ${GUIDES.length === 1 ? 'guide' : 'guides'}`} />
+    <h2 id="h-guides" class="sr-only">Guides</h2>
+    <div class="pane">
+      <div class="essay-cards">
+        {GUIDES.map((g) => (
+          <article class="essay-card">
+            <div class="essay-card-body">
+              <h3><a href={`/guides/${g.slug}/`}>{g.title}</a></h3>
+              <p class="dek">{g.description}</p>
+              <p class="essay-card-meta"><span class="chip">{g.length}</span></p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</Sheet>

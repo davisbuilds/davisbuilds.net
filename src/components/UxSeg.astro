@@ -1,0 +1,12 @@
+---
+interface Props {
+  label: string;
+  options: readonly (readonly [string, string])[];
+  on: string;
+  name?: string;
+}
+const { label, options, on, name = 'mode' } = Astro.props;
+---
+<div class="filters" role="group" aria-label={label} data-key={name}>
+  {options.map(([value, text]) => <button class="keycap subtle" type="button" value={value} aria-pressed={value === on ? 'true' : 'false'}>{text}</button>)}
+</div>

@@ -1,5 +1,6 @@
 export const NAV = [
   { href: '/writing/', label: 'Writing', key: 'writing' },
+  { href: '/guides/', label: 'Guides', key: 'guides' },
   { href: '/workshop/', label: 'Workshop', key: 'workshop' },
   { href: '/oneshots/', label: 'Oneshots', key: 'oneshots' },
   { href: '/games/', label: 'Games', key: 'games' },

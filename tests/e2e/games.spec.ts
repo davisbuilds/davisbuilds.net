@@ -107,5 +107,5 @@ test.describe('a run that moved to Games', () => {
 
 test('the masthead lists Games between Oneshots and Now', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.masthead .nav a')).toHaveText(['Writing', 'Workshop', 'Oneshots', 'Games', 'Now']);
+  await expect(page.locator('.masthead .nav a')).toHaveText(['Writing', 'Guides', 'Workshop', 'Oneshots', 'Games', 'Now']);
 });
