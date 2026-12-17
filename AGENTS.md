@@ -169,8 +169,8 @@ everything here builds and tests without them; only a deploy needs `private/`.
   autonomy plot, whose point links to the game. It leaves the oneshots cards,
   Home, the Workshop mosaic and the oneshots part of `llms.txt`, and its old
   `/oneshots/<slug>/` and `/play/` URLs redirect to `/games/<slug>/`. The
-  oneshots sync writes no demo files for it, so its demo is served (and
-  played by `check-demos`) only under `/games/`.
+  oneshots sync writes no demo files or images for it, so its demo is served
+  (and played by `check-demos`) only under `/games/`.
 
 ## Workshop
 

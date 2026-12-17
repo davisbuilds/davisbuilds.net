@@ -12,7 +12,7 @@ export function loadGames(): GamesData {
 
 export const movedSlugs = (): ReadonlySet<string> => new Set(loadGames().games.map((g) => g.run.slug));
 
-const images = import.meta.glob<{ default: ImageMetadata }>('/src/generated/games/*/*.{webp,png,jpg,jpeg,gif}', { eager: true });
+const images = import.meta.glob<{ default: ImageMetadata }>('/src/generated/games/*/hero.{webp,png,jpg,jpeg,gif}', { eager: true });
 
 export function gameImage(game: SyncedGame, file: string | null): ImageMetadata | null {
   if (!file) return null;

@@ -152,7 +152,7 @@ export function writeStaged(staged: Staged[], generatedDir: string, publicDir: s
   rmSync(publicDir, { recursive: true, force: true });
   for (const { run, images, demo } of staged) {
     const imgDir = path.join(generatedDir, run.slug);
-    mkdirSync(imgDir, { recursive: true });
+    if (images.length > 0) mkdirSync(imgDir, { recursive: true });
     for (const img of images) writeFileSync(path.join(imgDir, img.name), img.bytes);
     if (!demo) continue;
     for (const f of demo.files) {
@@ -174,8 +174,9 @@ export async function syncOneshots(opts: SyncOptions): Promise<SyncedData> {
   for (const dir of dirs) staged.push(await stageRun(opts.runsDir, dir, opts));
 
   // WHY: A run that moved to Games keeps its record for the stats and its redirects, but its
-  // demo is served only from /games/, so an old copy here would ship unplayed by check-demos.
-  const published = staged.map((s) => (opts.moved?.has(s.run.slug) ? { ...s, demo: null } : s));
+  // demo and images are served only from /games/, so an old copy here would ship unused and
+  // its demo unplayed by check-demos.
+  const published = staged.map((s) => (opts.moved?.has(s.run.slug) ? { ...s, images: [], demo: null } : s));
   writeStaged(published, opts.generatedDir, opts.publicDir);
   const data: SyncedData = { source: opts.source, runs: staged.map((s) => s.run) };
   const files = Object.fromEntries(
