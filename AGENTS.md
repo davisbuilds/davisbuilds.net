@@ -150,7 +150,10 @@ everything here builds and tests without them; only a deploy needs `private/`.
 ## Games
 
 - Each game is its own public repository, pinned by commit in
-  `src/data/games.ts` with the facts its card shows. `pnpm dev` and
+  `src/data/games.ts` with the facts its card and page show; its `tagline`
+  is the card's line and the page's subtitle. The page is the game alone: the
+  subtitle, the details panel and the play area; the run's figures, brief and
+  manifest stay on GitHub. `pnpm dev` and
   `pnpm build` sync them after the oneshots (`pnpm sync:games` alone) into
   gitignored `src/generated/games/` and `public/games/`; fixture builds read
   `tests/fixtures/games/`.
@@ -167,8 +170,8 @@ everything here builds and tests without them; only a deploy needs `private/`.
   autonomy plot, whose point links to the game. It leaves the oneshots cards,
   Home, the Workshop mosaic and the oneshots part of `llms.txt`, and its old
   `/oneshots/<slug>/` and `/play/` URLs redirect to `/games/<slug>/`. The
-  oneshots sync writes no demo files for it, so its demo is served (and
-  played by `check-demos`) only under `/games/`.
+  oneshots sync writes no demo files or images for it, so its demo is served
+  (and played by `check-demos`) only under `/games/`.
 
 ## Workshop
 

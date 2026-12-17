@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
-const FIXTURES = JSON.parse(readFileSync('tests/fixtures/games/games.json', 'utf8')) as { games: { slug: string; repo: string; play: string; length: string }[] };
+const FIXTURES = JSON.parse(readFileSync('tests/fixtures/games/games.json', 'utf8')) as { games: { slug: string; repo: string; play: string; length: string; tagline: string }[] };
 const GAME = FIXTURES.games[0];
 
 const frameFor = (page: Page, slug: string) => page.frames().find((f) => f.url().includes(`/games/${slug}/files/`));
 
 test.describe('Games index', () => {
-  test('one card per game: a looping clip of play, its facts, and links to play and source', async ({ page }) => {
+  test('one card per game: a looping clip of play, its tagline and facts, and links to play and source', async ({ page }) => {
     await page.goto('/games/');
     await expect(page.locator('.masthead .nav a[aria-current="page"]')).toHaveText('Games');
     const card = page.locator('.games .game');
@@ -17,6 +17,7 @@ test.describe('Games index', () => {
     for (const attr of ['muted', 'loop', 'playsinline']) await expect(video).toHaveAttribute(attr, '');
     await expect(video).toHaveAttribute('poster', /\.(webp|jpg|png)$/);
     await expect(video).not.toHaveAttribute('controls');
+    await expect(card.locator('.body > p')).toHaveText(GAME.tagline);
     await expect(card.locator('dd')).toContainText([GAME.play, GAME.length, '2026-12-12']);
     await expect(card.getByRole('link', { name: 'Play →' })).toHaveAttribute('href', `/games/${GAME.slug}/`);
     await expect(card.getByRole('link', { name: /Source/ })).toHaveAttribute('href', GAME.repo);
@@ -36,18 +37,19 @@ test.describe('Games index', () => {
 });
 
 test.describe('Game page', () => {
-  test('runs the game sandboxed from /games/ and keeps the run it came from', async ({ page }) => {
+  test('is the game itself: its subtitle, details and sandboxed play area, and nothing from the run', async ({ page }) => {
     await page.goto(`/games/${GAME.slug}/`);
     await expect(page.getByRole('link', { name: '← Games' })).toHaveAttribute('href', '/games/');
+    await expect(page.locator('.doc-head .dek')).toHaveText(GAME.tagline);
+    await expect(page.locator('.run-page > section')).toHaveCount(1);
+    const play = page.locator('.run-page > section');
+    await expect(play.locator('.folder-path')).toHaveText(`~/games/${GAME.slug}/play`);
+    await expect(play.getByRole('link', { name: 'Full screen ↗', exact: true })).toHaveAttribute('href', `/games/${GAME.slug}/play/`);
     await expect(page.getByRole('link', { name: 'Open full screen ↗' })).toHaveAttribute('href', `/games/${GAME.slug}/play/`);
     await page.getByRole('link', { name: '▶ Run it' }).click();
     await expect.poll(() => frameFor(page, GAME.slug)?.url() ?? '').toContain(`/games/${GAME.slug}/files/index.html`);
     await expect(page.locator(`iframe[src="/games/${GAME.slug}/files/index.html"]`)).toHaveAttribute('sandbox', 'allow-scripts');
-    const origin = page.locator('section', { has: page.locator('#h-origin') });
-    await expect(origin).toContainText('Claude Fable 5.2');
-    await expect(origin).toContainText('1, brief included');
-    await expect(origin).toContainText('1 h');
-    await expect(origin.locator('pre.brief')).toHaveText('Make a small game.\n');
+    await expect(page.locator('main')).not.toContainText('Claude Fable 5.2');
   });
 
   test('the full-screen page runs the game and links back to its page', async ({ page }) => {
