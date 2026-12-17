@@ -150,6 +150,7 @@ export async function stageRun(runsDir: string, dir: string, opts: StageOptions,
 export function writeStaged(staged: Staged[], generatedDir: string, publicDir: string) {
   rmSync(generatedDir, { recursive: true, force: true });
   rmSync(publicDir, { recursive: true, force: true });
+  mkdirSync(generatedDir, { recursive: true });
   for (const { run, images, demo } of staged) {
     const imgDir = path.join(generatedDir, run.slug);
     if (images.length > 0) mkdirSync(imgDir, { recursive: true });

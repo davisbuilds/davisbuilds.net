@@ -100,6 +100,14 @@ describe('manifest validation', () => {
     expect(existsSync(path.join(opts.generatedDir, 'good/hero.webp'))).toBe(true);
   });
 
+  it('still writes the run record when no run has images to publish', async () => {
+    const { opts } = makeRuns({});
+    const data = await syncOneshots({ ...opts, moved: new Set(['good']) });
+    expect(data.runs.map((r) => r.slug)).toEqual(['good']);
+    expect(existsSync(path.join(opts.generatedDir, 'runs.json'))).toBe(true);
+    expect(existsSync(path.join(opts.generatedDir, 'good'))).toBe(false);
+  });
+
   it('rejects an unknown schema version, naming the run', async () => {
     await expectRejected(badRun(manifest('bad').replace('schema = 1', 'schema = 2')), /unsupported manifest schema 2/);
   });
