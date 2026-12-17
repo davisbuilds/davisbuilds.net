@@ -290,6 +290,16 @@ test.describe('telemetry reader', () => {
     expect(Number(await mix.locator('[data-bar]').evaluate((g) => getComputedStyle(g).opacity))).toBeLessThan(1);
   });
 
+  test('the Workshop harness mix draws its marks in the readout colour, in light mode too', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await serve(page, fixture('ok'));
+    await page.goto('/workshop/');
+    const mix = readout(page, 'harness-mix');
+    await expect(mix.locator('use')).toHaveCount(2);
+    const ink = await mix.locator('text').first().evaluate((t) => getComputedStyle(t).fill);
+    expect(await mix.locator('use').evaluateAll((els) => els.map((u) => getComputedStyle(u).color))).toEqual([ink, ink]);
+  });
+
   test('unavailable: the Workshop harness mix says so, with its last reading', async ({ page }) => {
     await serve(page, fixture('unavailable'));
     await page.goto('/workshop/');

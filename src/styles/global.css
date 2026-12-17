@@ -579,7 +579,7 @@ img { display: block; max-width: 100%; }
 .plate h3 a:focus-visible { outline: none; }
 .plate:has(h3 a:focus-visible) { outline: 2px solid var(--signal); outline-offset: 2px; }
 .plate > header .kind { margin-left: auto; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
-.plate .art { min-height: 110px; padding: 14px; border-radius: 9px; background: var(--oled-bg); display: grid; place-items: center; }
+.plate .art { min-height: 110px; padding: 14px; border-radius: 9px; background: var(--oled-bg); color: var(--oled-fg); display: grid; place-items: center; }
 .plate .art svg { display: block; width: 100%; height: 82px; }
 .plate .cap { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.48; }
 .fig text { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: 0.02em; fill: var(--oled-fg); }
