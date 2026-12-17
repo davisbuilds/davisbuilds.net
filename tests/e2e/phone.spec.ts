@@ -81,13 +81,13 @@ test.describe('phone layout', () => {
     expect(card.width).toBeLessThanOrEqual(390);
   });
 
-  test('Home keeps both bio paragraphs and OLED readout without height jump across tabs', async ({ page }) => {
+  test('Home keeps its bio paragraph and OLED readout without height jump across tabs', async ({ page }) => {
     await serveTelemetry(page);
     await page.goto('/');
     await expect(page.locator('[data-readout="contributions-ytd"] [data-value]')).toHaveText('5,755');
     await expect(page.locator('[data-readout="weekly-contributions"]')).toHaveAttribute('data-state', 'ok');
     await expect(page.locator('[data-readout="agent-sessions-30d"]')).toHaveAttribute('data-state', 'ok');
-    await expect(page.locator('.hero > div > p:not(.sub)')).toHaveCount(2);
+    await expect(page.locator('.hero > div > p:not(.sub)')).toHaveCount(1);
     for (const p of await page.locator('.hero > div > p:not(.sub)').all()) await expect(p).toBeVisible();
     const h0 = Math.round((await page.locator('.oled-screen').boundingBox())!.height);
     for (const tab of ['fleet', 'weekly', 'github']) {
