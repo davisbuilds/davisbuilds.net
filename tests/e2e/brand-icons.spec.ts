@@ -47,13 +47,13 @@ test.describe('brand marks', () => {
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toHaveLength(1);
   });
 
-  test('Workshop parts show their language mark beside the language', async ({ page }) => {
+  test('Workshop parts show their language as a named mark alone', async ({ page }) => {
     await page.goto('/workshop/');
     for (const [part, lang, mark] of [['dojo', 'Python', '#brand-python'], ['agentmonitor', 'TypeScript', '#brand-typescript'], ['engram', 'Go', '#brand-go']]) {
       const cell = page.locator(`tr[data-part="${part}"] td`).nth(3);
-      await expect(cell).toHaveText(lang);
+      await expect(cell).toHaveText('');
       expect(await marks(cell)).toEqual([mark]);
-      await expect(cell.locator('.brand-icon[aria-hidden="true"]')).toHaveCount(1);
+      await expect(cell.getByRole('img', { name: lang, exact: true })).toHaveCount(1);
     }
   });
 

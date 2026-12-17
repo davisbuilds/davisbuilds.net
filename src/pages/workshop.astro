@@ -4,7 +4,7 @@ import Sheet from '../layouts/Sheet.astro';
 import FolderBar from '../components/FolderBar.astro';
 import AppCard from '../components/AppCard.astro';
 import BrandIcon from '../components/BrandIcon.astro';
-import { brandIds, HARNESS_BRANDS } from '../lib/brand-icons';
+import { brandIconId, brandIds, HARNESS_BRANDS } from '../lib/brand-icons';
 import Plate from '../components/Plate.astro';
 import Engram from '../components/figures/Engram.astro';
 import Dojo from '../components/figures/Dojo.astro';
@@ -96,7 +96,7 @@ const partsMeta = signals.status === 'ok'
                   <td class="m">{p.pn}</td>
                   <td class="t"><a href={repoUrl(p.repo)}>{p.repo}</a></td>
                   <td class="f">{p.function}</td>
-                  <td class="m"><BrandIcon label={p.lang} decorative />{p.lang}</td>
+                  <td class="m">{brandIconId(p.lang) ? <BrandIcon label={p.lang} /> : p.lang}</td>
                   <td class="m">{s ? s.created : 'unavailable'}</td>
                   <td class="m" data-last-signal>
                     {weeks !== null && (
