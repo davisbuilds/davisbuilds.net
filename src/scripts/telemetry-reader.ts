@@ -2,6 +2,7 @@
 import { ageLabel, agentTotals, asOf, isStale, readDocument, type AgentsSource, type GithubSource, type Sources } from '../lib/telemetry-schema';
 import { odometer } from './odometer';
 import { weeklyChart } from './crosshair';
+import { brandIconId } from '../lib/brand-icons';
 
 type Source = { status: GithubSource['status']; read_at: string | null };
 type Render = (el: HTMLElement, sources: Sources, now: number) => void;
@@ -26,6 +27,27 @@ function state(el: HTMLElement, source: Source | null, now: number): boolean {
     if (v) { v.textContent = 'unavailable'; v.classList.add('unavailable'); }
   }
   return usable;
+}
+
+function harnessLabel(name: string, fallback: string): HTMLElement {
+  const label = document.createElement('span');
+  const id = brandIconId(name);
+  if (!id || !document.getElementById(id)) {
+    label.textContent = fallback;
+    return label;
+  }
+  label.className = 'brand-icon';
+  label.setAttribute('role', 'img');
+  label.setAttribute('aria-label', name);
+  label.title = name;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(NS, 'use');
+  use.setAttribute('href', `#${id}`);
+  svg.append(use);
+  label.append(svg);
+  return label;
 }
 
 function readText(state: string | undefined, readAt: string | null, now: number, invalid: boolean): string {
@@ -105,8 +127,7 @@ const RENDER: Record<string, Render> = {
     const t = agentTotals(agents!);
     list?.replaceChildren(...t.harness.map(({ name, sessions }) => {
       const row = document.createElement('div');
-      const a = document.createElement('span');
-      a.textContent = name;
+      const a = harnessLabel(name, name);
       const b = document.createElement('span');
       b.textContent = fmt(sessions);
       row.append(a, b);
@@ -130,8 +151,7 @@ const RENDER: Record<string, Render> = {
     list.replaceChildren(...rows.map(({ name, sessions }) => {
       const row = document.createElement('div');
       row.className = 'yr';
-      const label = document.createElement('span');
-      label.textContent = name.split(' ')[0];
+      const label = harnessLabel(name, name.split(' ')[0]);
       const track = document.createElement('span');
       track.className = 'track';
       const fill = document.createElement('span');

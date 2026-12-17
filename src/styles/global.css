@@ -211,6 +211,9 @@ img { display: block; max-width: 100%; }
   min-width: 0;
 }
 .oled-head > span:first-child { white-space: nowrap; flex-shrink: 0; }
+.brand-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.brand-icon { display: inline-flex; align-items: center; vertical-align: -2px; }
+.brand-icon svg { width: 14px; height: 14px; display: block; }
 .oled-head .ok, .oled-screen .live { color: var(--oled-ok); }
 .oled-meta { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .oled-body { display: grid; align-content: space-between; gap: 10px; min-height: 0; min-width: 0; }

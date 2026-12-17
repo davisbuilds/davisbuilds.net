@@ -5,6 +5,8 @@ import Sheet from '../layouts/Sheet.astro';
 import FolderBar from '../components/FolderBar.astro';
 import AppCard from '../components/AppCard.astro';
 import SystemDiagram from '../components/SystemDiagram.astro';
+import BrandSprite from '../components/BrandSprite.astro';
+import { BRAND_ICONS } from '../lib/brand-icons';
 import EssayReadout from '../components/EssayReadout.astro';
 import { APPS } from '../data/parts';
 import { NOW } from '../data/now';
@@ -39,6 +41,7 @@ const turnsText = (n: number | null) => (n === null ? 'turns not recorded' : `${
     } catch (e) {}
   </script>
 
+  <BrandSprite />
   <section class="mod hero">
     <div class="hero-copy">
       <h1>Hi, I'm <em>Davis</em></h1>
@@ -51,7 +54,7 @@ const turnsText = (n: number | null) => (n === null ? 'turns not recorded' : `${
         <div class="oled-pane" data-oled-pane="github">
           <div class="oled-stack" data-readout="contributions-ytd">
             <div class="oled-head">
-              <span>GitHub<span data-year></span></span>
+              <span><span class="brand-icon" role="img" aria-label="GitHub" title="GitHub"><svg aria-hidden="true"><use href={`#${BRAND_ICONS.GitHub}`} /></svg></span><span data-year></span></span>
               <span class="oled-meta" data-read>no reading yet</span>
             </div>
             <div class="oled-metric">

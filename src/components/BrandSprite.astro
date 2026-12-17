@@ -1,0 +1,24 @@
+---
+import antigravity from '../assets/brands/antigravity-google.svg?raw';
+import claudeCode from '../assets/brands/claude-code.svg?raw';
+import codex from '../assets/brands/codex-openai.svg?raw';
+import github from '../assets/brands/github.svg?raw';
+import { BRAND_ICONS } from '../lib/brand-icons';
+
+const files: Record<(typeof BRAND_ICONS)[keyof typeof BRAND_ICONS], string> = {
+  'brand-github': github,
+  'brand-codex': codex,
+  'brand-claude-code': claudeCode,
+  'brand-antigravity': antigravity,
+};
+
+const attr = (tag: string, name: string) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
+const symbols = Object.entries(files).map(([id, svg]) => {
+  const open = /<svg\b[^>]*>/.exec(svg)![0];
+  const body = svg.slice(svg.indexOf(open) + open.length, svg.lastIndexOf('</svg>')).replace(/<title>[\s\S]*?<\/title>/, '').trim();
+  return { id, viewBox: attr(open, 'viewBox')!, fill: attr(open, 'fill'), fillRule: attr(open, 'fill-rule') as 'evenodd' | 'nonzero' | undefined, body };
+});
+---
+<svg class="brand-sprite" aria-hidden="true" focusable="false">
+  {symbols.map((s) => <symbol id={s.id} viewBox={s.viewBox} fill={s.fill} fill-rule={s.fillRule} set:html={s.body} />)}
+</svg>
