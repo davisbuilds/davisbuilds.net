@@ -1,0 +1,10 @@
+---
+import type { BrandId } from '../lib/brand-icons';
+import { BRAND_SYMBOLS } from '../lib/brand-sprite';
+
+interface Props { ids: readonly BrandId[] }
+const symbols = BRAND_SYMBOLS.filter((s) => Astro.props.ids.includes(s.id));
+---
+{symbols.length > 0 && <svg class="brand-sprite" aria-hidden="true" focusable="false">
+  {symbols.map((s) => <symbol id={s.id} viewBox={s.viewBox} fill={s.fill} fill-rule={s.fillRule} set:html={s.body} />)}
+</svg>}

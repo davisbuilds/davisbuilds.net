@@ -1,0 +1,10 @@
+---
+import { brandIconId } from '../lib/brand-icons';
+import { brandBox } from '../lib/brand-sprite';
+
+interface Props { label: string; decorative?: boolean }
+const { label, decorative = false } = Astro.props;
+const id = brandIconId(label);
+const a11y = decorative ? { 'aria-hidden': 'true' as const } : { role: 'img' as const, 'aria-label': label, title: label };
+---
+{id && <span class="brand-icon" {...a11y}><svg viewBox={brandBox(id)} aria-hidden="true"><use href={`#${id}`} /></svg></span>}

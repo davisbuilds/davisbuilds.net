@@ -5,8 +5,10 @@ import Sheet from '../layouts/Sheet.astro';
 import FolderBar from '../components/FolderBar.astro';
 import AppCard from '../components/AppCard.astro';
 import SystemDiagram from '../components/SystemDiagram.astro';
+import BrandIcon from '../components/BrandIcon.astro';
+import { brandIds, HARNESS_BRANDS } from '../lib/brand-icons';
 import EssayReadout from '../components/EssayReadout.astro';
-import { APPS } from '../data/parts';
+import { APPS, PARTS } from '../data/parts';
 import { NOW } from '../data/now';
 import { getPublishedEssays } from '../lib/writing';
 import { isoDate, statusSlug } from '../lib/essays';
@@ -24,7 +26,7 @@ const essays = await getPublishedEssays();
 const latest = essays[0];
 const turnsText = (n: number | null) => (n === null ? 'turns not recorded' : `${n} human turn${n === 1 ? '' : 's'}`);
 ---
-<Sheet title="Home" current="home" description="Davis Gee builds with coding agents and the tools around them: memory, skills, observability and evals. Essays, a test log of agent oneshots, and the workshop.">
+<Sheet title="Home" current="home" brands={[...brandIds(['GitHub', ...PARTS.map((p) => p.lang)]), ...HARNESS_BRANDS]} description="Davis Gee builds with coding agents and the tools around them: memory, skills, observability and evals. Essays, a test log of agent oneshots, and the workshop.">
   <script is:inline slot="head" define:vars={{ key: STORAGE_KEY }}>
     // WHY: Decide before the first paint to avoid a flash. Release the page after
     // five seconds if the animation script fails to run.
@@ -51,7 +53,7 @@ const turnsText = (n: number | null) => (n === null ? 'turns not recorded' : `${
         <div class="oled-pane" data-oled-pane="github">
           <div class="oled-stack" data-readout="contributions-ytd">
             <div class="oled-head">
-              <span>GitHub<span data-year></span></span>
+              <span><BrandIcon label="GitHub" /><span data-year></span></span>
               <span class="oled-meta" data-read>no reading yet</span>
             </div>
             <div class="oled-metric">

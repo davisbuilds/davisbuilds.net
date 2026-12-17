@@ -1,4 +1,5 @@
 ---
+import BrandIcon from './BrandIcon.astro';
 import { PARTS, repoUrl, type Lane } from '../data/parts';
 const lane = (l: Lane) => PARTS.filter((p) => p.lane === l);
 const initial = lane('context')[0];
@@ -44,6 +45,6 @@ const initial = lane('context')[0];
   </div>
   <div class="patch-readout" aria-live="polite">
     <p data-pad-spec><strong>{initial.repo}</strong> — {initial.blurb ?? initial.function}</p>
-    <a data-pad-link href={repoUrl(initial.repo)}>{initial.lang} · GitHub ↗</a>
+    <a data-pad-link href={repoUrl(initial.repo)}><BrandIcon label={initial.lang} decorative />{initial.lang} · <BrandIcon label="GitHub" /> ↗</a>
   </div>
 </div>

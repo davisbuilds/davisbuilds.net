@@ -2,6 +2,8 @@
 import Sheet from '../../../layouts/Sheet.astro';
 import FolderBar from '../../../components/FolderBar.astro';
 import DemoFrame from '../../../components/DemoFrame.astro';
+import BrandIcon from '../../../components/BrandIcon.astro';
+import { brandIds } from '../../../lib/brand-icons';
 import { gameImage, loadGames } from '../../../lib/games/data';
 import { runSocialImage } from '../../../lib/oneshots/social';
 import { EMBED_CSP } from '../../../lib/oneshots/vendor-map';
@@ -25,7 +27,7 @@ const details: [string, string][] = [
   ['Updated', game.updated],
 ];
 ---
-<Sheet title={run.title} description={run.summary} current="games" image={social}>
+<Sheet title={run.title} description={run.summary} current="games" image={social} brands={brandIds(['GitHub'])}>
   <meta slot="head" http-equiv="Content-Security-Policy" content={EMBED_CSP} />
   <article class="run-page">
     <header class="mod page-hero doc-head">
@@ -42,7 +44,7 @@ const details: [string, string][] = [
           </div>
           <dl class="meta" aria-label="Game details">
             {details.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
-            <div><dt>Source</dt><dd><a href={game.repo}>{repoName} @ {commit}</a></dd></div>
+            <div><dt>Source</dt><dd><a href={game.repo}><BrandIcon label="GitHub" decorative />{repoName} @ {commit}</a></dd></div>
           </dl>
         </div>
       </div>

@@ -10,6 +10,8 @@ import TitleBlock from '../components/TitleBlock.astro';
 import Palette from '../components/Palette.astro';
 import SocialMeta from '../components/SocialMeta.astro';
 import ThemeScript from '../components/ThemeScript.astro';
+import BrandSprite from '../components/BrandSprite.astro';
+import type { BrandId } from '../lib/brand-icons';
 import type { SocialImage } from '../lib/oneshots/social';
 import { basePaletteItems, type NavKey, type PaletteItem } from '../lib/site';
 import { getPublishedEssays } from '../lib/writing';
@@ -26,8 +28,9 @@ interface Props {
   canonical?: string;
   ogType?: 'website' | 'article';
   image?: SocialImage | null;
+  brands?: readonly BrandId[];
 }
-const { title, description, current, paletteItems = [], ogType = 'website', image = null } = Astro.props;
+const { title, description, current, paletteItems = [], ogType = 'website', image = null, brands = [] } = Astro.props;
 const fullTitle = current === 'home' ? 'Davis Gee' : `${title} · Davis Gee`;
 const canonical = Astro.props.canonical ?? new URL(Astro.url.pathname, Astro.site).href;
 const essays = (await getPublishedEssays()).map((e) => ({ label: e.entry.data.title, kind: 'essay', href: e.href }));
@@ -55,6 +58,7 @@ const items = [...basePaletteItems(), ...essays, ...games, ...runs, ...parts, ..
     <slot name="head" />
   </head>
   <body>
+    <BrandSprite ids={brands} />
     <a class="skip" href="#main">Skip to content</a>
     <slot name="before-sheet" />
     <div class="sheet" id="sheet">

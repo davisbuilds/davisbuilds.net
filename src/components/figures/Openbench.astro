@@ -1,9 +1,21 @@
-<svg class="fig" viewBox="0 0 240 82" role="img" aria-label="Diagram: one model run through five harness wrappers: codex, pi, opencode, cursor and devin">
+---
+import { OPENBENCH_WRAPPERS } from '../../data/figures';
+import { brandIconId } from '../../lib/brand-icons';
+
+const names = OPENBENCH_WRAPPERS.map((w) => w.name.toLowerCase());
+const label = `Diagram: one model run through five harness wrappers: ${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+---
+<svg class="fig" viewBox="0 0 240 82" role="img" aria-label={label}>
   <rect class="sig" x="12" y="24" width="62" height="34" rx="6" /><text x="43" y="44.5" text-anchor="middle">MODEL</text>
   <path class="flow" d="M74 41 H116 M116 9 V73 M116 9 H142 M116 25 H142 M116 41 H142 M116 57 H142 M116 73 H142" />
-  <text x="148" y="12.5">codex</text>
-  <text class="ok" x="148" y="28.5">pi</text>
-  <text class="blue" x="148" y="44.5">opencode</text>
-  <text x="148" y="60.5">cursor</text>
-  <text class="ok" x="148" y="76.5">devin</text>
+  {OPENBENCH_WRAPPERS.map((w, i) => {
+    const baseline = 12.5 + 16 * i;
+    const id = brandIconId(w.name);
+    return (
+      <>
+        {id && <use href={`#${id}`} x="146" y={baseline - 8} width="10" height="10" />}
+        <text class={w.tone || undefined} x="160" y={baseline}>{w.name.toLowerCase()}</text>
+      </>
+    );
+  })}
 </svg>

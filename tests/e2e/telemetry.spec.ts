@@ -9,6 +9,7 @@ async function serve(page: Page, body: string, at = '2026-10-07T21:00:00Z') {
 }
 const readout = (page: Page, key: string) => page.locator(`[data-readout="${key}"]`);
 const value = (page: Page, key: string) => readout(page, key).locator('[data-value]');
+const iconNames = (scope: ReturnType<Page['locator']>) => scope.getByRole('img').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
 
 test.describe('telemetry reader', () => {
   // WHY: Values land without the odometer roll, so each assertion reads final text.
@@ -18,9 +19,10 @@ test.describe('telemetry reader', () => {
     await serve(page, fixture('ok'));
     await page.goto('/');
     await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
-    await expect(readout(page, 'contributions-ytd').locator('.oled-head > span').first()).toHaveText('GitHub · 2026');
+    await expect(readout(page, 'contributions-ytd').locator('.oled-head').getByRole('img', { name: 'GitHub' })).toBeVisible();
+    await expect(readout(page, 'contributions-ytd').locator('.oled-head > span').first()).toHaveText('· 2026');
     await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 1h ago');
-    await expect(readout(page, 'contributions-ytd').locator('.oled-head')).toHaveText('GitHub · 20262026-10-07 · 1h ago');
+    await expect(readout(page, 'contributions-ytd').locator('.oled-head')).toHaveText('· 20262026-10-07 · 1h ago');
     await expect(readout(page, 'contributions-ytd').locator('.live')).toHaveCount(0);
     await expect(readout(page, 'contributions-ytd').locator('.yr .n')).toHaveText(['21', '248', '5,755']);
     await expect(value(page, 'pull-requests-30d')).toHaveText('414');
@@ -29,9 +31,11 @@ test.describe('telemetry reader', () => {
     await expect(value(page, 'tokens-30d')).toHaveText('4.6B');
     await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('2026-10-07 · 1h ago');
     await expect(page.locator('[data-hosts]')).toBeHidden();
-    await expect(readout(page, 'harness-bars').locator('[data-bars] .yr')).toHaveText(['Codex201', 'Claude70', 'Antigravity16']);
+    await expect(readout(page, 'harness-bars').locator('[data-bars] .yr')).toHaveText(['201', '70', '16']);
+    expect(await iconNames(readout(page, 'harness-bars').locator('[data-bars]'))).toEqual(['Codex', 'Claude Code', 'Antigravity']);
     await expect(readout(page, 'harness-bars').locator('[data-period]')).toHaveText('share of all 287 sessions, by harness · 2026-09-08 to 2026-10-07 UTC');
-    await expect(readout(page, 'harness-sessions').locator('.harness > div')).toHaveText(['Codex985', 'Claude Code239', 'Antigravity62']);
+    await expect(readout(page, 'harness-sessions').locator('.harness > div')).toHaveText(['985', '239', '62']);
+    expect(await iconNames(readout(page, 'harness-sessions').locator('.harness'))).toEqual(['Codex', 'Claude Code', 'Antigravity']);
     await expect(readout(page, 'harness-sessions').locator('[data-since]')).toHaveText('sessions since 2026-02-04');
     for (const key of ['contributions-ytd', 'tokens-30d', 'weekly-contributions']) {
       await expect(readout(page, key)).toHaveAttribute('data-state', 'ok');
@@ -149,9 +153,53 @@ test.describe('telemetry reader', () => {
     await page.goto('/');
     await page.locator('[data-oled-tab="fleet"]').click();
     const bars = readout(page, 'harness-bars');
-    await expect(bars.locator('[data-bars] .yr')).toHaveText(['Codex100', 'Claude50', 'Antigravity30']);
+    await expect(bars.locator('[data-bars] .yr')).toHaveText(['100', '50', '30']);
+    expect(await iconNames(bars.locator('[data-bars]'))).toEqual(['Codex', 'Claude Code', 'Antigravity']);
     expect(await bars.locator('[data-bars] .fill').evaluateAll((els) => els.map((e) => (e as HTMLElement).style.width))).toEqual(['50%', '25%', '15%']);
     await expect(bars.locator('[data-period]')).toHaveText('share of all 200 sessions, by harness · 2026-09-08 to 2026-10-07 UTC');
+  });
+
+  const trackLefts = (bars: ReturnType<Page['locator']>) => bars.locator('.track').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+
+  test('ok: a harness without an icon keeps its name as text, and every bar still starts at the same place', async ({ page }) => {
+    const body = JSON.parse(fixture('ok'));
+    const [macbook] = body.sources.agents.hosts;
+    macbook.sessions_30d = 100;
+    macbook.harness_30d = [{ name: 'Other', sessions: 60 }, { name: 'Gemini CLI', sessions: 30 }, { name: 'OpenCode', sessions: 5 }, { name: 'Pi', sessions: 5 }];
+    await serve(page, JSON.stringify(body));
+    await page.goto('/');
+    await page.locator('[data-oled-tab="fleet"]').click();
+    const bars = readout(page, 'harness-bars').locator('[data-bars]');
+    await expect(bars.locator('.yr')).toHaveText(['Other60', '30', '5']);
+    expect(await iconNames(bars)).toEqual(['Gemini CLI', 'OpenCode']);
+    expect(new Set(await trackLefts(bars)).size).toBe(1);
+  });
+
+  test('ok: with only marks, the name column shrinks to the marks', async ({ page }) => {
+    await serve(page, fixture('ok'));
+    await page.goto('/');
+    await page.locator('[data-oled-tab="fleet"]').click();
+    const bars = readout(page, 'harness-bars').locator('[data-bars]');
+    await expect(bars.locator('.yr')).toHaveCount(3);
+    const lefts = await trackLefts(bars);
+    expect(new Set(lefts).size).toBe(1);
+    const labelLeft = await bars.locator('.yr > :first-child').first().evaluate((e) => e.getBoundingClientRect().left);
+    expect(lefts[0] - labelLeft).toBeLessThanOrEqual(32);
+  });
+
+  test('ok: every brand icon draws a symbol from the page sprite', async ({ page }) => {
+    await serve(page, fixture('ok'));
+    await page.goto('/');
+    await page.locator('[data-oled-tab="fleet"]').click();
+    await expect(readout(page, 'harness-bars').locator('[data-bars] .yr')).toHaveCount(3);
+    const refs = await page.locator('[data-readout] use').evaluateAll((els) => els.map((u) => u.getAttribute('href') ?? ''));
+    expect(refs.length).toBe(7);
+    for (const ref of new Set(refs)) await expect(page.locator(`symbol${ref}`)).toHaveCount(1);
+    for (const icon of await readout(page, 'harness-bars').getByRole('img').all()) {
+      const box = (await icon.boundingBox())!;
+      expect(box.width).toBeGreaterThan(8);
+      expect(box.height).toBeGreaterThan(8);
+    }
   });
 
   test('ok: a peak in the partial first week is captioned by its days, not as a whole week', async ({ page }) => {
@@ -213,7 +261,10 @@ test.describe('telemetry reader', () => {
     await expect(mix.locator('[data-total]')).toHaveText('1,286 all-time · ');
     await expect(mix.locator('[data-read]')).toHaveText('2026-10-07 · 1h ago');
     await expect(mix.locator('[data-bar] rect')).toHaveCount(3);
-    await expect(mix.locator('[data-bar] text')).toHaveText(['Codex 77%', 'Claude Code 19%']);
+    await expect(mix.locator('[data-bar] text')).toHaveText(['77%', '19%']);
+    expect(await mix.locator('[data-bar] use').evaluateAll((els) => els.map((u) => u.getAttribute('href')))).toEqual(['#brand-codex', '#brand-claude-code']);
+    const [icon, text] = [await mix.locator('[data-bar] use').first().boundingBox(), await mix.locator('[data-bar] text').first().boundingBox()];
+    expect(icon!.x + icon!.width).toBeLessThanOrEqual(text!.x + 0.5);
   });
 
   test('stale: a source over 3 hours old dims and shows its age without the word stale', async ({ page }) => {
@@ -237,6 +288,16 @@ test.describe('telemetry reader', () => {
     await expect(mix).toHaveClass(/is-stale/);
     await expect(mix.locator('[data-read]')).toHaveText('2026-10-05 · 2d ago');
     expect(Number(await mix.locator('[data-bar]').evaluate((g) => getComputedStyle(g).opacity))).toBeLessThan(1);
+  });
+
+  test('the Workshop harness mix draws its marks in the readout colour, in light mode too', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await serve(page, fixture('ok'));
+    await page.goto('/workshop/');
+    const mix = readout(page, 'harness-mix');
+    await expect(mix.locator('use')).toHaveCount(2);
+    const ink = await mix.locator('text').first().evaluate((t) => getComputedStyle(t).fill);
+    expect(await mix.locator('use').evaluateAll((els) => els.map((u) => getComputedStyle(u).color))).toEqual([ink, ink]);
   });
 
   test('unavailable: the Workshop harness mix says so, with its last reading', async ({ page }) => {
@@ -292,7 +353,7 @@ test.describe('telemetry reader', () => {
     await page.goto('/');
     await expect(value(page, 'contributions-ytd')).toHaveText('unavailable');
     await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('last read 2026-09-28 · 9d ago');
-    await expect(readout(page, 'contributions-ytd').locator('.oled-head > span').first()).toHaveText('GitHub');
+    await expect(readout(page, 'contributions-ytd').locator('.oled-head').getByRole('img', { name: 'GitHub' })).toBeVisible();
     await expect(value(page, 'agent-sessions-30d')).toHaveText('unavailable');
     await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('no reading yet');
     await expect(readout(page, 'weekly-contributions').locator('.oled-head > span').first()).toHaveText('Weekly');
@@ -331,7 +392,7 @@ test.describe('telemetry reader', () => {
       await page.goto('/');
       await expect(readout(page, 'contributions-ytd')).toHaveAttribute('data-state', 'unavailable');
       await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('no valid reading');
-      await expect(readout(page, 'contributions-ytd').locator('.oled-head > span').first()).toHaveText('GitHub');
+      await expect(readout(page, 'contributions-ytd').locator('.oled-head').getByRole('img', { name: 'GitHub' })).toBeVisible();
       for (const v of await page.locator('[data-readout] [data-value]').all()) await expect(v).toHaveText('unavailable');
     });
   }

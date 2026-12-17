@@ -1,3 +1,5 @@
+import { brandMark } from './brand-mark';
+
 const oled = document.querySelector<HTMLElement>('[data-oled-unit]');
 if (oled) {
   const tabs = [...oled.querySelectorAll<HTMLButtonElement>('[data-oled-tab]')];
@@ -46,7 +48,8 @@ if (patchbay) {
         spec.replaceChildren(strong, ` — ${pad.dataset.padBlurb ?? ''}`);
       }
       if (link) {
-        link.textContent = `${pad.dataset.padLang ?? ''} · GitHub ↗`;
+        const lang = pad.dataset.padLang ?? '';
+        link.replaceChildren(...[brandMark(lang, true), `${lang} · `, brandMark('GitHub', false) ?? 'GitHub', ' ↗'].filter((n) => n !== null));
         link.href = pad.dataset.padHref ?? '/workshop/';
       }
     });

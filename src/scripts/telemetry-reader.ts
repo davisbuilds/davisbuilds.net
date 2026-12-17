@@ -2,6 +2,10 @@
 import { ageLabel, agentTotals, asOf, isStale, readDocument, type AgentsSource, type GithubSource, type Sources } from '../lib/telemetry-schema';
 import { odometer } from './odometer';
 import { weeklyChart } from './crosshair';
+import { brandMark } from './brand-mark';
+import { brandIconId } from '../lib/brand-icons';
+
+const MIX_MARK = 9;
 
 type Source = { status: GithubSource['status']; read_at: string | null };
 type Render = (el: HTMLElement, sources: Sources, now: number) => void;
@@ -26,6 +30,14 @@ function state(el: HTMLElement, source: Source | null, now: number): boolean {
     if (v) { v.textContent = 'unavailable'; v.classList.add('unavailable'); }
   }
   return usable;
+}
+
+function harnessLabel(name: string, fallback: string): HTMLElement {
+  const mark = brandMark(name, false);
+  if (mark) return mark;
+  const label = document.createElement('span');
+  label.textContent = fallback;
+  return label;
 }
 
 function readText(state: string | undefined, readAt: string | null, now: number, invalid: boolean): string {
@@ -105,8 +117,7 @@ const RENDER: Record<string, Render> = {
     const t = agentTotals(agents!);
     list?.replaceChildren(...t.harness.map(({ name, sessions }) => {
       const row = document.createElement('div');
-      const a = document.createElement('span');
-      a.textContent = name;
+      const a = harnessLabel(name, name);
       const b = document.createElement('span');
       b.textContent = fmt(sessions);
       row.append(a, b);
@@ -130,8 +141,7 @@ const RENDER: Record<string, Render> = {
     list.replaceChildren(...rows.map(({ name, sessions }) => {
       const row = document.createElement('div');
       row.className = 'yr';
-      const label = document.createElement('span');
-      label.textContent = name.split(' ')[0];
+      const label = harnessLabel(name, name.split(' ')[0]);
       const track = document.createElement('span');
       track.className = 'track';
       const fill = document.createElement('span');
@@ -169,14 +179,24 @@ const RENDER: Record<string, Render> = {
       rect.append(title);
       const out: Element[] = [rect];
       if (w > 40) {
+        const id = brandIconId(name);
+        const mark = id && document.getElementById(id) ? id : null;
         const label = document.createElementNS(NS, 'text');
-        label.textContent = `${name} ${Math.round((sessions / sum) * 100)}%`;
+        const pct = `${Math.round((sessions / sum) * 100)}%`;
+        label.textContent = mark ? pct : `${name} ${pct}`;
         // WHY: Mono at 9px is about 5.4 units a character: a label that would run
         // past the bar's end is right-aligned to it instead.
-        const fits = x + 4 + label.textContent.length * 5.4 <= end;
-        label.setAttribute('x', fits ? (x + 4).toFixed(1) : String(end));
-        if (!fits) label.setAttribute('text-anchor', 'end');
-        label.setAttribute('y', String(y0 + height + 13));
+        const markWidth = mark ? MIX_MARK + 3 : 0;
+        const span = markWidth + label.textContent.length * 5.4;
+        const start = x + 4 + span <= end ? x + 4 : end - span;
+        const baseline = y0 + height + 13;
+        if (mark) {
+          const use = document.createElementNS(NS, 'use');
+          for (const [k, v] of Object.entries({ href: `#${mark}`, x: start.toFixed(1), y: (baseline - MIX_MARK + 1).toFixed(1), width: MIX_MARK, height: MIX_MARK })) use.setAttribute(k, String(v));
+          out.push(use);
+        }
+        label.setAttribute('x', (start + markWidth).toFixed(1));
+        label.setAttribute('y', String(baseline));
         out.push(label);
       }
       x += w;
