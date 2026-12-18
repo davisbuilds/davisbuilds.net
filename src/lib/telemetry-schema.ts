@@ -6,7 +6,6 @@ const HOUR = 3_600_000;
 const DAY_MS = 24 * HOUR;
 export const STALE_AFTER_MS = 3 * HOUR;
 export const HOST_STALE_AFTER_MS = 48 * HOUR;
-export const UNAVAILABLE_AFTER_MS = 7 * 24 * HOUR;
 
 export const STATUSES = ['ok', 'stale', 'unavailable'] as const;
 export const PRODUCERS = ['snapshot', 'scheduled'] as const;
@@ -326,9 +325,9 @@ export function agentTotals(agents: AgentsSource): {
   };
 }
 
-/** A reading's status by age alone: stale after `staleAfter`, unavailable after 7 days. */
+/** A reading's status by age alone: stale after `staleAfter`, and never unavailable for being old. */
 export function aged(readAt: string | null, now: number, staleAfter: number): Status {
-  if (readAt === null || ageMs(readAt, now) > UNAVAILABLE_AFTER_MS) return 'unavailable';
+  if (readAt === null) return 'unavailable';
   return ageMs(readAt, now) > staleAfter ? 'stale' : 'ok';
 }
 
@@ -344,7 +343,7 @@ export type Sources = { github: GithubSource | null; agents: AgentsSource | null
 
 /**
  * The document as of `now`, under the producer's own age rules, so a document
- * nobody refreshed still goes stale and then unavailable on the page.
+ * nobody refreshed keeps its readings on the page, marked stale.
  */
 export function asOf({ github, agents }: Sources, now: number): Sources {
   if (agents) {

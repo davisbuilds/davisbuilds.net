@@ -242,9 +242,10 @@ everything here builds and tests without them; only a deploy needs `private/`.
   dry run never records the reason, so `scripts/telemetry/upload.mjs` refuses
   a newly accepted decrease that has no matching local entry.
 - The page applies the snapshot's own age rules (`asOf`, thresholds in the
-  schema module) to the document it is served: a reading dims after 3 hours,
-  a host is named as quiet after 48, and anything over 7 days old shows
-  "unavailable" with its last reading, even if no newer document arrives.
+  schema module) to the document it is served: a reading dims after 3 hours
+  and a host is named as quiet after 48. Age alone never hides a reading: the
+  page shows the latest snapshot with its date, however old. "Unavailable" means
+  a source was never read, failed its checks, or was published that way.
 - The snapshot publishes every timestamp rounded down to the hour
   (`toPublished`), carried readings included, so the document never records
   when within the hour it was run. Ages read in whole hours and days, and

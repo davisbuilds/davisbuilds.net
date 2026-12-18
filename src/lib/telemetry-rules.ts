@@ -8,16 +8,16 @@ export type RuleOptions = {
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
-/** A source whose read failed: its last values, stale, or unavailable after 7 days. */
+/** A source whose read failed: its last values, stale, or unavailable if it was never read. */
 export function carryForward<S extends GithubSource | AgentsSource>(previous: S | undefined, now: number): S {
   if (!previous) return { status: 'unavailable', read_at: null } as S;
-  return { ...previous, status: aged(previous.read_at, now, -1) === 'unavailable' ? 'unavailable' : 'stale' };
+  return { ...previous, status: aged(previous.read_at, now, -1) };
 }
 
 /**
  * This run's hosts plus every earlier host, which stays listed: stale
- * after 48 hours without a report, unavailable after 7 days, and never more
- * usable than it was stored. The source is as old as its oldest counted host.
+ * after 48 hours without a report, and never more usable than it was
+ * stored. The source is as old as its oldest counted host.
  */
 export function mergeHosts(fresh: AgentHost[], previous: AgentHost[], now: number): AgentsSource {
   const seen = new Set(fresh.map((h) => h.host));

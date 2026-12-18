@@ -160,12 +160,11 @@ describe('asOf (the page applies the producer\'s age rules to the document it wa
     expect(asOf(read(), at('2026-10-07T21:00:00Z'))).toEqual(read());
   });
 
-  it('makes each source unavailable once its reading is over 7 days old, keeping the reading', () => {
-    const view = asOf(read(), at('2026-10-15T00:00:00Z'));
-    expect(view.github?.status).toBe('unavailable');
-    expect(view.github?.read_at).toBe('2026-10-07T20:00:00Z');
-    expect(view.agents?.status).toBe('unavailable');
-    expect(view.agents?.hosts.map((h) => h.status)).toEqual(['unavailable']);
+  it('keeps every reading however old it is, marked stale', () => {
+    const view = asOf(read(), at('2027-10-15T00:00:00Z'));
+    expect(view.github).toEqual({ ...read().github, status: 'stale' });
+    expect(view.agents?.status).toBe('stale');
+    expect(view.agents?.hosts).toEqual(read().agents!.hosts.map((h) => ({ ...h, status: 'stale' })));
   });
 
   it('marks a host stale after 48 hours without a report, and the source with it', () => {
@@ -176,13 +175,14 @@ describe('asOf (the page applies the producer\'s age rules to the document it wa
     expect(agentTotals(view.agents!).stale_hosts).toEqual([{ host: 'macbook', read_at: '2026-10-07T20:00:00Z' }]);
   });
 
-  it('drops a host over 7 days old from the totals while another still reports', () => {
+  it('keeps a long-quiet host in the totals, marked stale, while another still reports', () => {
     const d = ok();
-    d.sources.agents.hosts.push({ ...d.sources.agents.hosts[0], host: 'mac-mini', read_at: '2026-09-29T00:00:00Z', sessions_30d: 0, harness_30d: [] });
+    d.sources.agents.hosts.push({ ...d.sources.agents.hosts[0], host: 'mac-mini', read_at: '2026-08-01T00:00:00Z' });
     const view = asOf(readDocument(d), at('2026-10-07T21:00:00Z'));
-    expect(view.agents?.hosts.map((h) => h.status)).toEqual(['ok', 'unavailable']);
-    expect(view.agents?.status).toBe('ok');
-    expect(view.agents?.read_at).toBe('2026-10-07T20:00:00Z');
+    expect(view.agents?.hosts.map((h) => h.status)).toEqual(['ok', 'stale']);
+    expect(view.agents?.status).toBe('stale');
+    expect(view.agents?.read_at).toBe('2026-08-01T00:00:00Z');
+    expect(agentTotals(view.agents!).sessions_30d).toBe(2 * d.sources.agents.hosts[0].sessions_30d);
   });
 
   it('never makes a source more usable than it was published', () => {
@@ -249,10 +249,10 @@ describe('agentTotals', () => {
 });
 
 describe('carryForward and mergeHosts (failed reads)', () => {
-  it('keeps the last values, stale within 7 days and unavailable after', () => {
+  it('keeps the last values, stale, however old they are', () => {
     const prev = ok().sources.github;
     expect(carryForward(prev, at('2026-10-09T00:00:00Z'))).toEqual({ ...prev, status: 'stale' });
-    expect(carryForward(prev, at('2026-10-15T00:00:00Z'))).toEqual({ ...prev, status: 'unavailable' });
+    expect(carryForward(prev, at('2027-10-15T00:00:00Z'))).toEqual({ ...prev, status: 'stale' });
     expect(carryForward(undefined, at('2026-10-09T00:00:00Z'))).toEqual({ status: 'unavailable', read_at: null });
   });
 
@@ -270,10 +270,10 @@ describe('carryForward and mergeHosts (failed reads)', () => {
     expect(merged.hosts.map((h) => [h.host, h.status])).toEqual([['macbook', 'ok'], ['mac-mini', 'unavailable']]);
   });
 
-  it('marks a host unavailable after 7 days, and the source unavailable with no reporting host', () => {
-    const merged = mergeHosts([], [host({ read_at: '2026-09-29T00:00:00Z' })], at('2026-10-07T21:00:00Z'));
-    expect(merged.hosts[0].status).toBe('unavailable');
-    expect(merged.status).toBe('unavailable');
+  it('keeps a long-quiet host stale when nothing else reports', () => {
+    const merged = mergeHosts([], [host({ read_at: '2026-08-01T00:00:00Z' })], at('2026-10-07T21:00:00Z'));
+    expect(merged.hosts[0].status).toBe('stale');
+    expect(merged.status).toBe('stale');
   });
 });
 
