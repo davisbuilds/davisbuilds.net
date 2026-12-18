@@ -115,10 +115,54 @@ test('hovering a row turns the gear and shows that page, and a click opens it', 
   await expect(aimed(page)).toHaveText('Writing');
   await expect(shown(page)).toHaveAttribute('src', /\/menu\/writing-/);
   await expect(page.locator('.menu-cap')).toHaveText('Open Writing →');
-  await settled(page);
-  expect(await turn()).not.toBe(before);
+  await expect.poll(turn).not.toBe(before);
   await page.locator('.menu-peek').click();
   await expect(page).toHaveURL(/\/writing\/$/);
+});
+
+test('the gear stays level with the cursor, and glides only when the cursor jumps', async ({ page }) => {
+  await page.goto('/workshop/');
+  await button(page).click();
+  await settled(page);
+  const behind = await page.evaluate(async () => {
+    const el = document.querySelector<HTMLElement>('.menu-panel')!;
+    const boxes = [...document.querySelectorAll('.menu-link')].map((a) => a.getBoundingClientRect());
+    const middle = (r: DOMRect) => r.top + r.height / 2;
+    const row = (middle(boxes[6]) - middle(boxes[0])) / 6;
+    const aim = () => Number(getComputedStyle(el).getPropertyValue('--aim'));
+    const frame = () => new Promise(requestAnimationFrame);
+    const move = (to: number) => el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: boxes[3].left, clientY: middle(boxes[0]) + to * row }));
+    move(3);
+    const swept: number[] = [];
+    for (let to = 3; to > 0; to -= 0.25) {
+      move(to);
+      swept.push(Math.abs(aim() - to));
+      await frame();
+    }
+    move(6);
+    const jump = Math.abs(aim() - 6);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    return { swept: Math.max(...swept), jump, after: Math.abs(aim() - 6) };
+  });
+  expect(behind.swept).toBeLessThan(0.02);
+  expect(behind.jump).toBeGreaterThan(3);
+  expect(behind.after).toBeLessThan(0.02);
+});
+
+test('the header puts the current page first and the menu on the right, with the gear under it', async ({ page }) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/workshop/');
+    const [here, mark, menu] = await Promise.all(['a.here', '.mark', '.menu > summary'].map((s) => page.locator(`.masthead ${s}`).boundingBox()));
+    expect(here!.x + here!.width, `${width} px`).toBeLessThan(mark!.x);
+    expect(menu!.x, `${width} px`).toBeGreaterThan(width / 2);
+    await button(page).click();
+    await settled(page);
+    const gear = (await page.locator('[data-menu-gear]').boundingBox())!;
+    const names = (await link(page, 'Workshop').boundingBox())!;
+    expect(gear.x, `${width} px`).toBeGreaterThan(names.x + names.width);
+    expect(gear.x, `${width} px`).toBeLessThan(menu!.x + menu!.width);
+  }
 });
 
 test('works from the keyboard and gives focus back on Escape', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { reducedMotion } from './motion';
 import { effectiveTheme } from './theme-state';
 
 const menu = document.querySelector<HTMLDetailsElement>('[data-menu]');
@@ -15,7 +16,12 @@ if (menu) {
   peek.querySelector('.menu-shots')!.append(...shots);
   peek.hidden = false;
 
+  const GLIDE_MS = 140;
   let aim = current;
+  let target = current;
+  let offset = 0;
+  let glideFrom = 0;
+  let raf = 0;
   let press: { x: number; y: number; swept: boolean } | null = null;
   let swallowClick = false;
 
@@ -28,9 +34,25 @@ if (menu) {
     });
   }
 
-  function point(i: number, at = i) {
+  function turn() {
+    const left = Math.max(0, 1 - (performance.now() - glideFrom) / GLIDE_MS);
+    panel.style.setProperty('--aim', (target + offset * left ** 3).toFixed(3));
+    cancelAnimationFrame(raf);
+    if (offset && left) raf = requestAnimationFrame(turn);
+  }
+
+  function aimTo(at: number, glide: boolean) {
+    if (glide && !reducedMotion() && Math.abs(at - target) > 0.6) {
+      offset = Number(panel.style.getPropertyValue('--aim')) - at;
+      glideFrom = performance.now();
+    }
+    target = at;
+    turn();
+  }
+
+  function point(i: number, at = i, glide = true) {
     aim = i;
-    panel.style.setProperty('--aim', at.toFixed(3));
+    aimTo(at, glide);
     links.forEach((a, k) => a.classList.toggle('on', k === i));
     shots.forEach((shot, k) => shot.classList.toggle('on', k === i));
     peek.href = links[i].href;
@@ -52,8 +74,8 @@ if (menu) {
     const box = panel.getBoundingClientRect();
     const first = links[0].getBoundingClientRect();
     const last = links[links.length - 1].getBoundingClientRect();
-    const right = compact.matches ? box.right : peek.getBoundingClientRect().left;
-    if (e.clientX < box.left - 60 || e.clientX > right || e.clientY < first.top || e.clientY > last.bottom) return null;
+    const left = compact.matches ? box.left : peek.getBoundingClientRect().right;
+    if (e.clientX < left || e.clientX > box.right + 60 || e.clientY < first.top || e.clientY > last.bottom) return null;
     const top = first.top + first.height / 2;
     const row = (last.top + last.height / 2 - top) / (links.length - 1);
     return Math.max(0, Math.min(links.length - 1, (e.clientY - top) / row));
@@ -75,7 +97,7 @@ if (menu) {
     if (!menu.open) return;
     loadShots();
     const focused = links.findIndex((a) => a === document.activeElement);
-    if (!press?.swept) point(focused < 0 ? current : focused);
+    if (!press?.swept) point(focused < 0 ? current : focused, undefined, focused >= 0);
   });
 
   summary.addEventListener('pointerdown', (e) => {
