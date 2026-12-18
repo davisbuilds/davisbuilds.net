@@ -553,11 +553,19 @@ describe('preview images', () => {
   it('writes a still first frame beside an animated preview, and none beside a still one', async () => {
     const { opts } = makeRuns({ 'good/preview/board.webp': WEBP, 'good/preview/loop.webp': LOOP });
     const data = await syncOneshots(opts);
-    expect(data.runs[0].previews.map((p) => [p.file, p.still])).toEqual([['preview-board.webp', null], ['preview-loop.webp', 'still-preview-loop.webp']]);
+    expect(data.runs[0].previews.map((p) => [p.file, p.still])).toEqual([['preview-board.webp', null], ['preview-loop.webp', 'still-preview-loop.webp.webp']]);
     const dir = path.join(opts.generatedDir, 'good');
     expect((await sharp(path.join(dir, 'preview-loop.webp')).metadata()).pages).toBe(3);
-    const still = await sharp(path.join(dir, 'still-preview-loop.webp')).metadata();
+    const still = await sharp(path.join(dir, 'still-preview-loop.webp.webp')).metadata();
     expect([still.pages ?? 1, still.width, still.height]).toEqual([1, 96, 54]);
+  });
+
+  it('keeps a still for each of two animated previews that differ only by extension', async () => {
+    const gif = await sharp(LOOP, { pages: -1 }).gif().toBuffer();
+    const { opts } = makeRuns({ 'good/preview/loop.webp': LOOP, 'good/preview/loop.gif': gif });
+    const stills = (await syncOneshots(opts)).runs[0].previews.map((p) => p.still);
+    expect(new Set(stills).size).toBe(2);
+    for (const still of stills) expect(existsSync(path.join(opts.generatedDir, 'good', still!))).toBe(true);
   });
 });
 

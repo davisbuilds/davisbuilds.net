@@ -99,7 +99,7 @@ export async function stageRun(runsDir: string, dir: string, opts: StageOptions,
       sources.set(name, f);
       const bytes = readImage(abs, dir, 'preview');
       const frame = await stillFrame(bytes);
-      const still = frame && `still-${path.basename(name, path.extname(name))}.webp`;
+      const still = frame && `still-${name}.webp`;
       images.push({ name, bytes });
       if (frame && still) images.push({ name: still, bytes: frame });
       previews.push({ file: name, caption: caption(f), still });
