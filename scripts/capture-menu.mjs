@@ -38,7 +38,12 @@ try {
         const response = await page.goto(`${origin}${href}`, { waitUntil: 'networkidle' });
         if (!response.ok()) throw new Error(`menu preview: ${href} answered ${response.status()}`);
         // WHY: The build has no telemetry, so a still would show "unavailable" for readings the live page has.
-        await page.addStyleTag({ content: '[data-readout] .unavailable, [data-read] { visibility: hidden; }' });
+        await page.addStyleTag({ content: '[data-readout] .unavailable, [data-read], [data-empty] { visibility: hidden; }' });
+        const placeholders = await page.evaluate(() => [...document.querySelectorAll('[data-readout], [data-readout] *')]
+          .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+          .flatMap((el) => [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.data.trim()))
+          .filter((text) => /unavailable|no (valid )?reading/i.test(text)));
+        if (placeholders.length) throw new Error(`menu preview: ${href} still shows "${placeholders[0]}"; hide it in this script`);
         await page.evaluate(() => document.fonts.ready);
         const head = await page.locator('.masthead').boundingBox();
         const clip = { x: Math.max(0, head.x - gutter), y: head.y + head.height + gutter / 2, width: Math.min(viewport.width, head.width + 2 * gutter), height };
