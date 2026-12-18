@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symli
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parse } from 'parse5';
+import sharp from 'sharp';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { collectDemo, reverseSubstitutions } from '../../src/lib/oneshots/demo';
 import { labOf, parseManifest } from '../../src/lib/oneshots/manifest';
@@ -12,6 +13,7 @@ import type { SyncedRun } from '../../src/lib/oneshots/types';
 const NODE_MODULES = path.resolve('node_modules');
 const FIXTURES = path.resolve('tests/fixtures/oneshots');
 const WEBP = readFileSync(path.join(FIXTURES, 'runs/fixture-demo/preview/hero.webp'));
+const LOOP = readFileSync(path.join(FIXTURES, 'runs/fixture-unreleased/preview/loop.webp'));
 
 const temps: string[] = [];
 afterEach(() => {
@@ -546,6 +548,16 @@ describe('preview images', () => {
     const { opts } = makeRuns({ 'good/preview/Shot 1.webp': WEBP, 'good/preview/shot 2.webp': WEBP });
     const data = await syncOneshots(opts);
     expect(data.runs[0].previews.map((p) => p.file)).toEqual(['preview-shot-1.webp', 'preview-shot-2.webp']);
+  });
+
+  it('writes a still first frame beside an animated preview, and none beside a still one', async () => {
+    const { opts } = makeRuns({ 'good/preview/board.webp': WEBP, 'good/preview/loop.webp': LOOP });
+    const data = await syncOneshots(opts);
+    expect(data.runs[0].previews.map((p) => [p.file, p.still])).toEqual([['preview-board.webp', null], ['preview-loop.webp', 'still-preview-loop.webp']]);
+    const dir = path.join(opts.generatedDir, 'good');
+    expect((await sharp(path.join(dir, 'preview-loop.webp')).metadata()).pages).toBe(3);
+    const still = await sharp(path.join(dir, 'still-preview-loop.webp')).metadata();
+    expect([still.pages ?? 1, still.width, still.height]).toEqual([1, 96, 54]);
   });
 });
 

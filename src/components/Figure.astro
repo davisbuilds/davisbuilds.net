@@ -1,0 +1,17 @@
+---
+import type { ImageMetadata } from 'astro';
+import { getImage, Image } from 'astro:assets';
+
+interface Props { src: ImageMetadata; still: ImageMetadata | null; alt: string; caption: string; number: number }
+const { src, still, alt, caption, number } = Astro.props;
+const widths = [480, 960];
+const sizes = '(max-width: 860px) 100vw, 50vw';
+const held = still && await getImage({ src: still, widths, sizes });
+---
+<figure>
+  <picture>
+    {held && <source media="(prefers-reduced-motion: reduce)" srcset={held.srcSet.attribute || held.src} sizes={sizes} />}
+    <Image src={src} alt={alt} widths={widths} sizes={sizes} loading="lazy" />
+  </picture>
+  <figcaption><b>FIG. {number}</b> {caption}</figcaption>
+</figure>

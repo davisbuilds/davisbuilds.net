@@ -17,7 +17,7 @@ export type SyncedRun = {
   brief: string | null;
   briefAfterDelivery: boolean;
   hero: string | null;
-  previews: { file: string; caption: string }[];
+  previews: { file: string; caption: string; still: string | null }[];
   links: { tree: string; brief: string | null; log: string | null };
   demo: { src: string; substitutions: { file: string; label: string }[] } | null;
   assets: SyncedAsset[];
