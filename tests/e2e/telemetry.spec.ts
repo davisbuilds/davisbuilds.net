@@ -316,20 +316,19 @@ test.describe('telemetry reader', () => {
     await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 3h ago');
   });
 
-  test('unavailable: a document served more than 7 days after its readings shows them unavailable, with when they were read', async ({ page }) => {
-    await serve(page, fixture('ok'), '2026-10-15T00:00:00Z');
+  test('stale: a document nobody refreshed for months keeps its last readings, with their age', async ({ page }) => {
+    await serve(page, fixture('ok'), '2026-12-20T20:00:00Z');
     await page.goto('/');
-    const ytd = readout(page, 'contributions-ytd');
-    await expect(ytd).toHaveAttribute('data-state', 'unavailable');
-    await expect(value(page, 'contributions-ytd')).toHaveText('unavailable');
-    await expect(ytd.locator('[data-read]')).toHaveText('last read 2026-10-07 · 7d ago');
-    await expect(ytd.locator('[data-years]')).toBeHidden();
-    await expect(readout(page, 'weekly-contributions')).toHaveAttribute('data-state', 'unavailable');
-    await expect(readout(page, 'weekly-contributions').locator('svg')).toHaveCount(0);
+    for (const key of ['contributions-ytd', 'pull-requests-30d', 'weekly-contributions', 'agent-sessions-30d', 'tokens-30d', 'harness-bars']) {
+      await expect(readout(page, key)).toHaveAttribute('data-state', 'stale');
+    }
+    await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
+    await expect(readout(page, 'contributions-ytd').locator('[data-read]')).toHaveText('2026-10-07 · 74d ago');
     await page.locator('[data-oled-tab="fleet"]').click();
-    for (const key of ['agent-sessions-30d', 'tokens-30d', 'harness-bars']) await expect(value(page, key)).toHaveText('unavailable');
-    await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('last read 2026-10-07 · 7d ago');
-    for (const v of await page.locator('[data-readout] [data-value]').all()) await expect(v).not.toHaveText(/\d/);
+    await expect(value(page, 'agent-sessions-30d')).toHaveText('287');
+    await expect(page.locator('[data-hosts]')).toHaveText('macbook last reported 74d ago');
+    await page.locator('[data-oled-tab="weekly"]').click();
+    await expect(readout(page, 'weekly-contributions').locator('svg')).toHaveCount(1);
   });
 
   test('stale: a host that has not reported for 48 hours is named, though the document said ok', async ({ page }) => {
@@ -427,7 +426,7 @@ test.describe('ages keep counting on an open page', () => {
     await page.goto('/');
   };
 
-  test('a host that ages out leaves the totals but stays named as unavailable', async ({ page }) => {
+  test('a quiet host stays in the totals and stays named', async ({ page }) => {
     const d = JSON.parse(fixture('ok'));
     const [macbook] = d.sources.agents.hosts;
     d.sources.agents = {
@@ -443,10 +442,9 @@ test.describe('ages keep counting on an open page', () => {
     await expect(value(page, 'agent-sessions-30d')).toHaveText('300');
     await expect(note).toHaveText('mac-mini last reported 4d ago');
     await page.clock.fastForward(73 * 3_600_000);
-    await expect(value(page, 'agent-sessions-30d')).toHaveText('287');
-    await expect(note).toHaveText('macbook last reported 3d ago · mac-mini unavailable, last reported 7d ago');
+    await expect(note).toHaveText('macbook last reported 3d ago · mac-mini last reported 7d ago');
     await expect(note).toBeVisible();
-    await expect(value(page, 'tokens-30d')).toHaveText('4.6B');
+    await expect(value(page, 'agent-sessions-30d')).toHaveText('300');
   });
 
   test('an unavailable source\'s last reading', async ({ page }) => {
@@ -457,16 +455,14 @@ test.describe('ages keep counting on an open page', () => {
     await expect(read).toHaveText('last read 2026-09-28 · 10d ago');
   });
 
-  test('a reading turns unavailable on an open page once it is 7 days old', async ({ page }) => {
+  test('a reading keeps its value on an open page, however long it stays open', async ({ page }) => {
     await open(page, 'stale');
     await page.locator('[data-oled-tab="fleet"]').click();
     await expect(value(page, 'agent-sessions-30d')).toHaveText('287');
+    await page.clock.fastForward(720 * 3_600_000);
+    await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('2026-10-05 · 32d ago');
+    await expect(value(page, 'agent-sessions-30d')).toHaveText('287');
     await expect(readout(page, 'harness-bars').locator('[data-bars] .yr')).toHaveCount(3);
-    await page.clock.fastForward(120 * 3_600_000);
-    await expect(value(page, 'agent-sessions-30d')).toHaveText('unavailable');
-    await expect(readout(page, 'agent-sessions-30d').locator('[data-read]')).toHaveText('last read 2026-10-05 · 7d ago');
-    await expect(readout(page, 'harness-bars').locator('[data-bars] .yr')).toHaveCount(0);
-    await expect(value(page, 'harness-bars')).toHaveText('unavailable');
     await expect(value(page, 'contributions-ytd')).toHaveText('5,755');
   });
 

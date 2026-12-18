@@ -6,7 +6,7 @@ const telemetry = readFileSync('tests/fixtures/telemetry/ok.json', 'utf8');
 test.use({ viewport: { width: 390, height: 844 } });
 
 // WHY: The fixture's readings are dated; without a clock pinned to just after
-// them they age out and the layout is measured on unavailable placeholders.
+// them they turn stale and the layout is measured on months-old age labels.
 async function serveTelemetry(page: Page) {
   await page.clock.setFixedTime(new Date('2026-10-07T21:00:00Z'));
   await page.route('**/telemetry.json', (route) => route.fulfill({ contentType: 'application/json', body: telemetry }));

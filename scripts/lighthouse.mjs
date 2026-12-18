@@ -112,8 +112,8 @@ async function audit(pathname, form, scheme) {
   };
 }
 
-// WHY: Lighthouse reports nothing about what the page drew, so a telemetry
-// document that aged out would be audited as unavailable placeholders.
+// WHY: Lighthouse reports nothing about what the page drew, so a missing
+// or malformed telemetry document would be audited as unavailable placeholders.
 async function homeReadouts(browser, scheme) {
   const page = await browser.newPage();
   try {

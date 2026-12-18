@@ -56,13 +56,11 @@ function unbrokenDates(text: string): Node[] {
   });
 }
 
-let firstRender = true;
-
 function value(el: HTMLElement, text: string, roll: boolean): void {
   const v = $(el, '[data-value]');
   if (!v) return;
   v.classList.remove('unavailable');
-  if (roll && firstRender) odometer(v, text);
+  if (roll) odometer(v, text);
   else v.textContent = text;
 }
 
@@ -225,39 +223,20 @@ function hosts(agents: AgentsSource | null, now: number): void {
   note.hidden = lines.length === 0;
 }
 
-const placeholders = new Map<HTMLElement, Node[]>();
-
 function render(view: Sources, now: number): void {
-  for (const el of document.querySelectorAll<HTMLElement>('[data-readout]')) {
-    const original = placeholders.get(el);
-    if (original) el.replaceChildren(...original.map((n) => n.cloneNode(true)));
-    else placeholders.set(el, [...el.childNodes].map((n) => n.cloneNode(true)));
-    RENDER[el.dataset.readout!]?.(el, view, now);
-  }
+  for (const el of document.querySelectorAll<HTMLElement>('[data-readout]')) RENDER[el.dataset.readout!]?.(el, view, now);
   hosts(view.agents, now);
-  firstRender = false;
 }
 
-const gone = (s: { status: string } | null | undefined) => s?.status === 'unavailable';
-const shown = (view: Sources) => JSON.stringify([gone(view.github), gone(view.agents), view.agents?.hosts.map(gone)]);
-
-// WHY: Refresh age labels without replacing the values or replaying their
-// animations, unless a reading has aged out of being shown: then the page
-// redraws from its unavailable placeholders.
+// WHY: Refresh age labels without replacing the values or replaying their animations.
 const GITHUB_READOUTS = ['contributions-ytd', 'pull-requests-30d', 'weekly-contributions'];
-function tick(sources: Sources, last: string): string {
+function tick(sources: Sources): void {
   const now = Date.now();
   const view = asOf(sources, now);
-  if (shown(view) !== last) {
-    render(view, now);
-    return shown(view);
-  }
   for (const el of document.querySelectorAll<HTMLElement>('[data-readout]')) {
-    const github = GITHUB_READOUTS.includes(el.dataset.readout!);
-    state(el, github ? view.github : view.agents, now);
+    state(el, GITHUB_READOUTS.includes(el.dataset.readout!) ? view.github : view.agents, now);
   }
   hosts(view.agents, now);
-  return last;
 }
 
 async function load(): Promise<void> {
@@ -277,10 +256,8 @@ async function load(): Promise<void> {
   }
   const sources = readDocument(body);
   const now = Date.now();
-  const view = asOf(sources, now);
-  render(view, now);
-  let last = shown(view);
-  setInterval(() => (last = tick(sources, last)), 60_000);
+  render(asOf(sources, now), now);
+  setInterval(() => tick(sources), 60_000);
 }
 
 void load();
