@@ -15,15 +15,15 @@ async function translateY(el: Locator): Promise<number> {
   return el.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).m42);
 }
 
-test('the guides index lists the guide and marks Guides in the nav', async ({ page }) => {
+test('the guides index lists the guide and names Guides in the masthead', async ({ page }) => {
   await page.goto('/guides/');
   await expect(page.locator('h1')).toHaveText('Guides');
-  await expect(page.locator('.masthead .nav a[aria-current="page"]')).toHaveText('Guides');
+  await expect(page.locator('.masthead a.here')).toHaveText('Guides');
   const card = page.locator(`.essay-card a[href="${GUIDE}"]`);
   await expect(card).toHaveText('Sixteen UI/UX tips');
   await card.click();
   await expect(page).toHaveURL(GUIDE);
-  await expect(page.locator('.masthead .nav a[aria-current="page"]')).toHaveText('Guides');
+  await expect(page.locator('.masthead a.here')).toHaveText('Guides');
 });
 
 test('the palette and llms.txt point to the guide', async ({ page, request }) => {

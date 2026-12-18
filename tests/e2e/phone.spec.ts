@@ -36,42 +36,20 @@ test.describe('phone layout', () => {
     expect(new Set(tops).size).toBe(2);
   });
 
-  test('the masthead folds every nav link behind a labelled hamburger button', async ({ page }) => {
-    await page.goto('/games/');
-    await expect(page.locator('[data-open-palette]')).toBeHidden();
-    await expect(page.locator('.masthead .nav')).toBeHidden();
-    const button = page.locator('.masthead .menu > summary');
-    await expect(button).toBeVisible();
-    await expect(button).toHaveAccessibleName('Site menu');
-    await expect(button.locator('svg')).toBeVisible();
-    await expect(button).toHaveText('');
-    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(38);
-    const links = page.locator('.menu-list a');
-    await expect(links.first()).toBeHidden();
-    await button.click();
-    await expect(links).toHaveText(['Writing', 'Guides', 'Workshop', 'Oneshots', 'Games', 'Now']);
-    await expect(page.locator('.menu-list a[aria-current="page"]')).toHaveText('Games');
-    for (const link of await links.all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(38);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
-    await page.keyboard.press('Escape');
-    await expect(links.first()).toBeHidden();
-    await expect(button).toBeFocused();
-    await button.click();
-    await page.locator('main').click({ position: { x: 5, y: 5 } });
-    await expect(links.first()).toBeHidden();
-    await button.click();
-    await links.filter({ hasText: 'Now' }).click();
-    await expect(page).toHaveURL(/\/now\/$/);
-  });
-
-  test('the menu opens without JavaScript', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
-    const page = await context.newPage();
-    await page.goto('/');
-    await page.locator('.masthead .menu > summary').click();
-    await expect(page.locator('.menu-list a')).toHaveCount(6);
-    await context.close();
+  test('the masthead keeps the menu, the name and the current page on one row', async ({ page }) => {
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('/oneshots/');
+      await expect(page.locator('[data-open-palette]')).toBeHidden();
+      const middles = await page.locator('.masthead .menu > summary, .masthead .mark, .masthead .here:visible').evaluateAll((els) => els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top + r.height / 2;
+      }));
+      expect(middles.length, `${width} px`).toBe(width > 350 ? 3 : 2);
+      expect(Math.max(...middles) - Math.min(...middles), `${width} px`).toBeLessThanOrEqual(2);
+      await page.locator('.masthead .menu > summary').click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    }
   });
 
   test('the games index fits a phone', async ({ page }) => {

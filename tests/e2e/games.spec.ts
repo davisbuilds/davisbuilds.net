@@ -9,7 +9,7 @@ const frameFor = (page: Page, slug: string) => page.frames().find((f) => f.url()
 test.describe('Games index', () => {
   test('one card per game: a looping clip of play, its tagline and facts, and links to play and source', async ({ page }) => {
     await page.goto('/games/');
-    await expect(page.locator('.masthead .nav a[aria-current="page"]')).toHaveText('Games');
+    await expect(page.locator('.masthead a.here')).toHaveText('Games');
     const card = page.locator('.games .game');
     await expect(card).toHaveCount(FIXTURES.games.length);
     const video = card.locator('video');
@@ -103,9 +103,4 @@ test.describe('a run that moved to Games', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new RegExp(`/games/${GAME.slug}/$`));
   });
-});
-
-test('the masthead lists Games between Oneshots and Now', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('.masthead .nav a')).toHaveText(['Writing', 'Guides', 'Workshop', 'Oneshots', 'Games', 'Now']);
 });

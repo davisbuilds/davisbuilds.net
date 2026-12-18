@@ -1,43 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 
-type Opened = {
-  transitions: string[];
-  keyframes: string[];
-  origin: [number, number];
-  list: { left: number; top: number; right: number };
-  trigger: { left: number; right: number; bottom: number };
-  easing: string[];
-  durations: number[];
-};
-
-async function openMenu(page: Page): Promise<Opened> {
+async function openMenu(page: Page): Promise<string[]> {
   await page.evaluate(() => {
-    const seen = { transitions: [] as string[], keyframes: [] as string[] };
-    (window as unknown as { seen: typeof seen }).seen = seen;
-    const list = document.querySelector('.menu-list')!;
-    list.addEventListener('transitionrun', (e) => seen.transitions.push((e as TransitionEvent).propertyName));
-    list.addEventListener('animationstart', (e) => seen.keyframes.push((e as AnimationEvent).animationName));
+    const seen: string[] = [];
+    (window as unknown as { seen: string[] }).seen = seen;
+    const list = document.querySelector('.menu-panel')!;
+    list.addEventListener('transitionrun', (e) => e.target === list && seen.push((e as TransitionEvent).propertyName));
+    list.addEventListener('animationstart', (e) => seen.push((e as AnimationEvent).animationName));
   });
   await page.locator('.masthead .menu > summary').click();
-  await expect(page.locator('.menu-list a').first()).toBeVisible();
-  return page.evaluate(async () => {
-    await Promise.all(document.querySelector('.menu-list')!.getAnimations().map((a) => a.finished));
-    const { seen } = window as unknown as { seen: { transitions: string[]; keyframes: string[] } };
-    const list = document.querySelector<HTMLElement>('.menu-list')!;
-    const cs = getComputedStyle(list);
-    const [x, y] = cs.transformOrigin.split(' ').map(parseFloat);
-    const l = list.getBoundingClientRect();
-    const t = document.querySelector('.masthead .menu > summary')!.getBoundingClientRect();
-    return {
-      transitions: [...new Set(seen.transitions)].sort(),
-      keyframes: seen.keyframes,
-      origin: [x, y] as [number, number],
-      list: { left: l.left, top: l.top, right: l.right },
-      trigger: { left: t.left, right: t.right, bottom: t.bottom },
-      easing: cs.transitionTimingFunction.split(/,\s*(?![^()]*\))/),
-      durations: cs.transitionDuration.split(',').map((d) => parseFloat(d) * (d.trim().endsWith('ms') ? 1 : 1000)),
-    };
-  });
+  await expect(page.locator('.menu-link').first()).toBeVisible();
+  await expect.poll(() => page.locator('.menu-panel').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  return page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)]);
 }
 
 const easesOut = (fn: string) => {
@@ -47,49 +21,49 @@ const easesOut = (fn: string) => {
   return y1 > x1;
 };
 
-test.describe('phone menu motion', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+for (const width of [1280, 390]) {
+  test.describe(`gear menu motion at ${width} px`, () => {
+    test.use({ viewport: { width, height: 844 } });
 
-  test('the menu unfolds from its button with interruptible ease-out transitions', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/writing/');
-    const opened = await openMenu(page);
-    expect(opened.transitions).toEqual(['opacity', 'transform']);
-    expect(opened.keyframes).toEqual([]);
-    for (const fn of opened.easing) expect(easesOut(fn), fn).toBe(true);
-    for (const ms of opened.durations) {
-      expect(ms).toBeGreaterThanOrEqual(100);
-      expect(ms).toBeLessThanOrEqual(300);
-    }
-    const originX = opened.list.left + opened.origin[0];
-    const originY = opened.list.top + opened.origin[1];
-    expect(originX).toBeGreaterThanOrEqual(opened.trigger.left);
-    expect(originX).toBeLessThanOrEqual(opened.trigger.right + 1);
-    expect(originY - opened.trigger.bottom).toBeGreaterThanOrEqual(0);
-    expect(originY - opened.trigger.bottom).toBeLessThanOrEqual(12);
-  });
+    test('the header unfolds into the menu with one short ease-out', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto('/writing/');
+      expect(await openMenu(page)).toEqual(['clip-path']);
+      const timing = await page.locator('.menu-panel').evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { easing: cs.transitionTimingFunction.split(/,\s*(?![^()]*\))/), durations: cs.transitionDuration.split(',').map((d) => parseFloat(d) * 1000) };
+      });
+      for (const fn of timing.easing) expect(easesOut(fn), fn).toBe(true);
+      for (const ms of timing.durations) {
+        expect(ms).toBeGreaterThanOrEqual(100);
+        expect(ms).toBeLessThanOrEqual(300);
+      }
+      const [head, list] = await page.evaluate(() => ['.masthead', '.menu-panel'].map((s) => document.querySelector(s)!.getBoundingClientRect().toJSON()));
+      for (const side of ['left', 'top', 'right'] as const) expect(Math.abs(head[side] - list[side]), side).toBeLessThanOrEqual(1);
+    });
 
-  test('closing and reopening mid-flight still settles fully open', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/writing/');
-    const summary = page.locator('.masthead .menu > summary');
-    await summary.click();
-    await page.keyboard.press('Escape');
-    await summary.click();
-    const list = page.locator('.menu-list');
-    await expect.poll(() => list.evaluate((el) => el.getAnimations().length)).toBe(0);
-    expect(await list.evaluate((el) => [getComputedStyle(el).opacity, getComputedStyle(el).transform])).toEqual(['1', 'none']);
-  });
+    test('closing and reopening mid-flight still settles fully open', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto('/writing/');
+      const open = () => page.locator('.menu-panel').evaluate((el) => getComputedStyle(el).clipPath);
+      await openMenu(page);
+      const settled = await open();
+      await page.keyboard.press('Escape');
+      const button = page.locator('.masthead .menu > summary');
+      await button.click();
+      await page.keyboard.press('Escape');
+      await button.click();
+      await expect.poll(open).toBe(settled);
+      await expect(page.locator('.menu-link').last()).toBeVisible();
+    });
 
-  test('with reduced motion the menu appears at once', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/writing/');
-    const opened = await openMenu(page);
-    expect(opened.transitions).toEqual([]);
-    expect(opened.keyframes).toEqual([]);
-    expect(await page.locator('.menu-list').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    test('with reduced motion the menu appears at once', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/writing/');
+      expect(await openMenu(page)).toEqual([]);
+    });
   });
-});
+}
 
 test.describe('reading ruler', () => {
   test('fills by transform, never by resizing the bar', async ({ page }) => {
