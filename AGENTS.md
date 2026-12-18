@@ -48,11 +48,11 @@ everything here builds and tests without them; only a deploy needs `private/`.
 
   | Behaviour | Where | Spec | Expected |
   | --- | --- | --- | --- |
-  | Phone menu opens from its button | `.menu-list`, 390 px | `motion.spec.ts` | only opacity and transform transitions, ease-out, 100–300 ms, origin at the button; a close and reopen mid-flight settles open; none with reduced motion |
+  | Gear menu | the DG button in the header, every width | `menu.spec.ts`, `motion.spec.ts`, `phone.spec.ts` | lists every page in `PAGES` and marks the current one; hover, arrow keys or a press-and-sweep aim at a page and show its preview; a click, Enter or release opens it; Escape, the gear, an outside click or a release elsewhere closes it; previews load only once it opens, for the theme and size on screen; a plain list of links without JavaScript; unfolds in 100–300 ms ease-out, at once with reduced motion |
   | Reading ruler | `#ruler` on an essay | `motion.spec.ts`, `writing.spec.ts` | the fill's `scaleX` equals `data-progress`; its width never changes |
   | Reduced motion | every page | `shell.spec.ts` | no running animations; a control confirms the detector sees the status pulse |
   | Command palette | ⌘K, `/` | `shell.spec.ts`, `palette.spec.ts` | filters, keyboard selection, announces "No matches"; matches every typed word in any order, ignoring case, accents, punctuation and extra spaces, and still finds nothing when one word matches nothing |
-  | Phone layout | 390 px | `phone.spec.ts` | nothing overflows; the menu replaces the nav |
+  | Phone layout | 390 px | `phone.spec.ts` | nothing overflows; the header stays on one row |
   | Touch targets | 390 px touch screen; desktop mouse | `targets.spec.ts` | a tap anywhere in a 44 px square around each control's centre lands on it (`pointer: coarse` only); with a mouse the controls keep their compact size |
   | UI/UX guide demos | `/guides/ui-ux-tips/` | `guides.spec.ts` | each switch changes its demo: the pulse plays only when on, a card expands and returns to its slot, a drag past the edge moves the row less than the finger (a hard stop not at all), a short fast flick dismisses the sheet only when speed counts, and the forgiving phone field stores E.164 |
 
@@ -87,6 +87,17 @@ everything here builds and tests without them; only a deploy needs `private/`.
   each time.
 - **Links to other sites open in a new tab** via `src/middleware.ts`, so
   components and essay Markdown don't set `target` or `rel` themselves.
+
+## Gear Menu
+
+- `PAGES` in `src/lib/site.ts` is the one list of pages: the menu, its previews
+  and the palette all read it.
+- `scripts/capture-menu.mjs` ends both builds. It opens every page of `dist/`
+  in Chrome and writes light and dark, desktop and phone previews to
+  `dist/menu/`, so a build needs the patched Chrome that the e2e tests use.
+  `pnpm dev` has no previews; the menu works without them.
+- The captured pages have no telemetry, so the capture hides those readings
+  rather than show them as unavailable.
 
 ## Essays
 

@@ -1,4 +1,4 @@
-export const NAV = [
+const NAV = [
   { href: '/writing/', label: 'Writing', key: 'writing' },
   { href: '/guides/', label: 'Guides', key: 'guides' },
   { href: '/workshop/', label: 'Workshop', key: 'workshop' },
@@ -7,7 +7,9 @@ export const NAV = [
   { href: '/now/', label: 'Now', key: 'now' },
 ] as const;
 
-export type NavKey = 'home' | (typeof NAV)[number]['key'];
+export const PAGES = [{ href: '/', label: 'Home', key: 'home' }, ...NAV] as const;
+
+export type NavKey = (typeof PAGES)[number]['key'];
 
 export type PaletteItem = { label: string; kind: string; href: string };
 
@@ -27,8 +29,7 @@ export const LINKS = [
 
 export function basePaletteItems(): PaletteItem[] {
   return [
-    { label: 'Home', kind: 'page', href: '/' },
-    ...NAV.map((n) => ({ label: n.label, kind: 'page', href: n.href })),
+    ...PAGES.map((n) => ({ label: n.label, kind: 'page', href: n.href })),
     ...LINKS.filter((l) => l.label === 'GitHub' || l.label === 'Substack').map((l) => ({ label: l.label, kind: 'link', href: l.href })),
     { label: 'Replay intro', kind: 'intro', href: '/?intro' },
   ];
