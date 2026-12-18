@@ -34,7 +34,7 @@ const GEAR = 'M16.4 4.41L17.11 1.73A18.5 18.5 0 0 1 22.89 1.73L23.6 4.41A16 16 0
         <span>DG</span>
       </div>
       {PAGES.map((p, i) => (
-        <a class="menu-link" href={p.href} data-page={p.key} style={`--i: ${i}`} aria-current={current === p.key ? 'page' : undefined}>{p.label}</a>
+        <a class="menu-link" href={p.href} data-page={p.key} style={`--i: ${i}`} aria-current={current === p.key ? 'page' : undefined}><span>{p.label}</span></a>
       ))}
       <a class="menu-peek" href="/" tabindex="-1" aria-hidden="true" data-menu-peek hidden><span class="menu-shots"></span><span class="menu-cap"></span></a>
     </nav>

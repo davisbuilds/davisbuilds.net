@@ -6,13 +6,14 @@ const HALF = 21;
 
 type Miss = { control: string; page: string; point: string; hit: string };
 
-async function misses(page: Page, path: string): Promise<{ checked: number; misses: Miss[] }> {
+async function misses(page: Page, path: string, controls = CONTROLS, prepare = async () => {}): Promise<{ checked: number; misses: Miss[] }> {
   await page.goto(path);
-  const count = await page.locator(CONTROLS).count();
+  await prepare();
+  const count = await page.locator(controls).count();
   const found: Miss[] = [];
   let checked = 0;
   for (let i = 0; i < count; i++) {
-    const control = page.locator(CONTROLS).nth(i);
+    const control = page.locator(controls).nth(i);
     if (!(await control.isVisible())) continue;
     await control.scrollIntoViewIfNeeded();
     checked += 1;
@@ -46,6 +47,15 @@ test.describe('touch targets', () => {
       expect(missed).toEqual([]);
     });
   }
+
+  test('every name in the open menu takes a tap anywhere in a 44 px square around its centre', async ({ page }) => {
+    const { checked, misses: missed } = await misses(page, '/workshop/', '.menu-link', async () => {
+      await page.locator('.masthead .menu > summary').tap();
+      await expect.poll(() => page.locator('.menu-panel').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+    });
+    expect(checked).toBe(7);
+    expect(missed).toEqual([]);
+  });
 
   test('the footer keeps its icons on one row', async ({ page }) => {
     await page.goto('/writing/');
