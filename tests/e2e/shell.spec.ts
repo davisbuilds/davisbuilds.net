@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { easternParts, statusForHour } from '../../src/lib/status-rules';
 
-const PAGES = ['/', '/404', '/writing/', '/writing/published-essay/', '/oneshots/', '/oneshots/fixture-demo/', '/workshop/', '/now/'];
+const PAGES = ['/', '/404', '/writing/', '/writing/published-essay/', '/guides/', '/guides/ui-ux-tips/', '/oneshots/', '/oneshots/fixture-demo/', '/workshop/', '/now/'];
 
 test('home renders the hero without horizontal scroll at 390 px', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

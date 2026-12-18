@@ -1,0 +1,27 @@
+---
+import FolderBar from './FolderBar.astro';
+import { UX_TIPS } from '../data/guides';
+
+interface Props {
+  id: string;
+  [data: `data-${string}`]: string;
+}
+const { id, ...attrs } = Astro.props;
+const n = UX_TIPS.findIndex((t) => t.id === id);
+if (n < 0) throw new Error(`No UI/UX tip named ${id}`);
+const tip = UX_TIPS[n];
+---
+<section class="mod folder ux-tip" id={id} aria-labelledby={`h-${id}`} {...attrs}>
+  <FolderBar path={`~/guides/ui-ux-tips/${String(n + 1).padStart(2, '0')}`} meta={tip.kind} />
+  <div class="pane ux-grid">
+    <div class="ux-text">
+      <h2 class="ux-title" id={`h-${id}`}>{tip.title}</h2>
+      <p class="ux-rule">{tip.rule}</p>
+      <p class="ux-body" set:html={tip.body} />
+      <div class="kv-list ux-values">
+        {tip.values.map(([k, v]) => <div class="kv-row"><span class="k">{k}</span><span set:html={v} /></div>)}
+      </div>
+    </div>
+    <div class="ux-stage"><slot /></div>
+  </div>
+</section>

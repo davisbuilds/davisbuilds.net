@@ -49,7 +49,7 @@ test.describe('phone layout', () => {
     const links = page.locator('.menu-list a');
     await expect(links.first()).toBeHidden();
     await button.click();
-    await expect(links).toHaveText(['Writing', 'Workshop', 'Oneshots', 'Games', 'Now']);
+    await expect(links).toHaveText(['Writing', 'Guides', 'Workshop', 'Oneshots', 'Games', 'Now']);
     await expect(page.locator('.menu-list a[aria-current="page"]')).toHaveText('Games');
     for (const link of await links.all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(38);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -70,7 +70,7 @@ test.describe('phone layout', () => {
     const page = await context.newPage();
     await page.goto('/');
     await page.locator('.masthead .menu > summary').click();
-    await expect(page.locator('.menu-list a')).toHaveCount(5);
+    await expect(page.locator('.menu-list a')).toHaveCount(6);
     await context.close();
   });
 

@@ -1,0 +1,244 @@
+---
+import Sheet from '../../layouts/Sheet.astro';
+import FolderBar from '../../components/FolderBar.astro';
+import UxTip from '../../components/UxTip.astro';
+import UxSeg from '../../components/UxSeg.astro';
+import { GUIDES, UX_SOURCES, UX_TIPS } from '../../data/guides';
+import '../../styles/ux-tips.css';
+
+const guide = GUIDES.find((g) => g.slug === 'ui-ux-tips')!;
+const cards = [
+  ['ux-art1', 'Lisbon', '12 photos', 'Five days of tiles, trams and custard tarts. Close it and the card shrinks straight back into its slot.'],
+  ['ux-art2', 'Studio', '8 photos', 'Late sessions with borrowed lights. The title never jumps: it is the same element the whole time.'],
+  ['ux-art3', 'Market', '20 photos', 'Night stalls and steam. In modal mode this text appears in a separate layer, unconnected to the card.'],
+];
+const icons = [
+  ['Copy', '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>', '<path d="M5 12.5l4.5 4.5L19 7"/>', true],
+  ['Play', '<path d="M7 4.5v15l12-7.5z"/>', '<path d="M8 5v14M16 5v14"/>', false],
+  ['Theme', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', false],
+] as const;
+const tiles = [['Revenue', '$48.2k', 'Up 8% on last week'], ['Orders', '1,204', 'Peak on Saturday'], ['Refunds', '31', 'Mostly sizing'], ['Visitors', '22.9k', 'Half from search'], ['Conversion', '5.3%', 'Best month so far'], ['Avg order', '$40', 'Flat for a month']];
+const posts = [['ux-art1', 'Morning light over the river', 'Riverside walk'], ['ux-art2', 'New desk setup, finally', 'Studio notes'], ['ux-art3', 'Saturday market haul', 'Weekend']];
+const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+const plans = [['Starter', '$0', '1 project'], ['Pro', '$12', 'Unlimited projects'], ['Team', '$29', 'Shared workspace']];
+const presets = ['(555) 123-4567', '555.123.4567', '+1 555 123 4567', ' 5551234567 ', '555-0199', '5551234567'];
+---
+<Sheet title={guide.title} description={guide.description} current="guides">
+  <header class="mod page-hero single">
+    <div>
+      <h1 class="page-title">{guide.title}</h1>
+      <p class="page-intro">{guide.description}</p>
+      <div class="filters"><button class="keycap subtle" type="button" id="ux-slow" aria-pressed="false">Slow motion ×4</button></div>
+    </div>
+  </header>
+
+  <nav class="mod folder" aria-labelledby="h-toc">
+    <FolderBar path="~/guides/ui-ux-tips" meta={guide.length} />
+    <h2 id="h-toc" class="sr-only">Contents</h2>
+    <div class="pane">
+      <ol class="ux-toc">
+        {UX_TIPS.map((t) => <li><a href={`#${t.id}`}>{t.title}</a></li>)}
+      </ol>
+    </div>
+  </nav>
+
+  <div class="ux">
+    <UxTip id="pulse" data-mode="on">
+      <div class="ux-area"><span class="ux-cart">Cart <b id="pulse-count">0</b></span><button class="ux-cta" type="button" id="pulse-btn">Add to cart</button></div>
+      <div class="ux-ctl">
+        <UxSeg label="Pulse" options={[['on', 'With pulse'], ['off', 'Without']]} on="on" />
+      </div>
+    </UxTip>
+
+    <UxTip id="expand" data-mode="morph">
+      <div class="ux-area ux-pad" id="expand-area">
+        <div class="ux-cards">
+          {cards.map(([art, title, sub, more], i) => (
+            <div class="ux-card" data-i={String(i)} role="button" tabindex="0" aria-label={`Open ${title}`}>
+              <div class:list={['ux-art', art]}></div><h3>{title}</h3><span class="ux-sub">{sub}</span><p class="ux-more">{more}</p>
+              <button class="ux-x" type="button" aria-label="Close">×</button>
+            </div>
+          ))}
+        </div>
+        <div class="ux-modal" id="expand-modal"></div>
+      </div>
+      <div class="ux-ctl">
+        <UxSeg label="Open style" options={[['morph', 'Expand in place'], ['modal', 'New modal']]} on="morph" />
+      </div>
+    </UxTip>
+
+    <UxTip id="crossfade" data-mode="blur">
+      <div class="ux-area">
+        <div class="ux-icons">
+          {icons.map(([label, a, b, auto]) => (
+            <span class="ux-icon-col">
+              <button class="ux-ic" type="button" aria-label={`Toggle ${label.toLowerCase()}`} data-auto={auto ? '1' : ''}>
+                <svg class="ux-a" viewBox="0 0 24 24" aria-hidden="true" set:html={a} /><svg class="ux-b" viewBox="0 0 24 24" aria-hidden="true" set:html={b} />
+              </button>
+              <span>{label}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div class="ux-ctl">
+        <UxSeg label="Icon swap" options={[['blur', 'Blur + scale'], ['fade', 'Fade only'], ['cut', 'Hard swap']]} on="blur" />
+      </div>
+    </UxTip>
+
+    <UxTip id="rubber" data-mode="band">
+      <div class="ux-area ux-wide">
+        <div class="ux-frame" id="rubber-frame"><div class="ux-track" id="rubber-track">{Array.from({ length: 8 }, (_, i) => <div>Item {i + 1}</div>)}</div></div>
+      </div>
+      <div class="ux-ctl">
+        <UxSeg label="Edge behaviour" options={[['band', 'Rubber band'], ['hard', 'Hard stop']]} on="band" />
+        <label class="ux-range">c <input type="range" id="rubber-c" min="0.15" max="1" step="0.05" value="0.55" /><b id="rubber-cv">0.55</b></label>
+      </div>
+      <p class="ux-read" id="rubber-read">Drag the row past either end.</p>
+    </UxTip>
+
+    <UxTip id="masks" data-r="wipe">
+      <div class="ux-area ux-masks" id="masks-area">
+        <div class="ux-poster">
+          <svg viewBox="0 0 200 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ux-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f04a18" /><stop offset="1" stop-color="#ffb27a" /></linearGradient></defs><rect width="200" height="220" fill="url(#ux-sky)" /><circle cx="130" cy="92" r="34" fill="#f6f5f1" /><path d="M0 160 L50 104 L84 140 L122 92 L200 168 V220 H0Z" fill="#7a2a12" /><path d="M0 186 L64 140 L108 176 L150 150 L200 182 V220 H0Z" fill="#16181a" /></svg>
+        </div>
+        <p class="ux-hl"><span><span>Uncover,</span></span><span><span>don’t just</span></span><span><span>fade.</span></span></p>
+      </div>
+      <div class="ux-ctl">
+        <UxSeg label="Image reveal" options={[['wipe', 'Wipe'], ['iris', 'Iris'], ['rise', 'Rise']]} on="wipe" name="r" />
+        <button class="keycap" type="button" id="masks-go">Replay</button>
+      </div>
+    </UxTip>
+
+    <UxTip id="stage" data-mode="on">
+      <div class="ux-area ux-pad">
+        <div class="ux-tiles" id="stage-tiles">
+          {tiles.map(([k, v, note]) => <button class="ux-t" type="button"><span>{k}</span><b>{v}</b><em>{note}</em></button>)}
+        </div>
+      </div>
+      <div class="ux-ctl">
+        <UxSeg label="Staging" options={[['on', 'Stage the focus'], ['off', 'Just select']]} on="on" />
+      </div>
+    </UxTip>
+
+    <UxTip id="fitts">
+      <div class="ux-area" id="fitts-area"><button class="ux-fstart" type="button" id="fitts-start">Start</button><button class="ux-ftgt" type="button" id="fitts-tgt" aria-label="Target" hidden></button></div>
+      <svg class="ux-chart" id="fitts-chart" role="img" aria-label="Your trials: time against index of difficulty"></svg>
+      <div class="ux-ctl"><button class="keycap subtle" type="button" id="fitts-clr">Clear</button><p class="ux-read" id="fitts-read">Press Start, then hit the target fast.</p></div>
+    </UxTip>
+
+    <UxTip id="hicks" data-n="4">
+      <div class="ux-area ux-pad ux-tall"><div class="ux-hq" id="hicks-q"><p class="ux-find">Find the city</p><button class="keycap" type="button" id="hicks-go">Start a round</button></div></div>
+      <div class="ux-ctl">
+        <UxSeg label="Number of options" options={[['2', '2'], ['4', '4'], ['8', '8'], ['16', '16']]} on="4" name="n" />
+        <span class="ux-read">options</span>
+      </div>
+      <div class="ux-rows" id="hicks-rows"></div>
+    </UxTip>
+
+    <UxTip id="doherty" data-mode="wait">
+      <div class="ux-area ux-pad ux-posts">
+        {posts.map(([art, title, sub]) => (
+          <div class="ux-post"><div class:list={['ux-ph', art]}></div><p>{title}<small data-base={sub}>{sub}</small></p><button class="ux-like" type="button" aria-label="Like" aria-pressed="false" set:html={heart} /></div>
+        ))}
+      </div>
+      <label class="ux-range">Latency <input type="range" id="doherty-lat" min="0" max="2000" step="50" value="1200" /><b id="doherty-lv">1200ms</b></label>
+      <div class="ux-ctl">
+        <UxSeg label="Update strategy" options={[['wait', 'Wait for server'], ['opt', 'Optimistic']]} on="wait" />
+        <p class="ux-read" id="doherty-feel"></p>
+      </div>
+    </UxTip>
+
+    <UxTip id="easeout">
+      <div class="ux-area ux-pad ux-lanes" id="easeout-area">
+        {[['Linear', 'linear'], ['Ease-in', 'cubic-bezier(.7,0,.84,0)'], ['Ease-out', 'cubic-bezier(.2,.8,.2,1)']].map(([label, e]) => (
+          <div class:list={['ux-lane', { 'ux-best': label === 'Ease-out' }]}><span>{label}</span><div class="ux-tr"><i class="ux-dot" data-e={e}></i></div></div>
+        ))}
+      </div>
+      <div class="ux-ctl"><button class="keycap" type="button" id="easeout-go">Run, 500ms each</button></div>
+    </UxTip>
+
+    <UxTip id="interrupt" data-mode="trans">
+      <div class="ux-area ux-wide">
+        <div class="ux-feed"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="ux-drawer" id="interrupt-dr"><b>Menu</b><span>Home</span><span>Projects</span><span>Settings</span></div>
+        <button class="keycap ux-corner" type="button" id="interrupt-tg">Menu</button>
+      </div>
+      <div class="ux-ctl">
+        <UxSeg label="Animation type" options={[['trans', 'Transition'], ['keys', 'Keyframes']]} on="trans" />
+        <button class="keycap" type="button" id="interrupt-dbl">Tap twice, 250ms apart</button>
+      </div>
+    </UxTip>
+
+    <UxTip id="origin" data-mode="trig">
+      <div class="ux-area ux-wide" id="origin-area">
+        <button class="keycap ux-ob ux-ob1" type="button" data-p="origin-1">Share</button>
+        <div class="ux-pop ux-pop1" id="origin-1"><span>Copy link</span><span>Email</span><span>Message</span></div>
+        <button class="keycap ux-ob ux-ob2" type="button" data-p="origin-2">More</button>
+        <div class="ux-pop ux-pop2" id="origin-2"><span>Rename</span><span>Duplicate</span><span>Delete</span></div>
+      </div>
+      <div class="ux-ctl">
+        <UxSeg label="Transform origin" options={[['trig', 'From trigger'], ['center', 'From center']]} on="trig" />
+      </div>
+    </UxTip>
+
+    <UxTip id="swipe" data-mode="speed">
+      <div class="ux-area ux-wide">
+        <div class="ux-feed"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <button class="keycap ux-center" type="button" id="swipe-open" hidden>Open sheet</button>
+        <div class="ux-scrim" id="swipe-scrim"></div>
+        <div class="ux-sheet" id="swipe-sheet"><span class="ux-grab"></span><b>Share photo</b><div class="ux-shares"><span><i class="ux-art1"></i>Messages</span><span><i class="ux-art2"></i>Mail</span><span><i class="ux-art3"></i>Notes</span><span><i class="ux-art1"></i>Files</span></div></div>
+      </div>
+      <div class="ux-ctl">
+        <UxSeg label="Dismiss rule" options={[['speed', 'Distance or speed'], ['dist', 'Distance only']]} on="speed" />
+      </div>
+      <p class="ux-read" id="swipe-read">Flick the sheet down quickly, then try a slow short drag.</p>
+    </UxTip>
+
+    <UxTip id="restorff" data-mode="one">
+      <div class="ux-area ux-pad">
+        <div class="ux-plans">
+          {plans.map(([name, price, note]) => (
+            <div class:list={['ux-plan', { 'ux-hi': name === 'Pro' }]}><span class="ux-tag">{name === 'Pro' ? 'Most popular' : 'Popular'}</span><h3>{name}</h3><p class="ux-price">{price}<small>/mo</small></p><p>{note}</p><button type="button">Choose</button></div>
+          ))}
+        </div>
+      </div>
+      <div class="ux-ctl">
+        <UxSeg label="Highlighting" options={[['one', 'One stands out'], ['none', 'All alike'], ['all', 'All highlighted']]} on="one" />
+      </div>
+    </UxTip>
+
+    <UxTip id="goal">
+      <div class="ux-area ux-pad ux-tall">
+        <div class="ux-loys">
+          <div class="ux-loy" id="goal-plain" data-n="10" data-bonus="0"><b>Buy 10, get one free</b><small>Plain card</small><div class="ux-stamps"></div><div class="ux-gbar"><i></i></div><span class="ux-gp"></span></div>
+          <div class="ux-loy" id="goal-bonus" data-n="12" data-bonus="2"><b>Buy 12, get one free</b><small>2 bonus stamps</small><div class="ux-stamps"></div><div class="ux-gbar"><i></i></div><span class="ux-gp"></span></div>
+        </div>
+      </div>
+      <div class="ux-ctl"><button class="keycap" type="button" id="goal-buy">Buy a coffee</button><button class="keycap subtle" type="button" id="goal-rst">Reset</button></div>
+    </UxTip>
+
+    <UxTip id="postel">
+      <div class="ux-area ux-pad ux-tall ux-pf">
+        <label for="postel-in">Phone number (US)</label>
+        <input id="postel-in" inputmode="tel" autocomplete="off" value="(555) 123-4567" />
+        <div class="ux-chips">{presets.map((p) => <button class="keycap subtle" type="button" data-v={p}>{p.trim() === p ? p : `“${p}”`}</button>)}</div>
+        <div class="ux-verd">
+          <div class="ux-vd" id="postel-strict"><span>Strict field</span><b></b><small></small></div>
+          <div class="ux-vd" id="postel-forgiving"><span>Forgiving field</span><b></b><small></small></div>
+        </div>
+      </div>
+    </UxTip>
+  </div>
+
+  <section class="mod folder" aria-labelledby="h-sources">
+    <FolderBar path="~/guides/ui-ux-tips/sources" meta={`${UX_SOURCES.length} links`} />
+    <h2 id="h-sources" class="sr-only">Sources</h2>
+    <div class="pane">
+      <ul class="ux-sources">{UX_SOURCES.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul>
+    </div>
+  </section>
+
+  <script>
+    import '../../scripts/ux-tips';
+  </script>
+</Sheet>

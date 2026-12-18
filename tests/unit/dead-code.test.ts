@@ -20,7 +20,7 @@ const FILE_EXCEPTIONS = new Set<string>(['scripts/lighthouse.mjs', 'scripts/veri
 // WHY: statusSlug builds this from the status "in progress".
 const CLASS_EXCEPTIONS = new Set<string>(['in-progress']);
 // WHY: intro.ts reads these through v(name), which builds each `--` name at runtime.
-const PROPERTY_EXCEPTIONS = new Set<string>(['--sheet', '--agent-hi']);
+const PROPERTY_EXCEPTIONS = new Set<string>(['--sheet']);
 // WHY: astro check loads @astrojs/check and typescript itself; @types/node is ambient.
 const DEPENDENCY_EXCEPTIONS = new Set<string>(['@astrojs/check', 'typescript', '@types/node']);
 
