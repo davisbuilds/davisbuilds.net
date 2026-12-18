@@ -144,6 +144,9 @@ everything here builds and tests without them; only a deploy needs `private/`.
   stylesheets are embedded as data URLs. The lock bump's source review includes
   those modules and fonts. Local previews have no bot check, so `check-demos`
   fails any second request.
+- **Animated previews** (WebP or GIF) play in a run's figures. The sync also
+  writes each one's first frame as `still-…webp`, which the page shows with
+  reduced motion.
 - **Link previews** use a 1200×630 crop of the run's hero
   (`src/lib/oneshots/social.ts`) as `og:image` with a large `twitter:card`.
   Cards won't render live while the bot check answers preview fetchers.

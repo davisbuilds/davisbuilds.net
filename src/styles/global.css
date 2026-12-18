@@ -683,6 +683,7 @@ img { display: block; max-width: 100%; }
 .assets .warn { font-family: var(--f-mono); font-size: 11px; color: var(--signal); }
 .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .gallery figure { margin: 0; border: 1px solid var(--line); border-radius: 11px; background: var(--chassis); overflow: hidden; }
+.gallery picture { display: block; }
 .gallery img { width: 100%; height: auto; border-bottom: 1px solid var(--line); }
 .gallery figcaption { padding: 9px 12px; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); }
 .gallery figcaption b { color: var(--signal); font-weight: 500; margin-right: 6px; }

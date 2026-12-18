@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import Figure from './Figure.astro';
 import Sheet from '../layouts/Sheet.astro';
 import FolderBar from './FolderBar.astro';
 import BrandIcon from './BrandIcon.astro';
@@ -77,9 +77,9 @@ const meta: [string, string][] = [
         <h2 id="h-figures" class="sr-only">Figures</h2>
         <div class="pane">
           <div class="gallery">
-            {[...(run.hero && !run.demo ? [{ file: run.hero, caption: 'hero' }] : []), ...run.previews].map((p, i) => {
+            {[...(run.hero && !run.demo ? [{ file: run.hero, caption: 'hero', still: null }] : []), ...run.previews].map((p, i) => {
               const img = runImage(run, p.file);
-              return img && <figure><Image src={img} alt={`${run.title}: ${p.caption}`} widths={[480, 960]} sizes="(max-width: 860px) 100vw, 50vw" loading="lazy" /><figcaption><b>FIG. {i + 1}</b> {p.caption}</figcaption></figure>;
+              return img && <Figure src={img} still={runImage(run, p.still)} alt={`${run.title}: ${p.caption}`} caption={p.caption} number={i + 1} />;
             })}
           </div>
         </div>

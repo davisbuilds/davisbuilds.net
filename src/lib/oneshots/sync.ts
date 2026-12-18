@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import sharp from 'sharp';
 import { collectDemo, type Demo } from './demo.ts';
 import { confinedFile, IMAGE_EXTENSIONS, readImage } from './files.ts';
 import { labOf, parseManifest, RunError } from './manifest.ts';
@@ -58,6 +59,11 @@ export function splitBrief(text: string, dir: string): { brief: string; afterDel
   return { brief: `${before}\n`, afterDelivery: true };
 }
 
+async function stillFrame(bytes: Buffer): Promise<Buffer | null> {
+  const { pages = 1 } = await sharp(bytes).metadata();
+  return pages > 1 ? sharp(bytes).webp({ quality: 90 }).toBuffer() : null;
+}
+
 export type Staged = { run: SyncedRun; images: { name: string; bytes: Buffer }[]; demo: Demo | null };
 
 export type RunLayout = { section: 'oneshots' | 'games'; pathInRepo: (slug: string) => string };
@@ -91,8 +97,12 @@ export async function stageRun(runsDir: string, dir: string, opts: StageOptions,
       const other = sources.get(name);
       if (other) throw new RunError(dir, `previews "${other}" and "${f}" would both be written as ${name}; rename one`);
       sources.set(name, f);
-      images.push({ name, bytes: readImage(abs, dir, 'preview') });
-      previews.push({ file: name, caption: caption(f) });
+      const bytes = readImage(abs, dir, 'preview');
+      const frame = await stillFrame(bytes);
+      const still = frame && `still-${name}.webp`;
+      images.push({ name, bytes });
+      if (frame && still) images.push({ name: still, bytes: frame });
+      previews.push({ file: name, caption: caption(f), still });
     }
   }
 

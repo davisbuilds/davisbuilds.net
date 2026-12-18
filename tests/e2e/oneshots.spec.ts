@@ -259,6 +259,21 @@ test.describe('runnable demos', () => {
     for (const b of boxes) expect(b.height - b.content).toBeLessThanOrEqual(2);
   });
 
+  test('an animated figure plays normally and holds a still frame with reduced motion', async ({ page }) => {
+    const shown = async () => {
+      await page.goto('/oneshots/fixture-unreleased/');
+      const img = page.getByRole('img', { name: 'Fixture Unreleased: loop' });
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+      const src = await img.evaluate((el: HTMLImageElement) => el.currentSrc);
+      return (await (await page.request.get(src)).body()).includes('ANMF');
+    };
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await shown()).toBe(true);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await shown()).toBe(false);
+  });
+
   test('the brief stops at the after-delivery marker and says where the rest is', async ({ page }) => {
     await page.goto('/oneshots/fixture-film/');
     await expect(page.locator('pre.brief')).toContainText('Make a fixture film.');
