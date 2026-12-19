@@ -145,12 +145,21 @@ if (menu) {
     scrub.swept ||= Math.hypot(e.clientX - scrub.x, e.clientY - scrub.y) > 10;
     if (scrub.swept) aimAt(e);
   });
-  const endScrub = () => {
+  panel.addEventListener('pointerup', (e) => {
+    const swept = scrub?.swept;
+    scrub = null;
+    swallowTap = !!swept;
+    if (!swept) return;
+    if (onGear(e)) close();
+    else {
+      aimAt(e);
+      go(links[aim]);
+    }
+  });
+  panel.addEventListener('pointercancel', () => {
     swallowTap = !!scrub?.swept;
     scrub = null;
-  };
-  panel.addEventListener('pointerup', endScrub);
-  panel.addEventListener('pointercancel', endScrub);
+  });
   panel.addEventListener('click', (e) => {
     if (!swallowTap || e.detail === 0) return;
     swallowTap = false;

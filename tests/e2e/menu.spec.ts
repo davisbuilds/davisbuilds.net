@@ -250,7 +250,7 @@ test.describe('the gear menu under a finger', () => {
     return { lift: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }) };
   }
 
-  test('a finger dragged across the open menu turns the gear and shows each page, and lifting keeps it open', async ({ page }) => {
+  test('a finger dragged across the open menu turns the gear and shows each page, and lifting opens it', async ({ page }) => {
     await page.goto('/workshop/');
     await page.touchscreen.tap(...(await centre(page, '.masthead .menu > summary')));
     await expect(panel(page)).toBeVisible();
@@ -262,11 +262,19 @@ test.describe('the gear menu under a finger', () => {
     await expect(shown(page)).toHaveAttribute('src', /\/menu\/games-/);
     await expect.poll(turn).not.toBe(before);
     await finger.lift();
-    await expect(panel(page)).toBeVisible();
-    await expect(aimed(page)).toHaveText('Games');
-    await expect(page).toHaveURL(/\/workshop\/$/);
-    await page.touchscreen.tap(...(await centre(page, '.menu-link', NAMES.indexOf('Games'))));
     await expect(page).toHaveURL(/\/games\/$/);
+  });
+
+  test('lifting a drag on the current page or the gear closes the menu and stays put', async ({ page }) => {
+    for (const end of [() => centre(page, '.menu-link', NAMES.indexOf('Workshop')), () => centre(page, '[data-menu-gear]')]) {
+      await page.goto('/workshop/');
+      await page.touchscreen.tap(...(await centre(page, '.masthead .menu > summary')));
+      await settled(page);
+      const finger = await drag(page, await centre(page, '.menu-link', 0), await end());
+      await finger.lift();
+      await expect(panel(page)).toBeHidden();
+      await expect(page).toHaveURL(/\/workshop\/$/);
+    }
   });
 
   test('the gear sits whole inside the menu on a phone', async ({ page }) => {
