@@ -23,7 +23,9 @@ if (menu) {
   let glideFrom = 0;
   let raf = 0;
   let press: { x: number; y: number; swept: boolean } | null = null;
+  let scrub: { x: number; y: number; swept: boolean } | null = null;
   let swallowClick = false;
+  let swallowTap = false;
 
   function loadShots() {
     const kind = `${effectiveTheme()}-${compact.matches ? 'phone' : 'desktop'}`;
@@ -129,9 +131,32 @@ if (menu) {
     swallowClick = false;
   });
 
-  panel.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse' && !press) aimAt(e);
+  panel.addEventListener('pointerdown', (e) => {
+    swallowTap = false;
+    scrub = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, swept: false };
   });
+  panel.addEventListener('pointermove', (e) => {
+    if (press) return;
+    if (e.pointerType === 'mouse') {
+      aimAt(e);
+      return;
+    }
+    if (!scrub) return;
+    scrub.swept ||= Math.hypot(e.clientX - scrub.x, e.clientY - scrub.y) > 10;
+    if (scrub.swept) aimAt(e);
+  });
+  const endScrub = () => {
+    swallowTap = !!scrub?.swept;
+    scrub = null;
+  };
+  panel.addEventListener('pointerup', endScrub);
+  panel.addEventListener('pointercancel', endScrub);
+  panel.addEventListener('click', (e) => {
+    if (!swallowTap || e.detail === 0) return;
+    swallowTap = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
   links.forEach((a, i) => {
     a.addEventListener('focus', () => point(i));
     a.addEventListener('click', (e) => {

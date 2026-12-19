@@ -143,6 +143,7 @@ a.here:hover { color: var(--signal); }
   border-radius: 14px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
   overflow: clip;
+  touch-action: none;
   clip-path: inset(-70px round 14px);
   transition: clip-path 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -202,7 +203,7 @@ a.here:hover { color: var(--signal); }
   .menu[open] .menu-gear { transform: translate(calc((var(--cx) - var(--from)) * 1px), calc((32 - var(--cy)) * 1px)) scale(0.2); }
 }
 @media (max-width: 760px) {
-  .menu-panel { --bar: 70; --from: 78; --cx: 24; --r: 118; --r0: 74; --row: 44; --first: 94; --bend: 0.55; --gear: 116px; height: max(min(100dvh - 28px, 720px), 460px); }
+  .menu-panel { --bar: 70; --from: 78; --cx: 60; --r: 100; --r0: 64; --row: 44; --first: 94; --bend: 0.55; --gear: 104px; height: max(min(100dvh - 28px, 720px), 460px); }
   .menu-panel:has(.menu-peek[hidden]) { height: calc((var(--first) + var(--row) * (var(--n) - 1) + 38) * 1px); }
   .menu-link { font-size: 19px; }
   .menu-peek { left: 14px; right: 14px; top: calc((var(--first) + var(--row) * (var(--n) - 1) + 32) * 1px); bottom: 14px; }

@@ -235,3 +235,52 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 800 }], ['ph
     await context.close();
   });
 }
+
+test.describe('the gear menu under a finger', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  async function drag(page: Page, from: [number, number], to: [number, number], steps = 12) {
+    const cdp = await page.context().newCDPSession(page);
+    const at = ([x, y]: [number, number]) => [{ x, y, id: 1, radiusX: 8, radiusY: 8, force: 1 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
+    for (let s = 1; s <= steps; s++) {
+      const p: [number, number] = [from[0] + ((to[0] - from[0]) * s) / steps, from[1] + ((to[1] - from[1]) * s) / steps];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(p) });
+    }
+    return { lift: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }) };
+  }
+
+  test('a finger dragged across the open menu turns the gear and shows each page, and lifting keeps it open', async ({ page }) => {
+    await page.goto('/workshop/');
+    await page.touchscreen.tap(...(await centre(page, '.masthead .menu > summary')));
+    await expect(panel(page)).toBeVisible();
+    await settled(page);
+    const turn = () => page.locator('.menu-gear svg').evaluate((el) => getComputedStyle(el).transform);
+    const before = await turn();
+    const finger = await drag(page, await centre(page, '.menu-link', 0), await centre(page, '.menu-link', NAMES.indexOf('Games')));
+    await expect(aimed(page)).toHaveText('Games');
+    await expect(shown(page)).toHaveAttribute('src', /\/menu\/games-/);
+    await expect.poll(turn).not.toBe(before);
+    await finger.lift();
+    await expect(panel(page)).toBeVisible();
+    await expect(aimed(page)).toHaveText('Games');
+    await expect(page).toHaveURL(/\/workshop\/$/);
+    await page.touchscreen.tap(...(await centre(page, '.menu-link', NAMES.indexOf('Games'))));
+    await expect(page).toHaveURL(/\/games\/$/);
+  });
+
+  test('the gear sits whole inside the menu on a phone', async ({ page }) => {
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('/workshop/');
+      await button(page).click();
+      await settled(page);
+      const gear = (await page.locator('[data-menu-gear]').boundingBox())!;
+      const box = (await panel(page).boundingBox())!;
+      expect(gear.x, `${width} px`).toBeGreaterThanOrEqual(box.x);
+      expect(gear.x + gear.width, `${width} px`).toBeLessThanOrEqual(box.x + box.width);
+      const names = (await page.locator('.menu-link').evaluateAll((els) => els.map((el) => el.querySelector('span')!.getBoundingClientRect().left)));
+      for (const left of names) expect(left, `${width} px`).toBeGreaterThanOrEqual(box.x);
+    }
+  });
+});
