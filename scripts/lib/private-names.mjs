@@ -1,5 +1,6 @@
 // WHY: Read the private inventory at deploy time because putting it in this repository would publish it.
 import { APPS } from '../../src/data/parts.ts';
+import { FILM } from '../../src/data/harnessviz.ts';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -66,12 +67,14 @@ export const tokenRe = (name) => {
 };
 const key = (name) => words(name.toLowerCase()).join('');
 
-// WHY: Built files whose text is the site's own. Demo files are copied verbatim from
-// public repositories (oneshots, and each game's), whose changes the pin bump
-// review reads; an ordinary word or variable name there that happens to match
-// a project name is code, not a mention. Their paths are still scanned.
+// WHY: Built files whose text is the site's own. Demo files and the harnessviz
+// film's files are copied verbatim from public repositories (oneshots, each
+// game's, harnessviz), whose changes the pin bump review reads; an ordinary word
+// or variable name there that happens to match a project name is code or data,
+// not a mention. Their paths are still scanned.
 const isDemoFile = (file) => /^(oneshots|games)\/[^/]+\/files\//.test(file);
-export const scannable = (file) => /\.(html|xml|txt|json|js|css|md|svg)$/.test(file) && !isDemoFile(file);
+const isFilmFile = (file) => file.startsWith(`${FILM.folder}/`) && /^(index\.html|data\.js|film\/.+)$/.test(file.slice(FILM.folder.length + 1));
+export const scannable = (file) => /\.(html|xml|txt|json|js|css|md|svg)$/.test(file) && !isDemoFile(file) && !isFilmFile(file);
 
 const BUILT_PATHS = 'built paths';
 

@@ -33,7 +33,7 @@ export async function GET({ site }: APIContext) {
     '',
     '## Guides',
     '',
-    ...GUIDES.map((g) => `- [${text(g.title)}](${url(`/guides/${g.slug}/`)}): ${text(g.description)}`),
+    ...GUIDES.map((g) => `- [${text(g.title)}](${url(g.href)}): ${text(g.description)}`),
     '',
     '## Games',
     '',
