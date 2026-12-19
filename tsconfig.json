@@ -1,5 +1,5 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "prototypes", "node_modules"]
+  "exclude": ["dist", "prototypes", "node_modules", "public/harnessviz"]
 }
