@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { launchPatchedChromium } from './browser-runtime.cjs';
 import { drawnPixels, MIN_DRAWN_PIXELS } from '../src/lib/oneshots/pixels.ts';
+import { FILM_HREF } from '../src/data/harnessviz.ts';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
@@ -125,8 +126,85 @@ try {
     for (const e of [...[...separate].map((p) => `separate request: ${p}`), ...csp, ...errors].slice(0, 4)) console.log(`       ${e}`);
     await context.close();
   }
+  failed = !(await checkFilm()) || failed;
 } finally {
   await browser.close();
   server?.kill();
 }
 process.exit(failed ? 1 : 0);
+
+async function checkFilm() {
+  const address = new URL(FILM_HREF, 'https://davisbuilds.net').href;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const offsite = new Set();
+  const outside = new Set();
+  const bad = [];
+  const errors = [];
+  context.on('request', (req) => {
+    const u = new URL(req.url());
+    if (!['http:', 'https:'].includes(u.protocol)) return;
+    if (u.origin !== origin) offsite.add(u.host);
+    else if (!u.pathname.startsWith(FILM_HREF)) outside.add(u.pathname);
+  });
+  context.on('requestfailed', (req) => bad.push(`${new URL(req.url()).pathname}: ${req.failure()?.errorText}`));
+  context.on('response', (res) => { if (res.status() >= 400) bad.push(`${new URL(res.url()).pathname}: ${res.status()}`); });
+  const watch = (page) => {
+    page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text().slice(0, 160)); });
+    page.on('pageerror', (err) => errors.push(String(err).slice(0, 160)));
+  };
+  const drawn = async (page) => drawnPixels(await page.locator('#film').screenshot({ timeout: 30_000 }));
+  const facts = {};
+  try {
+    const page = await context.newPage();
+    watch(page);
+    await page.goto(`${origin}${FILM_HREF}`);
+    await page.waitForFunction(() => window.Film && window.FilmModel, null, { timeout: 15_000 }).catch(() => { throw new Error('the film did not start; is this a fixture build?'); });
+    const head = await page.evaluate(() => {
+      const meta = (p) => document.querySelector(`meta[property="${p}"], meta[name="${p}"]`)?.content;
+      return { canonical: document.querySelector('link[rel="canonical"]')?.href, url: meta('og:url'), image: meta('og:image'), card: meta('twitter:image'), home: document.getElementById('home')?.href };
+    });
+    if (head.canonical !== address || head.url !== address) errors.push(`the page names ${head.canonical} / ${head.url} as its address, not ${address}`);
+    for (const image of new Set([head.image, head.card])) {
+      if (!image?.startsWith(address)) { errors.push(`its share picture ${image} is not under ${address}`); continue; }
+      const res = await fetch(`${origin}${FILM_HREF}${image.slice(address.length)}`);
+      if (!res.ok || !Buffer.from(await res.arrayBuffer()).subarray(1, 4).equals(Buffer.from('PNG'))) errors.push(`its share picture ${image} is not served as a PNG`);
+    }
+    if (head.home !== 'https://davisbuilds.net/') errors.push(`its link home goes to ${head.home}`);
+    facts.still = await drawn(page);
+    await page.locator('#bigplay').click();
+    await page.waitForTimeout(3000);
+    const played = await page.evaluate(() => ({ t: window.Film.state.t, playing: window.Film.state.playing, hash: location.hash }));
+    facts.played = played.t;
+    if (!played.playing || played.t < 1.5) errors.push(`it did not play: ${played.t.toFixed(2)} s in after 3 s`);
+    if (!/^#b=\d+&h=[a-z0-9-]+$/.test(played.hash)) errors.push(`playing did not keep the beat in the address (${played.hash})`);
+    facts.playing = await drawn(page);
+    const { beat, harness, chapter } = await page.evaluate(() => {
+      const { beats, chapters } = window.Film;
+      const c = chapters[Math.floor(chapters.length / 2)];
+      return { beat: c.first + 1 < beats.length && beats[c.first + 1].ch === beats[c.first].ch ? c.first + 1 : c.first, harness: window.FilmModel.ORDER.at(-1), chapter: c.title };
+    });
+    await page.close();
+    const deep = await context.newPage();
+    watch(deep);
+    await deep.goto(`${origin}${FILM_HREF}#b=${beat}&h=${harness}`);
+    await deep.waitForFunction(() => window.Film, null, { timeout: 15_000 });
+    await deep.waitForTimeout(500);
+    const opened = await deep.evaluate(() => {
+      const { beats, state } = window.Film;
+      return { beat: beats.findLastIndex((b) => state.t >= b.start), h: state.h, pressed: document.querySelector(`#who [data-h="${state.h}"]`)?.getAttribute('aria-pressed'), kick: document.getElementById('kick').textContent };
+    });
+    facts.deep = `b=${opened.beat}&h=${opened.h}`;
+    if (opened.beat !== beat || opened.h !== harness || opened.pressed !== 'true') errors.push(`#b=${beat}&h=${harness} opened at beat ${opened.beat} with ${opened.h} (pressed: ${opened.pressed})`);
+    if (!opened.kick.includes(chapter)) errors.push(`#b=${beat} opened in "${opened.kick}", not chapter "${chapter}"`);
+    facts.deepDrawn = await drawn(deep);
+    if (shots) await deep.screenshot({ path: path.join(shots, 'harnessviz.png') });
+  } catch (err) {
+    errors.push(`check failed: ${String(err).split('\n')[0].slice(0, 160)}`);
+  }
+  await context.close();
+  const drew = [facts.still, facts.playing, facts.deepDrawn].every((n) => n >= MIN_DRAWN_PIXELS);
+  const ok = drew && offsite.size === 0 && outside.size === 0 && bad.length === 0 && errors.length === 0;
+  console.log(`${ok ? 'OK  ' : 'FAIL'} ${FILM_HREF.padEnd(32)} offsite=${[...offsite].join(',') || 0} outside=${outside.size} failed=${bad.length} errors=${errors.length} drawn=${facts.still ?? 0}/${facts.playing ?? 0}/${facts.deepDrawn ?? 0}px played=${(facts.played ?? 0).toFixed(1)}s deep=${facts.deep ?? '-'}`);
+  for (const e of [...[...outside].map((p) => `outside its folder: ${p}`), ...bad, ...errors].slice(0, 6)) console.log(`       ${e}`);
+  return ok;
+}
