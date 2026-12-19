@@ -5,12 +5,15 @@ import { unified } from '@astrojs/markdown-remark';
 import rehypeSidenotes from './src/lib/rehype-sidenotes.mjs';
 import remarkNoHtmlComments from './src/lib/remark-no-html-comments.mjs';
 import { inSitemap } from './src/lib/sitemap.ts';
+import { FILM_HREF } from './src/data/harnessviz.ts';
+
+const SITE = 'https://davisbuilds.net';
 
 export default defineConfig({
-  site: 'https://davisbuilds.net',
+  site: SITE,
   trailingSlash: 'ignore',
   build: { format: 'directory' },
-  integrations: [sitemap({ filter: inSitemap })],
+  integrations: [sitemap({ filter: inSitemap, customPages: [new URL(FILM_HREF, SITE).href] })],
   // WHY: Sandboxed demo frames have an opaque origin, so their font requests are
   // cross-origin. Dev and preview send this header; nginx sends it for
   // /oneshots/_vendor/ in production.

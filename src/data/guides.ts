@@ -1,11 +1,21 @@
-export type Guide = { slug: string; title: string; description: string; length: string };
+import { FILM_HREF } from './harnessviz.ts';
+
+export type Guide = { slug: string; href: string; title: string; description: string; length: string };
 
 export const GUIDES: readonly Guide[] = [
   {
     slug: 'ui-ux-tips',
+    href: '/guides/ui-ux-tips/',
     title: 'Sixteen UI/UX tips',
     description: 'Ten motion details and six laws of UX, each with a live demo and a switch that turns the idea off.',
     length: '16 tips',
+  },
+  {
+    slug: 'harnessviz',
+    href: FILM_HREF,
+    title: 'One Turn',
+    description: 'An animated film that follows one request through an AI coding-agent harness, drawn from the source of ten of them. Pick a harness and the scene redraws for it.',
+    length: '7 chapters · 7½ min',
   },
 ];
 

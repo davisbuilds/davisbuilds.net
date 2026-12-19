@@ -26,6 +26,28 @@ test('the guides index lists the guide and names Guides in the masthead', async 
   await expect(page.locator('.masthead a.here')).toHaveText('Guides');
 });
 
+test('the guides index lists the harnessviz film second, linking to its own folder', async ({ page }) => {
+  await page.goto('/guides/');
+  const titles = page.locator('.essay-card h3 a');
+  await expect(titles).toHaveText(['Sixteen UI/UX tips', 'One Turn']);
+  await expect(page.locator('#h-guides').locator('..').locator('.folder-meta')).toHaveText('2 guides');
+  await titles.nth(1).click();
+  await expect(page).toHaveURL(/\/harnessviz\/$/);
+  await expect(page.locator('h1')).toHaveText('One Turn (fixture)');
+  await expect(page.locator('#cap')).toHaveText('One request through Fixture harness.');
+});
+
+test('the palette and llms.txt point to the film', async ({ page, request }) => {
+  const body = await (await request.get('/llms.txt')).text();
+  expect(body).toMatch(/\n## Guides\n\n- \[Sixteen UI\/UX tips\]\([^)]+\): [^\n]+\n- \[One Turn\]\(https:\/\/davisbuilds\.net\/harnessviz\/\): An animated film /);
+  await page.goto('/404');
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.locator('#pal-q').fill('one turn');
+  await expect(page.locator('#pal-list [role="option"]').first()).toContainText('One Turn');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/harnessviz\/$/);
+});
+
 test('the palette and llms.txt point to the guide', async ({ page, request }) => {
   const body = await (await request.get('/llms.txt')).text();
   expect(body).toContain(`\n## Guides\n\n- [Sixteen UI/UX tips](https://davisbuilds.net${GUIDE})`);
