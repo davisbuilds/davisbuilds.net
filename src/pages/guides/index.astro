@@ -3,11 +3,11 @@ import Sheet from '../../layouts/Sheet.astro';
 import FolderBar from '../../components/FolderBar.astro';
 import { GUIDES } from '../../data/guides';
 ---
-<Sheet title="Guides" description="Interactive guides by Davis Gee: patterns you can try, with their sources." current="guides">
+<Sheet title="Guides" description="Interactive guides by Davis Gee, each with its sources." current="guides">
   <header class="mod page-hero single">
     <div>
       <h1 class="page-title">Guides</h1>
-      <p class="page-intro">Patterns you can try in the page, with their sources.</p>
+      <p class="page-intro">Guides you can play with, each with its sources.</p>
     </div>
   </header>
 
@@ -19,7 +19,7 @@ import { GUIDES } from '../../data/guides';
         {GUIDES.map((g) => (
           <article class="essay-card">
             <div class="essay-card-body">
-              <h3><a href={`/guides/${g.slug}/`}>{g.title}</a></h3>
+              <h3><a href={g.href}>{g.title}</a></h3>
               <p class="dek">{g.description}</p>
               <p class="essay-card-meta"><span class="chip">{g.length}</span></p>
             </div>

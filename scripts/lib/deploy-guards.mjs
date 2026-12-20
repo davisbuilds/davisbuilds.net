@@ -5,7 +5,7 @@ import { parse } from 'yaml';
 export const ALLOW_UNTESTED = '--allow-untested';
 const CHECKS_APP = 'github-actions';
 
-export const FIXTURE_ENV = ['DAVISBUILDS_FIXTURES', 'DAVISBUILDS_CONTENT', 'DAVISBUILDS_ONESHOTS', 'DAVISBUILDS_GAMES'];
+export const FIXTURE_ENV = ['DAVISBUILDS_FIXTURES', 'DAVISBUILDS_CONTENT', 'DAVISBUILDS_ONESHOTS', 'DAVISBUILDS_GAMES', 'DAVISBUILDS_HARNESSVIZ'];
 export const fixtureEnvSet = (env) => FIXTURE_ENV.filter((v) => env[v]);
 
 export function readWorkflows(dir) {

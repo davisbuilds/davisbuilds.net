@@ -4,12 +4,12 @@
   "type": "module",
   "packageManager": "pnpm@11.29.1",
   "scripts": {
-    "dev": "node scripts/sync-oneshots.mjs && node scripts/sync-games.mjs && astro dev",
-    "build": "node scripts/sync-oneshots.mjs && node scripts/sync-games.mjs && astro build --force && node scripts/capture-menu.mjs",
+    "dev": "node scripts/sync-oneshots.mjs && node scripts/sync-games.mjs && node scripts/sync-harnessviz.mjs && astro dev",
+    "build": "node scripts/sync-oneshots.mjs && node scripts/sync-games.mjs && node scripts/sync-harnessviz.mjs && astro build --force && node scripts/capture-menu.mjs",
     "preview": "astro preview",
     "typecheck": "astro check",
     "check": "python3 scripts/check_comments.py && pnpm typecheck && pnpm test",
-    "build:fixtures": "DAVISBUILDS_ONESHOTS=tests/fixtures/oneshots DAVISBUILDS_GAMES=tests/fixtures/games node scripts/sync-oneshots.mjs && DAVISBUILDS_GAMES=tests/fixtures/games node scripts/sync-games.mjs && DAVISBUILDS_FIXTURES=1 DAVISBUILDS_CONTENT=./tests/fixtures/writing astro build --force && node scripts/capture-menu.mjs",
+    "build:fixtures": "DAVISBUILDS_ONESHOTS=tests/fixtures/oneshots DAVISBUILDS_GAMES=tests/fixtures/games node scripts/sync-oneshots.mjs && DAVISBUILDS_GAMES=tests/fixtures/games node scripts/sync-games.mjs && DAVISBUILDS_HARNESSVIZ=tests/fixtures/harnessviz node scripts/sync-harnessviz.mjs && DAVISBUILDS_FIXTURES=1 DAVISBUILDS_CONTENT=./tests/fixtures/writing astro build --force && node scripts/capture-menu.mjs",
     "test:unit": "vitest run",
     "test:build-failure": "node scripts/expect-build-failure.mjs",
     "test:e2e": "playwright test",
@@ -17,6 +17,7 @@
     "test": "pnpm test:unit && pnpm build:fixtures && pnpm test:build-failure && pnpm test:e2e && pnpm test:links",
     "sync": "node scripts/sync-oneshots.mjs",
     "sync:games": "node scripts/sync-games.mjs",
+    "sync:harnessviz": "node scripts/sync-harnessviz.mjs",
     "test:browser-runtime": "node --test scripts/browser-runtime.test.mjs && playwright test --config scripts/browser-smoke.config.ts"
   },
   "dependencies": {

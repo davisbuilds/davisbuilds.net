@@ -30,8 +30,9 @@ everything here builds and tests without them; only a deploy needs `private/`.
 - **Gate:** `pnpm check` (the comment ratchet, typecheck, unit tests, fixture
   build, the bad-essay build failure, e2e and the internal link check). CI
   also runs `pnpm test:browser-runtime`, `pnpm build` then
-  `node scripts/check-demos.mjs`, and the hygiene script; run those when a
-  change touches the browser setup, oneshots or tracked text.
+  `node scripts/check-demos.mjs` (every oneshot and game demo, and the
+  harnessviz film), and the hygiene script; run those when a change touches
+  the browser setup, oneshots, games, the film or tracked text.
 - **Dead code:** `tests/unit/dead-code.test.ts` fails on an unused export,
   an unimported source file, a styled class or custom property that no source
   names, or an unused dependency. A name built at runtime (a status chip class,
@@ -54,6 +55,7 @@ everything here builds and tests without them; only a deploy needs `private/`.
   | Command palette | ⌘K, `/` | `shell.spec.ts`, `palette.spec.ts` | filters, keyboard selection, announces "No matches"; matches every typed word in any order, ignoring case, accents, punctuation and extra spaces, and still finds nothing when one word matches nothing |
   | Phone layout | 390 px | `phone.spec.ts` | nothing overflows; the header stays on one row |
   | Touch targets | 390 px touch screen; desktop mouse | `targets.spec.ts` | a tap anywhere in a 44 px square around each control's centre lands on it (`pointer: coarse` only); with a mouse the controls keep their compact size |
+  | harnessviz film | `/harnessviz/` (production build) | `node scripts/check-demos.mjs`; `guides.spec.ts` for the card | the page draws, plays and keeps its beat in the address; `#b=<beat>&h=<harness>` opens at that beat with that harness picked; it names `https://davisbuilds.net/harnessviz/` as its address with a share picture it serves, links home, and requests nothing off its host or outside its folder; on the fixture build the Guides card, palette and `llms.txt` lead to it |
   | UI/UX guide demos | `/guides/ui-ux-tips/` | `guides.spec.ts` | each switch changes its demo: the pulse plays only when on, a card expands and returns to its slot, a drag past the edge moves the row less than the finger (a hard stop not at all), a short fast flick dismisses the sheet only when speed counts, and the forgiving phone field stores E.164 |
 
 - **UI changes:** also check the page in a real browser at desktop width and
@@ -196,6 +198,50 @@ everything here builds and tests without them; only a deploy needs `private/`.
   guide's classes start with `ux-` so they never meet the site's own.
 - Demos run in the page, not a sandbox, and use the site's tokens, so they
   follow the theme and the global reduced-motion rule.
+- A guide's `href` is its address; every guide but the film is a page under
+  `/guides/`.
+
+## harnessviz Film
+
+- "One Turn", the animated film from the public `davisbuilds/harnessviz`
+  repository, is the second guide, served at `/harnessviz/`. `FILM` in
+  `src/data/harnessviz.ts` pins it by full commit SHA. `pnpm dev` and
+  `pnpm build` copy it after the games (`pnpm sync:harnessviz` alone) into
+  gitignored `public/harnessviz/`: `prototypes/film.html` as `index.html`, with
+  `prototypes/data.js` and `prototypes/film/` beside it. harnessviz promises
+  that those three paths are the whole film at any commit on its `main`, with
+  nothing to build (its `docs/system/ARCHITECTURE.md`). Fixture builds read
+  `tests/fixtures/harnessviz/`, which never touches the network.
+- The sync (`src/lib/harnessviz.ts`) fails on a missing path, a link or special
+  file, a `<base>`, anything the page loads from another host, from outside its
+  folder or that isn't part of the film, and a script that calls `fetch`,
+  dynamic `import`, a worker, `WebSocket`, `EventSource`, `sendBeacon` or
+  `XMLHttpRequest`. That script check is a pattern match; the real-film check
+  below is the authority.
+- **It is a first-party page, not a sandboxed demo.** The film keeps its beat
+  and harness in the address (`/harnessviz/#b=34&h=codex`), which a sandboxed
+  frame couldn't read, so it is served as an ordinary static page: no sandbox
+  CSP, the site's normal cache headers, and `/harnessviz` redirects to
+  `/harnessviz/` like any site folder (its scripts and fonts are relative to it).
+  It has no site header; its own header links home. Its canonical address and
+  share picture name `https://davisbuilds.net/harnessviz/`; the sitemap lists it
+  through `customPages` in `astro.config.mjs`.
+- **Bumping the pin** is a reviewed commit, like a game's: in a clone of
+  harnessviz, read
+  `git diff <old>..<new> -- prototypes/film.html prototypes/film data src/data/assembly.ts`
+  (`prototypes/data.js` is generated from `data/` and `src/data/assembly.ts`,
+  and harnessviz's `pnpm check` holds it to them, so read those rather than the
+  bundle). Then change the `sha`, run `pnpm build` and
+  `node scripts/check-demos.mjs`, which plays the film on the production build,
+  and update the guide card's chapter count and running time in
+  `src/data/guides.ts` if they changed (the film's `window.Film.chapters` and
+  `window.Film.DUR`, in seconds at 1×).
+- **The deploy's private-name scan doesn't read the film's copied files**
+  (`isFilmFile` in `scripts/lib/private-names.mjs`), on the same grounds as demo
+  files: they are copied verbatim from a public repository whose changes the
+  pin bump reviews, and its data quotes upstream projects' own terms, one of
+  which matches a private project name. Their paths are still scanned, and so
+  is anything else under `harnessviz/`.
 
 ## Workshop
 

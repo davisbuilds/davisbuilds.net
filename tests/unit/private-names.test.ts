@@ -64,14 +64,25 @@ describe('scannable', () => {
     expect(scannable('games/some-game/files/index.html')).toBe(false);
     expect(scannable('images/plate.png')).toBe(false);
   });
+
+  it('does not read the harnessviz film, copied from its public repository, but reads anything else under its folder', () => {
+    expect(scannable('harnessviz/index.html')).toBe(false);
+    expect(scannable('harnessviz/data.js')).toBe(false);
+    expect(scannable('harnessviz/film/player.js')).toBe(false);
+    expect(scannable('harnessviz/film/fonts/README.md')).toBe(false);
+    expect(scannable('harnessviz/notes.txt')).toBe(true);
+    expect(scannable('harnessviz/other/index.html')).toBe(true);
+    expect(scannable('guides/harnessviz/index.html')).toBe(true);
+    expect(scannable('guides/index.html')).toBe(true);
+  });
 });
 
 describe('scanTargets', () => {
   it('scans built paths as well as text, so a private name in a file name is caught', () => {
-    const built = ['index.html', 'images/secret-tool.png', 'oneshots/run/files/other-tool.js', 'games/game/files/third-tool.js'];
+    const built = ['index.html', 'images/secret-tool.png', 'oneshots/run/files/other-tool.js', 'games/game/files/third-tool.js', 'harnessviz/film/fourth-tool.js'];
     const targets = scanTargets(built, () => 'nothing here');
     expect(targets.map(([label]: [string, string]) => label)).toEqual(['index.html', 'built paths']);
-    expect(findNames(targets, ['secret-tool', 'other-tool', 'third-tool'])).toEqual(['built paths: secret-tool', 'built paths: other-tool', 'built paths: third-tool']);
+    expect(findNames(targets, ['secret-tool', 'other-tool', 'third-tool', 'fourth-tool'])).toEqual(['built paths: secret-tool', 'built paths: other-tool', 'built paths: third-tool', 'built paths: fourth-tool']);
   });
 });
 
@@ -85,6 +96,12 @@ describe('the positive control', () => {
 
   it('is not satisfied by built paths alone, so a scan that read nothing fails it', () => {
     expect(contentControl(scanTargets(built, () => ''), ['oneshots'])).toEqual([]);
+  });
+
+  it('is not satisfied by a public name only in the film, which the scan does not read', () => {
+    const withFilm = [...built, 'harnessviz/index.html', 'harnessviz/data.js'];
+    const targets = scanTargets(withFilm, (f: string) => (f.startsWith('harnessviz/') ? 'Drawn from the harnessviz repository.' : ''));
+    expect(contentControl(targets, ['harnessviz'])).toEqual([]);
   });
 });
 

@@ -35,7 +35,7 @@ const { title, description, current, paletteItems = [], ogType = 'website', imag
 const fullTitle = current === 'home' ? 'Davis Gee' : `${title} · Davis Gee`;
 const canonical = Astro.props.canonical ?? new URL(Astro.url.pathname, Astro.site).href;
 const essays = (await getPublishedEssays()).map((e) => ({ label: e.entry.data.title, kind: 'essay', href: e.href }));
-const guides = GUIDES.map((g) => ({ label: g.title, kind: 'guide', href: `/guides/${g.slug}/` }));
+const guides = GUIDES.map((g) => ({ label: g.title, kind: 'guide', href: g.href }));
 const games = loadGames().games.map((g) => ({ label: g.run.title, kind: 'game', href: `/games/${g.run.slug}/` }));
 const runs = listedRuns(loadOneshots().runs, movedSlugs()).map((r) => ({ label: r.title, kind: 'oneshot', href: `/oneshots/${r.slug}/` }));
 const parts = PARTS.map((p) => ({ label: p.repo, kind: 'part', href: repoUrl(p.repo) }));

@@ -24,7 +24,7 @@ test.describe('sitemap (asserted on dist/)', () => {
 
   test('still lists every indexable site page (demo files are not site pages)', () => {
     const indexable = pages(dist).filter((f) => !NOINDEX.test(readFileSync(f, 'utf8'))).map(pathOf).filter((p) => !p.includes('/files/'));
-    expect(indexable).toEqual(expect.arrayContaining(['/', '/games/fixture-game/', '/oneshots/fixture-demo/', '/writing/published-essay/']));
+    expect(indexable).toEqual(expect.arrayContaining(['/', '/games/fixture-game/', '/oneshots/fixture-demo/', '/writing/published-essay/', '/harnessviz/']));
     expect(sitemapPaths()).toEqual(expect.arrayContaining(indexable));
   });
 });
