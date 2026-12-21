@@ -27,7 +27,7 @@ test.describe('Workshop', () => {
   test('freshness bars drain one per week without a push', async ({ page }) => {
     await page.goto('/workshop/');
     await expect(page.locator('tr[data-part="dojo"] .age i.on')).toHaveCount(8);
-    await expect(page.locator('tr[data-part="envdiff"] .age i.on')).toHaveCount(2);
+    await expect(page.locator('tr[data-part="mlsearch"] .age i.on')).toHaveCount(4);
   });
 
   test('applications offer live destinations and only curated public source links', async ({ page }) => {

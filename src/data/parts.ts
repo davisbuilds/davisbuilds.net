@@ -19,7 +19,6 @@ export const PARTS: Part[] = [
   { pn: 'SKILLEVAL', repo: 'skilleval', function: 'Agent skills against vanilla setups on the same tasks: quality, tokens, cost, time', lang: 'Python' },
   { pn: 'OPENBENCH', repo: 'openbench', function: 'Same model, different wrapper: harness benchmark on correctness, speed, cost', lang: 'Python', kind: 'eval', lane: 'evidence', blurb: 'Same model, different wrapper: harnesses compared on correctness, speed, and token cost.' },
   { pn: 'FETCHMD', repo: 'fetchmd', function: 'Token-efficient webpage-to-Markdown CLI for agents', lang: 'TypeScript', kind: 'cli', lane: 'context', blurb: 'Webpages in, token-efficient Markdown out.' },
-  { pn: 'ENVDIFF', repo: 'envdiff', function: 'Deterministic environment-contract analysis for repositories', lang: 'Go' },
   { pn: 'ONESHOTS', repo: 'oneshots', function: 'Single-file capability demos, each labeled with the model that built it', lang: 'Python', kind: 'demos', lane: 'evidence', blurb: 'Single-file capability demos, each labeled with the model that built it.' },
   { pn: 'MLSEARCH', repo: 'mlsearch', function: 'Autoresearch experiment in semantic search over arXiv cs.LG', lang: 'Python' },
 ];
