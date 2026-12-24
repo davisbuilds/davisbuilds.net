@@ -34,7 +34,7 @@
     "@fontsource/ibm-plex-mono": "5.3.0",
     "astro": "7.4.14",
     "d3": "7.8.5",
-    "parse5": "7.3.0",
+    "parse5": "8.1.1",
     "sharp": "0.35.6",
     "smol-toml": "1.9.1"
   },
