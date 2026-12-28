@@ -56,6 +56,7 @@ const source = `${data.source.repo.replace('https://', '')} @ ${data.source.sha.
         <button class="keycap subtle" type="button" data-rf="single-file" aria-pressed="false">Single-file</button>
         {labs.has('anthropic') && <button class="keycap subtle" type="button" data-rf="anthropic" aria-pressed="false">Anthropic</button>}
         {labs.has('openai') && <button class="keycap subtle" type="button" data-rf="openai" aria-pressed="false">OpenAI</button>}
+        {labs.has('google') && <button class="keycap subtle" type="button" data-rf="google" aria-pressed="false">Google</button>}
         <button class="keycap subtle" type="button" data-rf="runnable" aria-pressed="false">Runs here</button>
       </div>
       {long.length > 0 && <>

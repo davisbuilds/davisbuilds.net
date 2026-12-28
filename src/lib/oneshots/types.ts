@@ -1,4 +1,4 @@
-export type Lab = 'anthropic' | 'openai' | 'other';
+export type Lab = 'anthropic' | 'openai' | 'google' | 'other';
 
 export type SyncedAsset = { file: string; description: string; url: string | null };
 

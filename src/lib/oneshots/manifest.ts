@@ -92,9 +92,10 @@ export function parseManifest(dirName: string, toml: string): Manifest {
   return result.data;
 }
 
-export function labOf(agent: Manifest['agent']): 'anthropic' | 'openai' | 'other' {
+export function labOf(agent: Manifest['agent']): 'anthropic' | 'openai' | 'google' | 'other' {
   const id = `${agent.model_id ?? ''} ${agent.model}`.toLowerCase();
   if (/\bclaude\b|claude-|\bfable\b/.test(id)) return 'anthropic';
   if (/\bgpt\b|gpt-|\bcodex\b|\bo\d\b/.test(id)) return 'openai';
+  if (/\bgemini\b|gemini-/.test(id)) return 'google';
   return 'other';
 }
