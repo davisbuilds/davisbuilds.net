@@ -149,6 +149,7 @@ describe('manifest validation', () => {
     expect(m.run.human_turns).toBe('unrecorded');
     expect(labOf({ model: 'GPT-6 Astra', harness: 'Codex' })).toBe('openai');
     expect(labOf({ model: 'Fable 5', harness: 'x' })).toBe('anthropic');
+    expect(labOf({ model: 'Gemini Neon', harness: 'Antigravity CLI' })).toBe('google');
     expect(labOf({ model: 'Other', harness: 'x' })).toBe('other');
   });
 });
