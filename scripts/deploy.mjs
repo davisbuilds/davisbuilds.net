@@ -54,7 +54,8 @@ for (const f of ['index.html', '404.html']) if (!built.includes(f)) die(`dist/ h
 const self = JSON.parse(run('gh', ['repo', 'view', '--json', 'name'])).name;
 const texts = scanTargets(built, (f) => readFileSync(path.join('dist', f), 'utf8'));
 if (!contentControl(texts, publicNames()).length) die("the private-name scan found no public repository name in any built file's contents; it is not reading the build");
-const leaks = findPrivateNames(texts, privateNames(self));
+const { names, commonWords } = privateNames(self);
+const leaks = findPrivateNames(texts, names, undefined, commonWords);
 if (leaks.length) die(`dist/ names a private project:\n  ${leaks.join('\n  ')}`);
 
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
