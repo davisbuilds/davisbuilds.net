@@ -120,7 +120,7 @@ const destinationsIn = (text) => [
 // "desk/glass") while keeping URLs, attributes, quoted/rooted/multi-segment/Windows
 // paths and dotted names guarded for common-word exemptions.
 const commonWordDestinationsIn = (text) => [
-  ...(text.match(/(?<![a-z0-9._~@%:+-])(?:\/[a-z0-9._~@%:+-]+)+/gi) ?? []),
+  ...(text.match(/(?<![a-z0-9._~@%:+-])(?:~|\.\.?)?(?:\/[a-z0-9._~@%:+-]+)+/gi) ?? []),
   ...(text.match(/(?:[a-z0-9._~@%:+-]*\\)+[a-z0-9._~@%:+\\-]+/gi) ?? []),
   ...(text.match(/[a-z0-9._~@%:+-]+(?:\/[a-z0-9._~@%:+-]+){2,}/gi) ?? []),
   ...(text.match(/(?:[a-z0-9_~@%+-]+\.)+[a-z0-9_~@%+-]+/gi) ?? []),
