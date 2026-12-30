@@ -106,8 +106,12 @@ describe('the positive control', () => {
 });
 
 describe('the names file and its canaries', () => {
-  it('separates plain names from github: canaries, ignoring comments', () => {
-    expect(parseNamesFile('# note\nlocal-tool\ngithub: secret-tool  # must be listed\n\n')).toEqual({ names: ['local-tool'], canaries: ['secret-tool'] });
+  it('separates plain names, github: canaries and common-word: exemptions, ignoring comments', () => {
+    expect(parseNamesFile('# note\nlocal-tool\ngithub: secret-tool  # must be listed\ncommon-word: lantern  # ordinary word\n\n')).toEqual({
+      names: ['local-tool'],
+      canaries: ['secret-tool'],
+      commonWords: ['lantern'],
+    });
   });
 
   it('accepts a GitHub list that includes every canary', () => {
@@ -235,5 +239,35 @@ describe('a product named without a link', () => {
   it('needs the explicit flag', () => {
     const unflagged = [{ name: 'Widget AI', kind: 'in development', description: 'A synthetic app.' }];
     expect(findPrivateNames([['index.html', '<h3>Widget AI</h3>']], ['widget-ai'], unflagged)).toEqual(['index.html: widget-ai']);
+  });
+});
+
+describe('common-word prose exemptions', () => {
+  it('permits an exempted common word in prose and prose slash pairs while still finding unrelated names', () => {
+    expect(findPrivateNames([
+      ['index.html', '<p>Light leaves the desk/lantern and crosses the room. secret-tool</p>'],
+    ], ['lantern', 'secret-tool'], [], ['lantern'])).toEqual(['index.html: secret-tool']);
+  });
+
+  it('still guards every URL, link, path, owner slug and built filename that names the common word', () => {
+    const texts: [string, string][] = [
+      ['github.html', '<a href="https://github.com/example/lantern">Lantern</a>'],
+      ['escaped.json', String.raw`{"repo":"https:\/\/github.com\/example\/lantern"}`],
+      ['local.html', '<a href="/source/lantern">Source</a>'],
+      ['markdown.md', '[Source](/projects/lantern)'],
+      ['home.html', '<code>~/lantern</code>'],
+      ['dot.html', '<code>./lantern</code>'],
+      ['parent.html', '<code>../lantern</code>'],
+      ['multi.txt', 'Path: dev/projects/lantern'],
+      ['win.txt', String.raw`Source: example\lantern`],
+      ['asset.html', '<img src="lantern.png">'],
+      ['built paths', 'images/lantern.webp'],
+    ];
+    expect(findPrivateNames(texts, ['lantern'], [], ['lantern'])).toEqual(texts.map(([file]) => `${file}: lantern`));
+    expect(findPrivateNames([['plain.txt', 'Repository: example/lantern']], ['lantern', 'example/lantern'], [], ['lantern'])).toEqual(['plain.txt: example/lantern']);
+  });
+
+  it('blocks the common word in prose when it is not exempted', () => {
+    expect(findPrivateNames([['index.html', '<p>A glass lantern.</p>']], ['lantern'], [], [])).toEqual(['index.html: lantern']);
   });
 });

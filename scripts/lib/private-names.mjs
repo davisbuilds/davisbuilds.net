@@ -11,13 +11,16 @@ const gh = (args) => execFileSync('gh', args, { encoding: 'utf8' }).split('\n').
 export function parseNamesFile(text) {
   const names = [];
   const canaries = [];
+  const commonWords = [];
   for (const line of text.split('\n')) {
     const entry = line.replace(/#.*/, '').trim();
     const canary = /^github:\s*(\S+)$/.exec(entry);
+    const commonWord = /^common-word:\s*(\S+)$/.exec(entry);
     if (canary) canaries.push(canary[1]);
+    else if (commonWord) commonWords.push(commonWord[1]);
     else if (entry) names.push(entry);
   }
-  return { names, canaries };
+  return { names, canaries, commonWords };
 }
 
 // WHY: A successful GitHub request can still return a partial inventory if the login lacks access.
@@ -40,13 +43,18 @@ export function checkScopes(response) {
 export function privateNames(self) {
   // WHY: Required: without it the scan would silently skip every project it lists.
   if (!existsSync(EXTRA_NAMES)) throw new Error(`${EXTRA_NAMES} is missing; the private-name scan needs it`);
-  const { names: extra, canaries } = parseNamesFile(readFileSync(EXTRA_NAMES, 'utf8'));
-  checkScopes(execFileSync('gh', ['api', '-i', 'user'], { encoding: 'utf8' }));
+  const { names: extra, canaries, commonWords } = parseNamesFile(readFileSync(EXTRA_NAMES, 'utf8'));
+  const userResponse = execFileSync('gh', ['api', '-i', 'user'], { encoding: 'utf8' });
+  checkScopes(userResponse);
+  const bodyStart = userResponse.search(/\r?\n\r?\n/);
+  const owner = bodyStart >= 0 ? JSON.parse(userResponse.slice(bodyStart).trim()).login?.toLowerCase() : null;
   const listed = gh(['api', '--paginate', 'user/repos?visibility=private&affiliation=owner&per_page=100', '--jq', '.[].name']);
   checkCanaries(listed, canaries);
-  const names = new Set([...listed, ...extra, ...canaries].map((n) => n.toLowerCase()));
+  const common = [...new Set(commonWords.map((w) => w.toLowerCase()))];
+  const ownerSlugs = owner ? common.map((w) => `${owner}/${w}`) : [];
+  const names = new Set([...listed, ...extra, ...canaries, ...common, ...ownerSlugs].map((n) => n.toLowerCase()));
   names.delete(self.toLowerCase());
-  return [...names];
+  return { names: [...names], commonWords: common };
 }
 
 export function publicNames() {
@@ -108,12 +116,28 @@ const destinationsIn = (text) => [
   ...Array.from(text.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi), (m) => m[2]),
 ].join('\n');
 
+// WHY: Like destinationsIn, but skips bare two-word prose slash pairs (such as
+// "desk/glass") while keeping URLs, attributes, quoted/rooted/multi-segment/Windows
+// paths and dotted names guarded for common-word exemptions.
+const commonWordDestinationsIn = (text) => [
+  ...(text.match(/(?<![a-z0-9._~@%:+-])(?:~|\.\.?)?(?:\/[a-z0-9._~@%:+-]+)+/gi) ?? []),
+  ...(text.match(/(?:[a-z0-9._~@%:+-]*\\)+[a-z0-9._~@%:+\\-]+/gi) ?? []),
+  ...(text.match(/[a-z0-9._~@%:+-]+(?:\/[a-z0-9._~@%:+-]+){2,}/gi) ?? []),
+  ...(text.match(/(?:[a-z0-9_~@%+-]+\.)+[a-z0-9_~@%+-]+/gi) ?? []),
+  ...(text.match(/(?:https?:\/\/|\/\/|\b(?:[a-z0-9-]+\.)+[a-z]{2,}[/:])[^\s<>"'`\)\]]+/gi) ?? []),
+  ...Array.from(text.matchAll(/\b(?:href|src|action)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi), (m) => m[1] ?? m[2] ?? m[3]),
+  ...Array.from(text.matchAll(/\]\(([^)\s]+)/g), (m) => m[1]),
+  ...Array.from(text.matchAll(/(["'`])((?:(?!\1)[^\n<>])*[\/\\](?:(?!\1)[^\n<>])*)\1/g), (m) => m[2]),
+  ...Array.from(text.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi), (m) => m[2]),
+].join('\n');
+
 // WHY: Application brands may be deliberately published without publishing source.
 // Scope and canary validation still happen in privateNames before this scan.
-export function findPrivateNames(texts, names, apps = APPS) {
+export function findPrivateNames(texts, names, apps = APPS, commonWords = []) {
   const named = new Map(apps.filter((app) => app.publishedName === true).map((app) => [key(app.name), app.name]));
   const approved = new Map(apps.filter((app) => app.publishedBrand === true && app.url).map((app) => [app.name.toLowerCase(), app.url]));
-  const ordinary = names.filter((name) => !approved.has(name.toLowerCase()) && !named.has(key(name)));
+  const common = new Set(commonWords.map((w) => w.toLowerCase()));
+  const ordinary = names.filter((name) => !approved.has(name.toLowerCase()) && !named.has(key(name)) && !common.has(name.toLowerCase()));
   const hits = findNames(texts, ordinary);
   for (const name of names.filter((name) => !approved.has(name.toLowerCase()) && named.has(key(name)))) {
     // WHY: Only the approved display text itself is exempt; the slug or any other
@@ -124,6 +148,15 @@ export function findPrivateNames(texts, names, apps = APPS) {
       const destinations = destinationsIn(content.replace(/\\\//g, '/'));
       return [file, [content.replaceAll(display, ' '), destinations].join('\n')];
     });
+    hits.push(...findNames(guarded, [name]));
+  }
+  for (const name of names.filter((name) => !approved.has(name.toLowerCase()) && !named.has(key(name)) && common.has(name.toLowerCase()))) {
+    // WHY: An ordinary English word that happens to be a private repo name is allowed
+    // in prose, while URLs, links, paths and built filenames remain guarded.
+    const guarded = texts.map(([file, content]) => [
+      file,
+      file === BUILT_PATHS ? content : commonWordDestinationsIn(content.replace(/\\\//g, '/')),
+    ]);
     hits.push(...findNames(guarded, [name]));
   }
   for (const name of names.filter((name) => approved.has(name.toLowerCase()))) {
